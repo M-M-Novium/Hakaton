@@ -2,7 +2,7 @@ using TapNi.Api.Features.Auth;
 using TapNi.Api.Features.Catalog;
 using TapNi.Api.Features.FormAnalysis;
 using TapNi.Api.Features.Health;
-using TapNi.Api.Features.Packages;
+using TapNi.Api.Features.Processes;
 using TapNi.Api.Features.Realtime;
 using TapNi.Api.Features.Sessions;
 using TapNi.Api.Features.Submissions;
@@ -39,7 +39,7 @@ app.MapFormAnalysisEndpoints();
 app.MapSessionsEndpoints();
 app.MapSubmissionsEndpoints();
 app.MapTemplatesEndpoints();
-app.MapPackagesEndpoints();
+app.MapProcessesEndpoints();
 
 await app.InitializeTapNiAsync();
 await app.RunAsync();
