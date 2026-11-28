@@ -6,31 +6,6 @@ using System.Text.Unicode;
 
 namespace TapNi.Api.Infrastructure.Catalog;
 
-public sealed record CatalogLabels(string Lat, string Cyr, string En);
-
-public sealed record FieldTypeDefinition(string Type, bool IsMvp, CatalogLabels Labels, string? ValueKind, bool HasOptions);
-
-public sealed record ProfileKeyValidation(
-    string? Pattern, int? MinLength, int? MaxLength, decimal? Min, decimal? Max, string? Message);
-
-public sealed record ProfileKeyOption(string Value, CatalogLabels Labels);
-
-public sealed record ProfileKeyDefinition(
-    string Key,
-    string Group,
-    string Type,
-    CatalogLabels Labels,
-    IReadOnlyList<string> Synonyms,
-    ProfileKeyValidation? Validation,
-    IReadOnlyList<ProfileKeyOption> Options);
-
-public enum ProfileKeyKind
-{
-    Invalid,
-    Standard,
-    Custom,
-}
-
 /// <summary>
 /// Učitan i proveren katalog polja (catalog/*.json); jedini izvor ključeva profila i tipova polja u API-ju.
 /// Ne menja se dok API radi: nov ključ postaje vidljiv posle ponovnog pokretanja.

@@ -3,7 +3,10 @@ using TapNi.Api.Infrastructure.Security;
 
 namespace TapNi.Api.Features.Submissions;
 
-/// <summary>Podnesci i dokumenti (službenik) i relej omotača (terminal). Ponašanje propisuje mvp-flow-a.</summary>
+/// <summary>
+/// Podnesci šaltera i dokumenti (radnik) i predaja odgovora korisnika (terminal); rute iz
+/// contracts/staff-api.md i contracts/terminal-api.md. Ponašanje propisuje mvp-flow-a.
+/// </summary>
 public static class SubmissionsEndpoints
 {
     private const string Capability = "Podnesci";
@@ -11,18 +14,19 @@ public static class SubmissionsEndpoints
 
     public static IEndpointRouteBuilder MapSubmissionsEndpoints(this IEndpointRouteBuilder app)
     {
-        var clerk = app.MapGroup("/api/submissions")
+        var staff = app.MapGroup("/api/submissions")
             .RequireAuthorization(AuthPolicies.Clerk)
             .WithTags("Submissions");
-        clerk.MapNotImplemented("GET", "/{id:guid}", Capability, PlannedChange);
-        clerk.MapNotImplemented("GET", "/{id:guid}/documents/{templateId:guid}", Capability, PlannedChange);
-        clerk.MapNotImplemented("POST", "/{id:guid}/documents/{templateId:guid}/retry", Capability, PlannedChange);
-        clerk.MapNotImplemented("POST", "/{id:guid}/printed", Capability, PlannedChange);
+        staff.MapNotImplemented("GET", string.Empty, Capability, PlannedChange);
+        staff.MapNotImplemented("GET", "/{id:guid}", Capability, PlannedChange);
+        staff.MapNotImplemented("GET", "/{id:guid}/documents/{templateId:guid}", Capability, PlannedChange);
+        staff.MapNotImplemented("POST", "/{id:guid}/documents/{templateId:guid}/retry", Capability, PlannedChange);
+        staff.MapNotImplemented("POST", "/{id:guid}/printed", Capability, PlannedChange);
+        staff.MapNotImplemented("DELETE", "/{id:guid}", Capability, PlannedChange);
 
-        var terminal = app.MapGroup("/api/terminal")
+        app.MapNotImplemented("POST", "/api/terminal/submissions", Capability, PlannedChange)
             .RequireAuthorization(AuthPolicies.Terminal)
             .WithTags("Terminal");
-        terminal.MapNotImplemented("POST", "/sessions/{id:guid}/submission", Capability, PlannedChange);
 
         return app;
     }

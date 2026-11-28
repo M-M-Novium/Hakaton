@@ -19,7 +19,6 @@ public static class PersistenceServiceCollectionExtensions
         services.AddOptions<SeedOptions>()
             .BindConfiguration(SeedOptions.SectionName)
             .Validate(o => o.ClerkPassword.Length >= 8, "Seed__ClerkPassword mora biti podešen (najmanje 8 znakova).")
-            .Validate(o => o.AdminPassword.Length >= 8, "Seed__AdminPassword mora biti podešen (najmanje 8 znakova).")
             .Validate(o => o.DeskKey.Length >= 32, "Seed__DeskKey mora biti podešen (najmanje 32 znaka).");
 
         services.AddScoped<DbSeeder>();

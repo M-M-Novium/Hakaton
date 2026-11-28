@@ -91,8 +91,7 @@ otvoren u dve kartice).
 }
 ```
 
-## Uklanja se iz koda
+## Uklonjeno iz koda
 
 Raniji tok je imao hub `/hubs/terminal`, događaj `TerminalStatusChanged` i polje `terminal_connected` u odgovoru
-na probni signal. Terminal više ne drži vezu sa serverom, pa se to uklanja (task u `bootstrap-architecture`).
-Dok se ne ukloni, klijenti ih ne koriste.
+na probni signal. Terminal više ne drži vezu sa serverom, pa su uklonjeni (`bootstrap-architecture`, task 4.11).

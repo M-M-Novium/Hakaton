@@ -18,8 +18,9 @@ public static class DeskKeyHasher
 }
 
 /// <summary>
-/// Šema <c>DeskKey</c>: terminal se predstavlja ključem svog šaltera u zaglavlju <c>X-Desk-Key</c>, a na
-/// <c>/hubs/terminal</c> i parametrom <c>access_token</c>. Identitet nosi šalter i ustanovu, uloga <c>terminal</c>.
+/// Šema <c>DeskKey</c>: terminal se predstavlja ključem svog šaltera u zaglavlju <c>X-Desk-Key</c>, i to samo na
+/// rutama <c>/api/terminal/*</c>; na svim ostalim adresama ključ se ne čita. Identitet nosi šalter i ustanovu, uloga
+/// <c>terminal</c>.
 /// </summary>
 public sealed class DeskKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -63,17 +64,13 @@ public sealed class DeskKeyAuthenticationHandler(
 
     private string? ReadDeskKey()
     {
-        if (Request.Headers.TryGetValue(DeskKeyAuthentication.HeaderName, out var header) && !string.IsNullOrEmpty(header))
+        if (!Request.Path.StartsWithSegments(DeskKeyAuthentication.TerminalRoutesPrefix))
         {
-            return header.ToString();
+            return null;
         }
 
-        if (Request.Path.StartsWithSegments(DeskKeyAuthentication.TerminalHubPath)
-            && Request.Query.TryGetValue(DeskKeyAuthentication.QueryParameter, out var query))
-        {
-            return query.ToString();
-        }
-
-        return null;
+        return Request.Headers.TryGetValue(DeskKeyAuthentication.HeaderName, out var header) && !string.IsNullOrEmpty(header)
+            ? header.ToString()
+            : null;
     }
 }

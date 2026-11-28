@@ -7,18 +7,6 @@ using TapNi.Api.Infrastructure.Security;
 
 namespace TapNi.Api.Features.Auth;
 
-public sealed record LoginRequest(string? Username, string? Password);
-
-public sealed record InstitutionInfo(Guid Id, string Slug, string Name);
-
-public sealed record DeskInfo(Guid Id, string Name);
-
-public sealed record StaffAccount(Guid Id, string Username, string DisplayName, string Role, InstitutionInfo Institution, DeskInfo? Desk);
-
-public sealed record LoginResponse(string AccessToken, string TokenType, DateTimeOffset ExpiresAt, StaffAccount User);
-
-public sealed record TerminalIdentity(DeskInfo Desk, InstitutionInfo Institution);
-
 /// <summary>Prijava osoblja (JWT) i identitet terminala (ključ šaltera); spec staff-auth.</summary>
 public static class AuthEndpoints
 {
@@ -32,7 +20,7 @@ public static class AuthEndpoints
     {
         var auth = app.MapGroup("/api/auth").WithTags("Auth");
         auth.MapPost("/login", LoginAsync).AllowAnonymous();
-        auth.MapGet("/me", GetCurrentUserAsync).RequireAuthorization(AuthPolicies.Staff);
+        auth.MapGet("/me", GetCurrentUserAsync).RequireAuthorization(AuthPolicies.Clerk);
 
         app.MapGet("/api/terminal/me", GetTerminalAsync)
             .RequireAuthorization(AuthPolicies.Terminal)
@@ -144,5 +132,5 @@ public static class AuthEndpoints
             user.DisplayName,
             user.Role.ToRoleName(),
             new InstitutionInfo(user.Institution.Id, user.Institution.Slug, user.Institution.Name),
-            user.Desk is null ? null : new DeskInfo(user.Desk.Id, user.Desk.Name));
+            new DeskInfo(user.Desk.Id, user.Desk.Name));
 }
