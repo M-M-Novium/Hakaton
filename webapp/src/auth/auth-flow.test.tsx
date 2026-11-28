@@ -2,7 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { FetchFn } from '@/api/api-client'
-import { jsonResponse, renderApp } from '@/test/render-app'
+import { fakeApi, jsonResponse, renderApp } from '@/test/render-app'
 import type { LoginResponse } from './auth-types'
 
 const demoLogin: LoginResponse = {
@@ -19,7 +19,7 @@ const demoLogin: LoginResponse = {
   },
 }
 
-const acceptingFetch: FetchFn = async () => jsonResponse(demoLogin)
+const acceptingFetch = fakeApi({ 'POST /api/auth/login': () => jsonResponse(demoLogin) })
 
 async function signIn() {
   const user = userEvent.setup()

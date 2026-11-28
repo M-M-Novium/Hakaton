@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FetchFn } from '@/api/api-client'
 import type { HealthReport } from '@/system'
 import { createFakeDeskConnection } from '@/test/fake-desk-connection'
-import { jsonResponse, renderApp } from '@/test/render-app'
+import { fakeApi, jsonResponse, renderApp } from '@/test/render-app'
 import { storeSignedInClerk } from '@/test/signed-in-clerk'
 
 const healthyReport: HealthReport = {
@@ -17,21 +17,13 @@ const healthyReport: HealthReport = {
   },
 }
 
-function routeFetch(routes: Record<string, () => Response>): FetchFn {
-  return async (path) => {
-    const respond = routes[path]
-    if (!respond) throw new Error(`unexpected request to ${path}`)
-    return respond()
-  }
-}
-
 describe('desk page', () => {
   beforeEach(storeSignedInClerk)
 
   it('shows the test signal once it comes back over the live channel', async () => {
     const fake = createFakeDeskConnection()
     const fetchFn = vi.fn(
-      routeFetch({ '/api/realtime/ping': () => jsonResponse({ ping_id: 'p1', sent_at: '2026-11-28T20:15:03Z' }) }),
+      fakeApi({ 'POST /api/realtime/ping': () => jsonResponse({ ping_id: 'p1', sent_at: '2026-11-28T20:15:03Z' }) }),
     )
     renderApp({ path: '/', fetchFn, createConnection: fake.create })
     act(() => fake.setStatus('connected'))
@@ -52,7 +44,7 @@ describe('desk page', () => {
 
   it('does not offer the test signal while the live channel is down', () => {
     const fake = createFakeDeskConnection()
-    renderApp({ path: '/', fetchFn: routeFetch({}), createConnection: fake.create })
+    renderApp({ path: '/', fetchFn: fakeApi({}), createConnection: fake.create })
 
     act(() => fake.setStatus('reconnecting'))
 
@@ -64,7 +56,7 @@ describe('system status page', () => {
   beforeEach(storeSignedInClerk)
 
   it('reports API, database and analyzer separately', async () => {
-    renderApp({ path: '/stanje', fetchFn: routeFetch({ '/health': () => jsonResponse(healthyReport) }) })
+    renderApp({ path: '/stanje', fetchFn: fakeApi({ 'GET /health': () => jsonResponse(healthyReport) }) })
 
     const list = within(await screen.findByRole('region', { name: 'Komponente servera' }))
     expect(list.getByText('API').closest('li')).toHaveTextContent('Radi')
@@ -78,7 +70,7 @@ describe('system status page', () => {
       status: 'unhealthy',
       components: { ...healthyReport.components, database: { status: 'down' } },
     }
-    renderApp({ path: '/stanje', fetchFn: routeFetch({ '/health': () => jsonResponse(databaseDown, 503) }) })
+    renderApp({ path: '/stanje', fetchFn: fakeApi({ 'GET /health': () => jsonResponse(databaseDown, 503) }) })
 
     const list = within(await screen.findByRole('region', { name: 'Komponente servera' }))
     expect(list.getByText('Baza').closest('li')).toHaveTextContent('Ne radi')
@@ -100,7 +92,7 @@ describe('navigation', () => {
 
   it('lets the clerk move between desk, templates, processes and system status', async () => {
     const user = userEvent.setup()
-    renderApp({ path: '/', fetchFn: routeFetch({ '/health': () => jsonResponse(healthyReport) }) })
+    renderApp({ path: '/', fetchFn: fakeApi({ 'GET /health': () => jsonResponse(healthyReport) }) })
     const nav = within(screen.getByRole('navigation', { name: 'Glavna navigacija' }))
 
     await user.click(nav.getByRole('link', { name: 'Obrasci' }))

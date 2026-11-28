@@ -30,6 +30,8 @@ export type RequestOptions = {
 
 export type ApiClient = {
   request<T>(path: string, init?: RequestInit, options?: RequestOptions): Promise<T>
+  /** Downloads a file (e.g. a filled PDF) with the clerk's token; errors are ApiError like request(). */
+  requestBlob(path: string): Promise<Blob>
 }
 
 type ApiClientOptions = {
@@ -40,25 +42,36 @@ type ApiClientOptions = {
 }
 
 export function createApiClient({ fetchFn, getToken, onUnauthorized }: ApiClientOptions): ApiClient {
+  async function send({ path, init, accept }: { path: string; init: RequestInit; accept: string }) {
+    const token = getToken()
+    const headers = new Headers(init.headers)
+    headers.set('Accept', accept)
+    if (init.body !== undefined && !(init.body instanceof FormData)) {
+      headers.set('Content-Type', 'application/json')
+    }
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+
+    const response = await sendRequest(fetchFn, path, { ...init, headers })
+    if (response.status === 401 && token) onUnauthorized()
+    return response
+  }
+
   return {
     async request<T>(path: string, init: RequestInit = {}, { acceptStatuses = [] }: RequestOptions = {}) {
-      const token = getToken()
-      const headers = new Headers(init.headers)
-      headers.set('Accept', 'application/json')
-      if (init.body !== undefined && !(init.body instanceof FormData)) {
-        headers.set('Content-Type', 'application/json')
-      }
-      if (token) headers.set('Authorization', `Bearer ${token}`)
+      const response = await send({ path, init, accept: 'application/json' })
 
-      const response = await sendRequest(fetchFn, path, { ...init, headers })
-
-      if (response.status === 401 && token) onUnauthorized()
       const isAccepted = response.ok || acceptStatuses.includes(response.status)
       if (!isAccepted) throw await toApiError(response)
       if (response.status === 204) return undefined as T
 
       // The API contract guarantees the JSON shape; callers declare it through T.
       return (await response.json()) as T
+    },
+
+    async requestBlob(path: string) {
+      const response = await send({ path, init: {}, accept: 'application/pdf, application/problem+json' })
+      if (!response.ok) throw await toApiError(response)
+      return response.blob()
     },
   }
 }

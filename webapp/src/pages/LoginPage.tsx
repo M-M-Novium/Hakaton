@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { ApiError } from '@/api/api-client'
 import { describeError } from '@/api/describe-error'
 import { useAuth } from '@/auth'
 
@@ -58,7 +57,7 @@ export function LoginPage() {
 
         {loginMutation.isError && (
           <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {describeLoginError(loginMutation.error)}
+            {describeError(loginMutation.error)}
           </p>
         )}
 
@@ -72,13 +71,6 @@ export function LoginPage() {
       </form>
     </main>
   )
-}
-
-function describeLoginError(error: Error) {
-  if (error instanceof ApiError && error.code === 'invalid_credentials') {
-    return 'Pogrešno korisničko ime ili lozinka.'
-  }
-  return describeError(error)
 }
 
 function readReturnPath(state: unknown) {

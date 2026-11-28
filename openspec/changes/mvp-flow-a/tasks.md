@@ -55,12 +55,12 @@ je zajednička završna provera.
 
 ## 5. WebApp: radni prostor šaltera (uloga 3)
 
-- [ ] 5.1 Implementirati listu podnesaka (učitavanje sa servera, prazno stanje, znak za novu stavku) uz događaje `SubmissionReceived` i `SubmissionRemoved` i ponovno učitavanje posle povratka veze; provera: testovi komponente za praznu listu, novu stavku na događaj, uklanjanje na događaj i da podnesak stigao tokom prekida veze bude prikazan posle povratka
-- [ ] 5.2 Implementirati pregled primljenog podneska (vrednosti sa oznakama, dokumenti, oznaka neuspelog dokumenta sa ponovnim pokušajem); provera: testovi sa lažnim odgovorom iz `contracts/staff-api.md` za oba stanja dokumenta
-- [ ] 5.3 Implementirati pregled odbijenog podneska (sporna polja sa razlogom na srpskom, odbacivanje); provera: test da se svaki razlog prikazuje svojom porukom i da nijedna vrednost nije prikazana
+- [x] 5.1 Implementirati listu podnesaka (učitavanje sa servera, prazno stanje, znak za novu stavku) uz događaje `SubmissionReceived` i `SubmissionRemoved` i ponovno učitavanje posle povratka veze; provera: testovi komponente za praznu listu, novu stavku na događaj, uklanjanje na događaj i da podnesak stigao tokom prekida veze bude prikazan posle povratka
+- [x] 5.2 Implementirati pregled primljenog podneska (vrednosti sa oznakama, dokumenti, oznaka neuspelog dokumenta sa ponovnim pokušajem); provera: testovi sa lažnim odgovorom iz `contracts/staff-api.md` za oba stanja dokumenta
+- [x] 5.3 Implementirati pregled odbijenog podneska (sporna polja sa razlogom na srpskom, odbacivanje); provera: test da se svaki razlog prikazuje svojom porukom i da nijedna vrednost nije prikazana
 - [ ] 5.4 Implementirati pregled PDF-a u okviru i štampu; provera: uz pokrenut sistem i podnesak predat simulatorom, dokument se vidi i dijalog za štampu se otvara
-- [ ] 5.5 Implementirati „Odštampano“ i odbacivanje sa upozorenjem, i čišćenje podataka iz memorije pri završetku i odjavi; provera: test da posle odjave keš upita ne sadrži podnesak i da u `localStorage`/`sessionStorage` nema ničeg osim tokena
-- [ ] 5.6 Dodati tabelu poruka za kodove grešaka i prikaz greške „podnesak više ne postoji“; provera: test mapiranja svakog koda iz `contracts/staff-api.md` na poruku
+- [x] 5.5 Implementirati „Odštampano“ i odbacivanje sa upozorenjem, i čišćenje podataka iz memorije pri završetku i odjavi; provera: test da posle odjave keš upita ne sadrži podnesak i da u `localStorage`/`sessionStorage` nema ničeg osim tokena
+- [x] 5.6 Dodati tabelu poruka za kodove grešaka i prikaz greške „podnesak više ne postoji“; provera: test mapiranja svakog koda iz `contracts/staff-api.md` na poruku
 
 ## 6. WebApp: obrasci i procesi (uloga 3)
 

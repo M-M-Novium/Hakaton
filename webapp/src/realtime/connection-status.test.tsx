@@ -1,14 +1,11 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { FetchFn } from '@/api/api-client'
 import { createFakeDeskConnection } from '@/test/fake-desk-connection'
-import { renderApp } from '@/test/render-app'
+import { fakeApi, renderApp } from '@/test/render-app'
 import { storeSignedInClerk } from '@/test/signed-in-clerk'
 
-const unusedFetch: FetchFn = async () => {
-  throw new Error('no HTTP call expected')
-}
+const unusedFetch = fakeApi({})
 
 describe('live connection status', () => {
   beforeEach(storeSignedInClerk)

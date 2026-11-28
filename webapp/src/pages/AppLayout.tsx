@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@/auth'
 import { ConnectionStatusBadge, useConnectionStatus } from '@/realtime'
 
@@ -13,6 +13,7 @@ const navigation = [
 export function AppLayout() {
   const { session, logout } = useAuth()
   const connectionStatus = useConnectionStatus()
+  const location = useLocation()
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -26,9 +27,10 @@ export function AppLayout() {
                   <NavLink
                     to={item.to}
                     end={item.to === '/'}
-                    className={({ isActive }) =>
-                      `rounded-md px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-primary/10 text-primary' : 'hover:bg-muted'}`
-                    }
+                    className={({ isActive }) => {
+                      const isCurrent = isActive || (item.to === '/' && location.pathname.startsWith('/podnesci/'))
+                      return `rounded-md px-3 py-1.5 text-sm font-medium ${isCurrent ? 'bg-primary/10 text-primary' : 'hover:bg-muted'}`
+                    }}
                   >
                     {item.label}
                   </NavLink>
