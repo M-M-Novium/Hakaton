@@ -41,6 +41,19 @@ services:
       retries: 12
       start_period: 15s
 
+  # WebApp šaltera (uloga 3): nginx servira statiku i prosleđuje /api, /health i /hubs servisu api.
+  webapp:
+    build:
+      context: .
+      dockerfile: webapp/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_UPSTREAM: http://api:8080
+    ports:
+      - "${WEBAPP_PORT:-8081}:80"
+
   backend-tests:
     profiles: ["test"]
     build:

@@ -116,8 +116,8 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 - [x] 7.2 **(2.0)** Dodati prijavu, čuvanje tokena, zaštitu ruta i odjavu (jedna uloga); provera: testovi (Vitest + Testing Library) da neprijavljen posetilac završava na prijavi i da posle odjave zaštićene stranice nisu dostupne
 - [x] 7.3 **(2.0)** Dodati vezu uživo (`/hubs/desk`) sa prikazom stanja veze i automatskim ponovnim povezivanjem; provera: test komponente stanja sa lažnom vezom (povezano / prekinuto / ponovo povezano)
 - [x] 7.4 **(2.0)** Dodati stranice Šalter (probni signal, mesto za listu podnesaka), Obrasci, Procesi (mesta za tok C) i Stanje sistema (API, baza, analizator); provera: uz pokrenut sistem, prijava demo radnika i klik na probni signal prikazuju primljeni signal
-- [ ] 7.5 Dodati `webapp/Dockerfile` (bild `node:22-alpine` → `nginx:1.30-alpine`; nginx servira statiku, za nepoznate putanje vraća `index.html` i prosleđuje `/api`, `/health` i `/hubs` sa WebSocket nadogradnjom) i servis `webapp` u Compose-u (čeka zdrav `api`); provera: posle `docker compose up -d --build` sva četiri servisa su `healthy`, a na adresi WebApp-a iz kontejnera prijava demo radnika radi i probni signal stiže
-- [ ] 7.6 Napisati `webapp/README.md` (pokretanje lokalno i u kontejneru, podešavanje adrese API-ja, demo nalog); provera: komande iz README-ja rade kako su napisane
+- [x] 7.5 Dodati `webapp/Dockerfile` (bild `node:22-alpine` → `nginx:1.30-alpine`; nginx servira statiku, za nepoznate putanje vraća `index.html` i prosleđuje `/api`, `/health` i `/hubs` sa WebSocket nadogradnjom) i servis `webapp` u Compose-u (čeka zdrav `api`); provera: posle `docker compose up -d --build` sva četiri servisa su `healthy`, a na adresi WebApp-a iz kontejnera prijava demo radnika radi i probni signal stiže
+- [x] 7.6 Napisati `webapp/README.md` (pokretanje lokalno i u kontejneru, podešavanje adrese API-ja, demo nalog); provera: komande iz README-ja rade kako su napisane
 
 ## 8. Simulator terminala i primeri obrazaca
 

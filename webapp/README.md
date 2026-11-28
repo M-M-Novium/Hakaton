@@ -64,15 +64,25 @@ docker run --rm -p 8081:80 -e API_UPSTREAM=http://host.docker.internal:8080 tapn
 
 ### Docker Compose
 
-U Compose-u WebApp je servis `webapp` na portu `WEBAPP_PORT` (8081) i čeka da `api` bude zdrav. Servis se dodaje
-u `docker-compose.yml` kad on stigne u `main` (task 7.5); tada je dovoljno `docker compose up -d --build` iz korena
-repoa.
+U Compose-u WebApp je servis `webapp` na portu `WEBAPP_PORT` (8081); pokreće se tek kad je `api` zdrav. Iz korena
+repoa:
+
+```bash
+cp .env.example .env            # samo prvi put
+docker compose up -d --build    # db, api i webapp
+docker compose ps               # sva tri servisa: healthy
+# http://localhost:8081 (i sa drugih uređaja u mreži: http://<adresa-računara>:8081)
+```
 
 ## API za razvoj
 
-Bez .NET SDK-a API i baza se podižu u kontejnerima iz korena repoa, po uputstvu u
-`openspec/changes/bootstrap-architecture/tasks.md` („API dok 6.1 ne postoji“), ili `docker compose up -d --build db api`
-kad je `docker-compose.yml` u `main`-u. Provera: `http://localhost:8080/health`.
+Za `npm run dev` bez .NET SDK-a dovoljno je podići bazu i API u kontejnerima, iz korena repoa:
+
+```bash
+docker compose up -d --build db api   # API na http://localhost:8080
+```
+
+Provera: `http://localhost:8080/health`.
 
 ## Stranice i tok radnika
 
