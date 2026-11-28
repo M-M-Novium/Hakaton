@@ -7,18 +7,6 @@ using TapNi.Api.Infrastructure.Security;
 
 namespace TapNi.Api.Features.Auth;
 
-public sealed record LoginRequest(string? Username, string? Password);
-
-public sealed record InstitutionInfo(Guid Id, string Slug, string Name);
-
-public sealed record DeskInfo(Guid Id, string Name);
-
-public sealed record StaffAccount(Guid Id, string Username, string DisplayName, string Role, InstitutionInfo Institution, DeskInfo? Desk);
-
-public sealed record LoginResponse(string AccessToken, string TokenType, DateTimeOffset ExpiresAt, StaffAccount User);
-
-public sealed record TerminalIdentity(DeskInfo Desk, InstitutionInfo Institution);
-
 /// <summary>Prijava osoblja (JWT) i identitet terminala (ključ šaltera); spec staff-auth.</summary>
 public static class AuthEndpoints
 {

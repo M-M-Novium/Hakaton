@@ -3,6 +3,11 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace TapNi.Api.Infrastructure.Persistence;
 
+/// <summary>
+/// Baza API-ja. Entiteti (folder <c>Entities/</c>) su iz TAPNI_SPEC.md 5.2, a njihova mapiranja u
+/// <c>Configurations/</c>. Početna migracija uvodi sve, iako ih skelet ne koristi sve (design.md, odluka 3);
+/// izmene oblika idu novom migracijom. Na serveru NE postoje profili građana.
+/// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Institution> Institutions => Set<Institution>();
