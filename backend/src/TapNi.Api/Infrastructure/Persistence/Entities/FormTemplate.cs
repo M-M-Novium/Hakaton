@@ -1,5 +1,9 @@
 namespace TapNi.Api.Infrastructure.Persistence;
 
+/// <summary>
+/// Prazan AcroForm obrazac ustanove sa mapiranjem polja (TAPNI_SPEC.md 5.2, 7.3). U stanju <c>draft</c> mapiranje
+/// je predlog analizatora; tek <c>confirmed</c> mapiranje se koristi za polja procesa i popunjavanje.
+/// </summary>
 public sealed class FormTemplate
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
@@ -10,12 +14,13 @@ public sealed class FormTemplate
 
     public required string Name { get; set; }
 
-    public string Type { get; set; } = "pdf";
-
+    /// <summary>Originalni PDF; sadrži samo prazna polja, nikad podatke korisnika.</summary>
     public required byte[] OriginalFile { get; set; }
 
-    /// <summary>Rezultat analize u obliku contracts/schemas/analysis-result.schema.json (jsonb).</summary>
-    public string? AnalysisResult { get; set; }
+    public TemplateStatus Status { get; set; } = TemplateStatus.Draft;
+
+    /// <summary>Mapiranje u obliku contracts/schemas/analysis-result.schema.json (jsonb).</summary>
+    public string? Mapping { get; set; }
 
     public string? AnalyzerVersion { get; set; }
 

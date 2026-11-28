@@ -132,5 +132,5 @@ public static class AuthEndpoints
             user.DisplayName,
             user.Role.ToRoleName(),
             new InstitutionInfo(user.Institution.Id, user.Institution.Slug, user.Institution.Name),
-            user.Desk is null ? null : new DeskInfo(user.Desk.Id, user.Desk.Name));
+            new DeskInfo(user.Desk.Id, user.Desk.Name));
 }

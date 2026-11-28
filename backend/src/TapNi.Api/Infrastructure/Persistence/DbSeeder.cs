@@ -76,7 +76,7 @@ public sealed class DbSeeder(
         StaffRole role,
         string password,
         Institution institution,
-        Desk? desk,
+        Desk desk,
         CancellationToken cancellationToken)
     {
         var normalized = StaffUser.NormalizeUsername(username);

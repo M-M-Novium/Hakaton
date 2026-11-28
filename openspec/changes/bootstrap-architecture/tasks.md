@@ -5,12 +5,11 @@
 Promena je usklađena sa `TAPNI_SPEC.md` 2.0 (stalan QR kod procesa, Kotlin aplikacije, bez sesija i šifrovanja u
 prenosu, jedna uloga). Taskovi koji su zbog toga izmenjeni ili dodati nose oznaku **(2.0)**.
 
-**Urađeno:** 1.1–1.3, 2.1–2.3, 3.1–3.3 i 4.1–4.11.
+**Urađeno:** 1.1–1.3, 2.1–2.3, 3.1–3.3 i 4.1–4.12.
 
-**Testovi backend-a (4.2–4.11):** svaki task ima automatske testove iz svoje provere (`backend/tests`). Zajednička test infrastruktura je `WebApplicationFactory` + Testcontainers, uz režim `TAPNI_TEST_POSTGRES` za Compose (`docker compose --profile test run --build --rm backend-tests`).
+**Testovi backend-a (4.2–4.12):** svaki task ima automatske testove iz svoje provere (`backend/tests`). Zajednička test infrastruktura je `WebApplicationFactory` + Testcontainers, uz režim `TAPNI_TEST_POSTGRES` za Compose (`docker compose --profile test run --build --rm backend-tests`).
 
-**Postojeći kod koji 2.0 menja:** uloga `admin`, hub terminala i stari model baze (taskovi 4.10–4.12). Uloga 1 ih
-radi prve, jer od njih zavise ostali.
+**Postojeći kod koji 2.0 menja:** urađeno u 4.10–4.12 (jedna uloga, bez huba terminala, druga migracija `ProcessModel` po modelu iz `TAPNI_SPEC.md` 5.2).
 
 **NFC kod** postoji na grani `feat/nfc-komunikacija-20261128` (folder `nfc komunikacija/`) i još nije u `main`-u;
 uloga 5 ga premešta u `android/` (9.1–9.2).
@@ -95,7 +94,7 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 - [x] 4.9 Dodati `backend/Dockerfile` (višefazni: `dotnet/sdk:11.0` → `dotnet/aspnet:11.0`, neprivilegovan korisnik, build kontekst koren repoa, kopira `catalog/`), `backend/README.md` (pokretanje u kontejneru i lokalno, testovi na oba načina, kako se dodaje slice, podela slice-ova između uloga 1 i 2) i test `ContractsTests` koji poredi imena ruta i događaja u kodu sa `contracts/`; provera: `docker build -f backend/Dockerfile .` prolazi i `dotnet test backend` je zelen
 - [x] 4.10 **(2.0)** Svesti osoblje na jednu ulogu: ukloniti ulogu `admin`, njen seed nalog i `Seed__AdminPassword` iz `.env.example`, i politike po ulozi; sve službene rute traže prijavljenog radnika sa šalterom; provera: testovi da radnik prolazi proveru pristupa na rutama obrazaca, procesa i podnesaka, i da ključ šaltera ne važi na rutama radnika (seed nalog i `Seed__AdminPassword` uklonjeni u 4.2, rute prebačene na radnika u 4.5; u 4.10 uklonjeni uloga `admin` iz koda i politike `Staff`/`Admin`, a jedina politika `Clerk` traži ulogu `clerk` i šalter i važi i kao podrazumevana)
 - [x] 4.11 **(2.0)** Ukloniti `TerminalHub`, praćenje povezanih terminala, događaj `TerminalStatusChanged` i polje `terminal_connected`; `DeskKey` važi samo na `/api/terminal/*`; provera: `/hubs/terminal` vraća 404, a odgovor na probni signal ima oblik iz `contracts/realtime-events.md`
-- [ ] 4.12 **(2.0)** Napraviti drugu migraciju prema `TAPNI_SPEC.md` 5.2: `form_packages` → `processes` i `process_templates`; stanje i potvrđeno mapiranje na `form_templates`; nov oblik `submissions` (identifikator sa telefona, `desk_id`, `process_id`, stanje, sporna polja) i `submission_documents`; ukloniti `sessions` i slice `Sessions`; suziti `ck_users_role` na `clerk` i učiniti `users.desk_id` obaveznim (ostalo iz 4.10); provera: test primenjuje obe migracije nad praznom bazom i nad bazom sa početnom migracijom, a seed i dalje radi
+- [x] 4.12 **(2.0)** Napraviti drugu migraciju prema `TAPNI_SPEC.md` 5.2: `form_packages` → `processes` i `process_templates`; stanje i potvrđeno mapiranje na `form_templates`; nov oblik `submissions` (identifikator sa telefona, `desk_id`, `process_id`, stanje, sporna polja) i `submission_documents`; ukloniti `sessions` i slice `Sessions`; suziti `ck_users_role` na `clerk` i učiniti `users.desk_id` obaveznim (ostalo iz 4.10); provera: test primenjuje obe migracije nad praznom bazom i nad bazom sa početnom migracijom, a seed i dalje radi
 
 ## 5. Analizator (uloga 2)
 

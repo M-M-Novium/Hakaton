@@ -5,8 +5,8 @@ namespace TapNi.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// Baza API-ja. Entiteti (folder <c>Entities/</c>) su iz TAPNI_SPEC.md 5.2, a njihova mapiranja u
-/// <c>Configurations/</c>. Početna migracija uvodi sve, iako ih skelet ne koristi sve (design.md, odluka 3);
-/// izmene oblika idu novom migracijom. Na serveru NE postoje profili građana.
+/// <c>Configurations/</c>. Šemu prave migracije: početna (stari model) i druga (model 2.0, task 4.12); svaka
+/// sledeća izmena oblika ide novom migracijom. Na serveru NE postoje profili građana.
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
@@ -18,13 +18,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<FormTemplate> FormTemplates => Set<FormTemplate>();
 
-    public DbSet<FormPackage> FormPackages => Set<FormPackage>();
+    public DbSet<Process> Processes => Set<Process>();
 
-    public DbSet<FormPackageTemplate> FormPackageTemplates => Set<FormPackageTemplate>();
-
-    public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<ProcessTemplate> ProcessTemplates => Set<ProcessTemplate>();
 
     public DbSet<Submission> Submissions => Set<Submission>();
+
+    public DbSet<SubmissionDocument> SubmissionDocuments => Set<SubmissionDocument>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

@@ -17,13 +17,10 @@ public sealed class StaffUser
 
     public StaffRole Role { get; set; }
 
-    /// <summary>
-    /// Šalter radnika; svaki radnik ga ima (ograničenje <c>ck_users_clerk_has_desk</c>). Kolona ostaje nullable do
-    /// druge migracije (4.12).
-    /// </summary>
-    public Guid? DeskId { get; set; }
+    /// <summary>Šalter radnika; svaki radnik ga ima (TAPNI_SPEC.md 4.4).</summary>
+    public Guid DeskId { get; set; }
 
-    public Desk? Desk { get; set; }
+    public Desk Desk { get; set; } = null!;
 
     public static string NormalizeUsername(string username) => username.Trim().ToLowerInvariant();
 }

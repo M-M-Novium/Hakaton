@@ -17,16 +17,11 @@ public sealed partial class ContractsTests(PostgresServer server)
     private const string RealtimeDocument = "realtime-events.md";
 
     /// <summary>
-    /// Postoji u kodu, a ne u ugovoru 2.0; uklanja ga navedeni task. Kad ga task ukloni, skida se i odavde
-    /// (test <see cref="Known_leftovers_still_exist_so_the_list_stays_honest"/> to traži).
+    /// Ono što postoji u kodu, a ne u ugovoru, uz task koji ga uklanja (npr. <c>["GET /api/x"] = "4.12"</c>).
+    /// Kad ga task ukloni, skida se i odavde (test <see cref="Known_leftovers_still_exist_so_the_list_stays_honest"/>
+    /// to traži). Trenutno je prazno: ostaci modela pre 2.0 uklonjeni su u 4.10–4.12.
     /// </summary>
-    private static readonly Dictionary<string, string> KnownLeftovers = new(StringComparer.Ordinal)
-    {
-        ["POST /api/sessions"] = "4.12",
-        ["GET /api/sessions/current"] = "4.12",
-        ["POST /api/sessions/{}/cancel"] = "4.12",
-        ["GET /api/terminal/session"] = "4.12",
-    };
+    private static readonly Dictionary<string, string> KnownLeftovers = new(StringComparer.Ordinal);
 
     [Fact]
     public async Task Every_route_in_contracts_exists_in_code()
