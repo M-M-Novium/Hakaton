@@ -5,13 +5,28 @@ export class ApiError extends Error {
   readonly status: number
   readonly code: string | undefined
   readonly detail: string | undefined
+  /** The whole problem+json body, for codes that carry extra data (errors, processes, keys…). */
+  readonly problem: Record<string, unknown>
 
-  constructor({ status, code, title, detail }: { status: number; code?: string; title: string; detail?: string }) {
+  constructor({
+    status,
+    code,
+    title,
+    detail,
+    problem = {},
+  }: {
+    status: number
+    code?: string
+    title: string
+    detail?: string
+    problem?: Record<string, unknown>
+  }) {
     super(title)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.detail = detail
+    this.problem = problem
   }
 }
 
@@ -93,6 +108,7 @@ async function toApiError(response: Response) {
     code: typeof problem.code === 'string' ? problem.code : undefined,
     title: typeof problem.title === 'string' ? problem.title : fallbackTitle,
     detail: typeof problem.detail === 'string' ? problem.detail : undefined,
+    problem,
   })
 }
 

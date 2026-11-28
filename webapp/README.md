@@ -74,6 +74,38 @@ Bez .NET SDK-a API i baza se podižu u kontejnerima iz korena repoa, po uputstvu
 `openspec/changes/bootstrap-architecture/tasks.md` („API dok 6.1 ne postoji“), ili `docker compose up -d --build db api`
 kad je `docker-compose.yml` u `main`-u. Provera: `http://localhost:8080/health`.
 
+## Stranice i tok radnika
+
+| Putanja | Stranica |
+| --- | --- |
+| `/prijava` | prijava radnika |
+| `/` | **Šalter**: podnesci na čekanju uživo (levo), otvoren podnesak (desno), probni signal |
+| `/podnesci/:id` | podaci stranke, dokumenti (pregled i štampa PDF-a), „Odštampano“ ili odbacivanje |
+| `/obrasci` | lista obrazaca (nacrt/potvrđen, broj procesa), otpremanje PDF-a, brisanje |
+| `/obrasci/:id` | mapiranje: PDF levo, polja desno (izvor, ključ iz kataloga, tip, obaveznost, opcije), potvrda, ponovna analiza |
+| `/procesi` | lista procesa |
+| `/procesi/novi`, `/procesi/:id/izmena` | naziv i izbor potvrđenih obrazaca sa redosledom |
+| `/procesi/:id` | obrasci, polja koja se traže od korisnika, QR kod procesa |
+| `/procesi/:id/stampa` | stranica za štampu QR koda (naziv procesa i ustanove) |
+| `/stanje` | stanje API-ja, baze i analizatora i veze uživo |
+
+**Priprema (tok C):** Obrasci → otpremi PDF → proveri i ispravi predlog → „Potvrdi mapiranje“ → Procesi → Nov
+proces → dodaj potvrđene obrasce redom → sačuvaj → odštampaj QR kod procesa.
+
+**Na šalteru (tok A):** stranka prisloni telefon → podnesak se pojavi u listi sa oznakom „Novo“ → otvori ga →
+proveri podatke → „Štampaj dokument“ za svaki dokument → stranka potpiše → „Odštampano“ (podaci se trajno brišu).
+Odbijen podnesak pokazuje koja polja stranka treba da ispravi; posle ispravke ona ponovo prisloni telefon.
+
+Podaci podneska žive samo u memoriji kartice i brišu se pri „Odštampano“, odbacivanju i odjavi. U
+`sessionStorage` je samo token; `localStorage` se ne koristi.
+
+### Nov kod greške
+
+Poruke za kodove grešaka (`code` iz problem+json) su u jednoj tabeli, `src/api/error-messages.ts`. Kad se u
+`contracts/staff-api.md` doda nov kod, dodaj red u tu tabelu: poruka kaže šta se desilo i šta radnik može da
+uradi. Test `src/api/error-messages.test.ts` čita kodove iz ugovora i pada ako nekom kodu nedostaje poruka.
+Razlozi odbijanja polja su u `src/submissions/submission-messages.ts`.
+
 ## Struktura
 
 ```
@@ -82,8 +114,13 @@ src/
   api/        HTTP klijent (problem+json → ApiError), poruke o greškama
   auth/       prijava, sesija u sessionStorage, zaštita ruta
   realtime/   SignalR veza sa /hubs/desk, stanje veze, useDeskEvent
-  desk/       probni signal (kasnije: podnesci šaltera)
+  desk/       probni signal
+  submissions/ podnesci šaltera: lista uživo, pregled, dokumenti, završetak
+  catalog/    katalog polja (GET /api/catalog)
+  templates/  obrasci i mapiranje
+  processes/  procesi i QR kod procesa
   system/     stanje sistema (/health)
+  foundation/ UI bez znanja o domenu (PdfFrame)
   format/     formatiranje datuma i vremena (sr-Latn)
   pages/      stranice i okvir aplikacije
   test/       pomoćnici za testove (lažna mreža i lažna veza uživo)

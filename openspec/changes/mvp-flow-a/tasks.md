@@ -64,12 +64,12 @@ je zajednička završna provera.
 
 ## 6. WebApp: obrasci i procesi (uloga 3)
 
-- [ ] 6.1 Implementirati listu obrazaca (naziv, stanje, broj procesa) i otpremanje PDF-a sa porukama za svaki kod odbijanja; provera: testovi za listu, uspešno otpremanje i svaku grešku otpremanja
-- [ ] 6.2 Implementirati ekran mapiranja: PDF pored tabele polja; izmena oznake, tipa, izvora (profil, ručni unos, ne traži se), ključa iz kataloga, obaveznosti i opcija; potvrda sa prikazom grešaka uz polje; ponovna analiza; provera: testovi za izmenu ključa, označavanje polja da se ne traži, potvrdu i prikaz greške `invalid_mapping` uz pravo polje
-- [ ] 6.3 Implementirati brisanje obrasca sa porukom kad je obrazac jedini u nekom procesu; provera: test za uspešno brisanje i za odbijanje sa listom procesa
-- [ ] 6.4 Implementirati listu i formu procesa (naziv, izbor potvrđenih obrazaca, redosled), izmenu i brisanje, sa porukama za prazan izbor, nepotvrđen obrazac i sukob tipova; provera: testovi za svaki od ta tri slučaja i za uspešno čuvanje
+- [x] 6.1 Implementirati listu obrazaca (naziv, stanje, broj procesa) i otpremanje PDF-a sa porukama za svaki kod odbijanja; provera: testovi za listu, uspešno otpremanje i svaku grešku otpremanja
+- [x] 6.2 Implementirati ekran mapiranja: PDF pored tabele polja; izmena oznake, tipa, izvora (profil, ručni unos, ne traži se), ključa iz kataloga, obaveznosti i opcija; potvrda sa prikazom grešaka uz polje; ponovna analiza; provera: testovi za izmenu ključa, označavanje polja da se ne traži, potvrdu i prikaz greške `invalid_mapping` uz pravo polje
+- [x] 6.3 Implementirati brisanje obrasca sa porukom kad je obrazac jedini u nekom procesu; provera: test za uspešno brisanje i za odbijanje sa listom procesa
+- [x] 6.4 Implementirati listu i formu procesa (naziv, izbor potvrđenih obrazaca, redosled), izmenu i brisanje, sa porukama za prazan izbor, nepotvrđen obrazac i sukob tipova; provera: testovi za svaki od ta tri slučaja i za uspešno čuvanje
 - [ ] 6.5 Implementirati prikaz procesa sa listom polja i QR kodom, i stranicu za štampu QR koda sa nazivom procesa i ustanove; provera: test da QR sadrži tačno `qr_text` sa servera, i ručna provera da ga aplikacija korisnika skenira sa ekrana i sa papira
-- [ ] 6.6 Ažurirati `webapp/README.md` (stranice, tok radnika, kako se dodaje poruka za nov kod greške); provera: komande iz README-ja rade kako su napisane
+- [x] 6.6 Ažurirati `webapp/README.md` (stranice, tok radnika, kako se dodaje poruka za nov kod greške); provera: komande iz README-ja rade kako su napisane
 
 ## 7. Aplikacija korisnika: profil (uloga 4)
 
