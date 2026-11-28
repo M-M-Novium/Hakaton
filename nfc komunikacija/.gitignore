@@ -1,0 +1,13 @@
+node_modules/
+server/.npm-cache/
+android/.gradle/
+android/.gradle-user-home/
+android/build/
+android/app/build/
+android/local.properties
+.idea/
+*.iml
+*.apk
+*.aab
+*.log
+.DS_Store

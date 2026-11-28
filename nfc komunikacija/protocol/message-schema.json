@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NFC Gateway WebSocket Envelope",
+  "type": "object",
+  "required": ["protocolVersion", "type"],
+  "properties": {
+    "protocolVersion": {"const": 1},
+    "type": {"enum": ["HELLO", "REQUEST", "REQUEST_ACCEPTED", "REQUEST_DELIVERED", "RESPONSE", "RESPONSE_RECEIVED", "STATUS", "ERROR", "PING", "PONG"]},
+    "requestId": {"type": ["string", "null"], "format": "uuid"},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "payload": {"type": "object"},
+    "payloadText": {"type": "string"},
+    "role": {"enum": ["WEB_CLIENT", "GATEWAY", "SERVER"]},
+    "state": {"type": "string"},
+    "event": {"type": "string"},
+    "code": {"type": "string"}
+  },
+  "additionalProperties": true
+}
