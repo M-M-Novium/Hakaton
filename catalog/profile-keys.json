@@ -1,0 +1,190 @@
+{
+  "$schema": "./catalog.schema.json",
+  "version": 1,
+  "groups": [
+    { "id": "personal", "labels": { "lat": "Lični podaci", "cyr": "Лични подаци", "en": "Personal data" } },
+    { "id": "document", "labels": { "lat": "Lični dokument", "cyr": "Лични документ", "en": "Identity document" } },
+    { "id": "address", "labels": { "lat": "Adresa", "cyr": "Адреса", "en": "Address" } },
+    { "id": "contact", "labels": { "lat": "Kontakt", "cyr": "Контакт", "en": "Contact" } },
+    { "id": "education", "labels": { "lat": "Obrazovanje", "cyr": "Образовање", "en": "Education" } }
+  ],
+  "profile_keys": [
+    {
+      "key": "personal.first_name",
+      "type": "text",
+      "labels": { "lat": "Ime", "cyr": "Име", "en": "First name" },
+      "synonyms": ["ime", "ime podnosioca", "ime kandidata", "ime studenta", "име", "first name", "given name"],
+      "validation": { "max_length": 50 }
+    },
+    {
+      "key": "personal.last_name",
+      "type": "text",
+      "labels": { "lat": "Prezime", "cyr": "Презиме", "en": "Last name" },
+      "synonyms": ["prezime", "prezime podnosioca", "презиме", "last name", "surname", "family name"],
+      "validation": { "max_length": 50 }
+    },
+    {
+      "key": "personal.full_name",
+      "type": "text",
+      "labels": { "lat": "Ime i prezime", "cyr": "Име и презиме", "en": "Full name" },
+      "synonyms": ["ime i prezime", "prezime i ime", "име и презиме", "full name", "name and surname"],
+      "validation": { "max_length": 100 }
+    },
+    {
+      "key": "personal.parent_name",
+      "type": "text",
+      "labels": { "lat": "Ime jednog roditelja", "cyr": "Име једног родитеља", "en": "Parent's name" },
+      "synonyms": ["ime jednog roditelja", "ime roditelja", "ime oca", "ime majke", "име родитеља", "parent's name", "father's name"],
+      "validation": { "max_length": 50 }
+    },
+    {
+      "key": "personal.jmbg",
+      "type": "text",
+      "labels": { "lat": "JMBG", "cyr": "ЈМБГ", "en": "Unique master citizen number (JMBG)" },
+      "synonyms": ["jmbg", "јмбг", "matični broj građana", "jedinstveni matični broj građana", "matični broj", "umcn", "personal identification number"],
+      "validation": { "pattern": "^[0-9]{13}$", "message": "JMBG mora da ima tačno 13 cifara." }
+    },
+    {
+      "key": "personal.date_of_birth",
+      "type": "date",
+      "labels": { "lat": "Datum rođenja", "cyr": "Датум рођења", "en": "Date of birth" },
+      "synonyms": ["datum rođenja", "datum rodjenja", "датум рођења", "date of birth", "birth date"]
+    },
+    {
+      "key": "personal.place_of_birth",
+      "type": "text",
+      "labels": { "lat": "Mesto rođenja", "cyr": "Место рођења", "en": "Place of birth" },
+      "synonyms": ["mesto rođenja", "mesto rodjenja", "место рођења", "place of birth", "birthplace"],
+      "validation": { "max_length": 100 }
+    },
+    {
+      "key": "personal.sex",
+      "type": "select",
+      "labels": { "lat": "Pol", "cyr": "Пол", "en": "Sex" },
+      "synonyms": ["pol", "пол", "sex", "gender"],
+      "options": [
+        { "value": "male", "labels": { "lat": "Muški", "cyr": "Мушки", "en": "Male" } },
+        { "value": "female", "labels": { "lat": "Ženski", "cyr": "Женски", "en": "Female" } }
+      ]
+    },
+    {
+      "key": "personal.citizenship",
+      "type": "text",
+      "labels": { "lat": "Državljanstvo", "cyr": "Држављанство", "en": "Citizenship" },
+      "synonyms": ["državljanstvo", "drzavljanstvo", "држављанство", "citizenship", "nationality"],
+      "validation": { "max_length": 50 }
+    },
+    {
+      "key": "document.id_card_number",
+      "type": "text",
+      "labels": { "lat": "Broj lične karte", "cyr": "Број личне карте", "en": "ID card number" },
+      "synonyms": ["broj lične karte", "broj licne karte", "br. lk", "lična karta broj", "број личне карте", "id card number", "identity card number"],
+      "validation": { "max_length": 20 }
+    },
+    {
+      "key": "document.id_card_issued_by",
+      "type": "text",
+      "labels": { "lat": "Lična karta izdata od", "cyr": "Лична карта издата од", "en": "ID card issued by" },
+      "synonyms": ["izdata od", "izdao", "mesto izdavanja", "издата од", "issued by", "issuing authority"],
+      "validation": { "max_length": 100 }
+    },
+    {
+      "key": "document.passport_number",
+      "type": "text",
+      "labels": { "lat": "Broj pasoša", "cyr": "Број пасоша", "en": "Passport number" },
+      "synonyms": ["broj pasoša", "broj pasosa", "pasoš broj", "број пасоша", "passport number", "passport no"],
+      "validation": { "max_length": 20 }
+    },
+    {
+      "key": "address.street",
+      "type": "text",
+      "labels": { "lat": "Ulica i broj", "cyr": "Улица и број", "en": "Street and number" },
+      "synonyms": ["ulica i broj", "ulica", "adresa", "adresa stanovanja", "adresa prebivališta", "улица и број", "адреса", "street", "address"],
+      "validation": { "max_length": 100 }
+    },
+    {
+      "key": "address.city",
+      "type": "text",
+      "labels": { "lat": "Mesto", "cyr": "Место", "en": "City" },
+      "synonyms": ["mesto", "mesto stanovanja", "mesto prebivališta", "grad", "место", "град", "city", "town", "place of residence"],
+      "validation": { "max_length": 100 }
+    },
+    {
+      "key": "address.postal_code",
+      "type": "text",
+      "labels": { "lat": "Poštanski broj", "cyr": "Поштански број", "en": "Postal code" },
+      "synonyms": ["poštanski broj", "postanski broj", "ptt broj", "поштански број", "postal code", "zip code"],
+      "validation": { "pattern": "^[0-9]{5}$", "message": "Poštanski broj ima tačno 5 cifara." }
+    },
+    {
+      "key": "address.municipality",
+      "type": "text",
+      "labels": { "lat": "Opština", "cyr": "Општина", "en": "Municipality" },
+      "synonyms": ["opština", "opstina", "општина", "municipality"],
+      "validation": { "max_length": 100 }
+    },
+    {
+      "key": "address.country",
+      "type": "text",
+      "labels": { "lat": "Država", "cyr": "Држава", "en": "Country" },
+      "synonyms": ["država", "drzava", "држава", "country"],
+      "validation": { "max_length": 100 }
+    },
+    {
+      "key": "contact.email",
+      "type": "email",
+      "labels": { "lat": "E-pošta", "cyr": "Е-пошта", "en": "Email" },
+      "synonyms": ["e-mail", "email", "e-pošta", "mejl", "mejl adresa", "imejl", "elektronska pošta", "е-пошта", "имејл", "email address"],
+      "validation": { "max_length": 254 }
+    },
+    {
+      "key": "contact.phone",
+      "type": "tel",
+      "labels": { "lat": "Telefon", "cyr": "Телефон", "en": "Phone" },
+      "synonyms": ["telefon", "broj telefona", "kontakt telefon", "mobilni telefon", "mobilni", "телефон", "phone", "phone number", "mobile"],
+      "validation": { "pattern": "^\\+?[0-9][0-9 /-]{5,19}$", "message": "Broj telefona sme da sadrži cifre, razmake, / i -, uz + na početku." }
+    },
+    {
+      "key": "education.student_index",
+      "type": "text",
+      "labels": { "lat": "Broj indeksa", "cyr": "Број индекса", "en": "Student ID number" },
+      "synonyms": ["broj indeksa", "br. indeksa", "indeks", "број индекса", "student id", "index number"],
+      "validation": { "max_length": 20 }
+    },
+    {
+      "key": "education.faculty",
+      "type": "text",
+      "labels": { "lat": "Fakultet", "cyr": "Факултет", "en": "Faculty" },
+      "synonyms": ["fakultet", "naziv fakulteta", "факултет", "faculty"],
+      "validation": { "max_length": 150 }
+    },
+    {
+      "key": "education.previous_institution",
+      "type": "text",
+      "labels": { "lat": "Prethodno završena visokoškolska ustanova", "cyr": "Претходно завршена високошколска установа", "en": "Previously completed higher education institution" },
+      "synonyms": ["prethodno završena ustanova", "završen fakultet", "završene osnovne studije", "претходно завршена установа", "previous institution"],
+      "validation": { "max_length": 150 }
+    },
+    {
+      "key": "education.average_grade",
+      "type": "number",
+      "labels": { "lat": "Prosečna ocena", "cyr": "Просечна оцена", "en": "Average grade" },
+      "synonyms": ["prosečna ocena", "prosecna ocena", "prosek", "просечна оцена", "average grade", "gpa"],
+      "validation": { "min": 6, "max": 10 }
+    },
+    {
+      "key": "education.enrollment_year",
+      "type": "number",
+      "labels": { "lat": "Godina upisa", "cyr": "Година уписа", "en": "Year of enrollment" },
+      "synonyms": ["godina upisa", "školska godina upisa", "година уписа", "year of enrollment"],
+      "validation": { "min": 1950, "max": 2100 }
+    },
+    {
+      "key": "education.year_of_study",
+      "type": "number",
+      "labels": { "lat": "Godina studija", "cyr": "Година студија", "en": "Year of study" },
+      "synonyms": ["godina studija", "година студија", "year of study"],
+      "validation": { "min": 1, "max": 6 }
+    }
+  ]
+}

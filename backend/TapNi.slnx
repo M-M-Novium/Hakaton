@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TapNi.Api/TapNi.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TapNi.Api.Tests/TapNi.Api.Tests.csproj" />
+  </Folder>
+</Solution>

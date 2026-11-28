@@ -15,7 +15,7 @@
 | Rok za kod | nedelja 29.11.2026. u 11:30 (posle toga nema izmena) |
 | Jezik UI-ja | srpski (latinica); obrasci mogu biti na latinici i ćirilici |
 | Jezik koda i dokumenata | kod (klase, promenljive, endpoint-i) na engleskom; dokumenti i OpenSpec artefakti na srpskom |
-| Verzija | 1.0 (finalna specifikacija za MVP) |
+| Verzija | 1.1 (finalna specifikacija za MVP; .NET 11 i kontejnerizacija) |
 | Poslednja izmena | 28.11.2026. |
 
 **Oznake statusa u ovom dokumentu:**
@@ -134,7 +134,7 @@ Mobilna aplikacija zato ima **apstrakciju transporta** sa dve implementacije: NF
 | Mobilna aplikacija korisnika | React Native preko Expo-a (dev build, **samo Android** u MVP-u), `expo-sqlite` sa SQLCipher-om, `expo-secure-store`, `expo-local-authentication`, `react-native-nfc-manager`, `expo-camera` (QR) | profil, popunjavanje, saglasnost, šifrovanje, transport (NFC ili HTTP) | `mobile/` |
 | NFC terminal | Android, Kotlin (HCE) – `U IZRADI` (kolega) | NFC razmena sa telefonom korisnika; relej šifrovanog omotača ka serveru | `terminal/` |
 | WebApp službe | React + Vite + TypeScript + Tailwind CSS, React Router, `@microsoft/signalr` | prijava; službenik: izbor paketa, QR, prijem dokumenta uživo, pregled, štampa; admin: otpremanje obrazaca i mapiranje | `webapp/` |
-| Backend API | .NET 9, Minimal API, Vertical Slices, EF Core + Npgsql, SignalR, JWT | sesije, obrasci, paketi, podnesci, katalog; dešifrovanje; popunjavanje PDF-a; obaveštenja uživo | `backend/` |
+| Backend API | .NET 11, Minimal API, Vertical Slices, EF Core + Npgsql, SignalR, JWT | sesije, obrasci, paketi, podnesci, katalog; dešifrovanje; popunjavanje PDF-a; obaveštenja uživo | `backend/` |
 | Baza | PostgreSQL 17 (Docker) | ustanove, šalteri, osoblje, obrasci, mapiranja, paketi, sesije, privremeni podnesci | `docker-compose.yml` |
 | Analizator obrazaca | Python 3.12, FastAPI, pypdf, PyMuPDF, Pydantic; **bez AI-ja** | izvlačenje polja iz praznog obrasca i predlog mapiranja po pravilima | `analyzer/` |
 | Katalog polja | JSON fajlovi + JSON šema | jedini izvor `profile_key` vrednosti i tipova polja | `catalog/` |
@@ -180,6 +180,7 @@ flowchart LR
 - **Backend je organizovan po feature-ima (Vertical Slices):** `Auth`, `Sessions`, `Templates`, `Packages`, `Submissions`, `Catalog`, `FormAnalysis`, `Health`. Svaki slice sadrži svoj endpoint, validaciju, logiku i pristup podacima. Zajednička infrastruktura (baza, SignalR, PDF, klijent analizatora, bezbednost) je u `Infrastructure/`.
 - **Analizator ne dobija lične podatke.** Dobija samo prazne obrasce; popunjavanje dokumenta radi isključivo .NET API.
 - **Ključevi polja dolaze samo iz kataloga** (`catalog/`); nijedna komponenta ne definiše svoje.
+- **JSON između komponenti koristi imena polja u `snake_case` obliku** (REST, SignalR, `contracts/`); greške su `application/problem+json`.
 
 ### 4.4 Pristup i identitet (`ODLUČENO`)
 
@@ -228,8 +229,10 @@ dostupan i preko REST endpoint-a za periodično preuzimanje. Omotač prosleđuje
 
 ### 4.7 Mreža i okruženje za demo (`ODLUČENO`)
 
-Sve radi na računaru tima (`docker compose`). Telefon i terminal dolaze do servera preko lokalne mreže ili
-hotspota. Adresa servera je podesiva: `.env` za servise i WebApp, ekran „Podešavanja“ u mobilnoj aplikaciji.
+Ceo serverski deo radi na računaru tima u kontejnerima: `docker compose up -d --build` bilda i podiže bazu, API,
+analizator i WebApp, a Docker je jedini preduslov. Baza i analizator su dostupni samo sa tog računara; API i
+WebApp i sa drugih uređaja u mreži. Mobilna aplikacija i terminal rade na Android uređajima, van kontejnera.
+Telefon i terminal dolaze do servera preko lokalne mreže ili hotspota. Adresa servera je podesiva: `.env` za servise i WebApp, ekran „Podešavanja“ u mobilnoj aplikaciji.
 Nešifrovan HTTP je dozvoljen samo u razvojnom build-u; lični podaci su i tada zaštićeni omotačem iz 4.5.
 
 ---
@@ -412,7 +415,7 @@ implementaciju. Popunjen dokument mora ispravno da prikaže š, đ, č, ć, ž i
 
 | Putanja | Sadržaj |
 | --- | --- |
-| `backend/` | .NET 9 API: `TapNi.sln`, `src/TapNi.Api` (`Features/`, `Infrastructure/`), `tests/TapNi.Api.Tests` |
+| `backend/` | .NET 11 API: `TapNi.slnx`, `src/TapNi.Api` (`Features/`, `Infrastructure/`), `tests/TapNi.Api.Tests`, `Dockerfile` |
 | `webapp/` | React + Vite + TypeScript + Tailwind |
 | `mobile/` | Expo (React Native) aplikacija korisnika |
 | `terminal/` | Kotlin NFC terminal (kod kolege); za sada README i uputstvo za povezivanje |
@@ -422,7 +425,7 @@ implementaciju. Popunjen dokument mora ispravno da prikaže š, đ, č, ć, ž i
 | `tools/` | simulator terminala, generator primera obrazaca |
 | `samples/` | izmišljeni AcroForm obrasci za demo |
 | `openspec/` | `specs/` (kako sistem radi danas) i `changes/` (planirane promene) |
-| `docker-compose.yml`, `.env.example` | PostgreSQL + API + analizator; primer podešavanja |
+| `docker-compose.yml`, `.env.example`, `global.json` | PostgreSQL + API + analizator + WebApp u kontejnerima; primer podešavanja; verzija .NET SDK-a |
 | `katalog-tipova-polja-i-kontrola-u-obrascima.md` | obrazloženje kataloga (vidi 6.1) |
 
 ---
@@ -443,6 +446,8 @@ implementaciju. Popunjen dokument mora ispravno da prikaže š, đ, č, ć, ž i
 | Rezerva bez NFC-a | QR + HTTP, ulazi u MVP | 3.4 |
 | Gde su `profile_key` vrednosti | `catalog/*.json` | 6.1 |
 | Struktura repoa | ravna, po komponenti | 11 |
+| Verzija .NET-a | .NET 11 (11.0.0, SDK 11.0.100); .NET 9 je bez podrške od 10.11.2026. | 4.1, 11 |
+| Kontejnerizacija | ceo serverski deo (baza, API, analizator, WebApp iza nginx-a) u `docker compose`; mobilna i terminal na Android uređajima | 4.7, 11 |
 
 ### Još otvoreno
 
@@ -462,8 +467,8 @@ njene specove u `openspec/specs/`.
 
 | Promena | Obim | Status |
 | --- | --- | --- |
-| `bootstrap-architecture` | skelet svih komponenti, povezivanje, katalog, ugovori, prijava, kanal uživo | prva |
-| `mvp-flow-a` | tok A od kraja do kraja: sesije, podnesci, popunjavanje PDF-a, profil, transport, radni prostor službenika | druga |
+| `bootstrap-architecture` | skelet svih komponenti, povezivanje, katalog, ugovori, prijava, kanal uživo | prva; u izradi paralelno po tokovima A–E (njen `tasks.md`) |
+| `mvp-flow-a` | tok A od kraja do kraja: sesije, podnesci, popunjavanje PDF-a, profil, transport, radni prostor službenika | druga; svaki tok počinje kad završi svoj deo prve |
 | `mvp-flow-c` | tok C: otpremanje obrasca, analiza po pravilima, mapiranje, paketi | treća |
 | `nfc-transport` | NFC put u mobilnoj aplikaciji, posle usklađivanja sa kodom terminala | kad terminal bude spreman |
 

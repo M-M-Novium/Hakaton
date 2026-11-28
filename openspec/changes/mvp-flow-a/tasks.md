@@ -3,6 +3,20 @@
 Grupa 1 se radi prva i zajednički. Posle nje grupe 2–6 (backend), 7 (alati), 8 (WebApp) i 9–11 (mobilna) mogu
 paralelno; grupa 12 je zajednička završna provera.
 
+Grupe pripadaju tokovima iz `bootstrap-architecture/tasks.md` („Stanje i paralelni rad“). Tok ovde počinje kad
+završi svoje taskove u `bootstrap-architecture` i kad je grupa 1 gotova:
+
+| Grupe ovde | Tok | Čeka u `bootstrap-architecture` |
+| --- | --- | --- |
+| 1 (ugovori) | E | 3.1 i 3.3 (šeme i kripto test vektor na koje se nadovezuje) |
+| 2–6 (backend) | A | testovi za 4.2–4.8, 4.9, 6.1 |
+| 7 (alati) | E | 8.1–8.3 |
+| 8 (WebApp) | C | 7.1–7.4 |
+| 9–11 (mobilna) | D | 9.1–9.5 |
+
+Svi tokovi poštuju ista pravila o zajedničkim fajlovima kao u `bootstrap-architecture`. Nova EF migracija iz grupe 3.1
+ima jednog vlasnika (tok A).
+
 ## 1. Ugovori (zaključati pre koda)
 
 - [ ] 1.1 Dovesti `contracts/schemas/session-info`, `submission-payload`, `submission-envelope` i `qr-payload` u oblik iz `design.md` odluke 1, sa primerima; provera: `tools/validate-contracts` prolazi za sve primere

@@ -10,10 +10,14 @@ context: |
   Glavni izvor istine o proizvodu i arhitekturi je TAPNI_SPEC.md u korenu repoa; procitaj ga pre planiranja.
   Jezik: artefakti i dokumenti na srpskom (latinica); kod (klase, promenljive, endpoint-i) na engleskom; UI na srpskom.
   Strukturne kljucne reci OpenSpec-a ostaju na engleskom (Requirement, Scenario, SHALL/MUST, WHEN/THEN).
-  Struktura repoa (ravna): backend/ (.NET 9 Minimal API, Vertical Slices, EF Core + Npgsql, SignalR, JWT, iText),
+  Struktura repoa (ravna): backend/ (.NET 11 Minimal API, Vertical Slices, EF Core 11 + Npgsql, SignalR, JWT, iText),
   webapp/ (React + Vite + TypeScript + Tailwind), mobile/ (Expo dev build, samo Android, SQLCipher),
   analyzer/ (Python FastAPI, pravila bez AI-ja), terminal/ (Kotlin NFC terminal, kod kolege - ne menjati bez dogovora),
   catalog/ (jedini izvor profile_key vrednosti i tipova polja), contracts/ (JSON seme i protokoli), tools/, samples/.
+  Serverski deo (db, api, analyzer, webapp) se bilda i pokrece u kontejnerima (docker compose); Docker je jedini preduslov.
+  Verzije: global.json (SDK 11.0.100), backend/Directory.Packages.props (paketi); baza i analizator samo na 127.0.0.1.
+  Rad je podeljen na tokove A-E po komponenti (openspec/changes/bootstrap-architecture/tasks.md, "Stanje i paralelni rad");
+  menjaj samo foldere svog toka; zajednicki fajlovi i njihovi vlasnici su navedeni tamo. JSON izmedju komponenti je snake_case.
   Tvrda ogranicenja: licni podaci trajno samo na telefonu; salje se samo ono sto obrazac trazi i samo uz potvrdu;
   podnesak je sifrovan od telefona do servera, terminal je relej; nikakve tajne ni API kljucevi u repou;
   samo izmisljeni podaci, oznaceni kao simulacija; proizvod ne koristi AI.

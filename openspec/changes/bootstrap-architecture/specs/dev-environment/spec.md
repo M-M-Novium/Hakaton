@@ -2,24 +2,45 @@
 
 ## Purpose
 
-Omogućava da svaki član tima i demo računar podignu ceo TapNi sistem na isti način, sa pripremljenom bazom,
-demo podacima i jasnim izveštajem o tome da li su delovi sistema međusobno povezani.
+Omogućava da svaki član tima i demo računar podignu ceo serverski deo TapNi sistema na isti način, u
+kontejnerima, sa pripremljenom bazom, demo podacima i jasnim izveštajem o tome da li su delovi sistema
+međusobno povezani.
 
 ## ADDED Requirements
 
 ### Requirement: Pokretanje sistema jednom komandom
-Sistem SHALL omogućiti da se baza, API i analizator podignu jednom komandom iz korena repoa, bez ručnog
-podešavanja osim kopiranja primera fajla sa podešavanjima.
+Sistem SHALL omogućiti da se ceo serverski deo – baza, API, analizator i WebApp službe – izgradi i podigne u
+kontejnerima jednom komandom iz korena repoa, bez ručnog podešavanja osim kopiranja primera fajla sa
+podešavanjima. Za to MUST biti dovoljan Docker, bez lokalno instaliranog .NET SDK-a, Node-a ili Python-a.
 
 #### Scenario: Čist start na novom računaru
 - **GIVEN** svež klon repoa i `.env` napravljen od `.env.example`
 - **WHEN** se pokrene komanda za podizanje sistema
-- **THEN** baza, API i analizator rade i svaki se prijavljuje kao zdrav
+- **THEN** baza, API, analizator i WebApp rade i svaki se prijavljuje kao zdrav
+
+#### Scenario: Računar samo sa Docker-om
+- **GIVEN** računar na kojem su od razvojnih alata instalirani samo git i Docker
+- **WHEN** se pokrene komanda za podizanje sistema
+- **THEN** sve komponente se izgrade u kontejnerima i sistem radi
 
 #### Scenario: Ponovno pokretanje čuva podatke
 - **GIVEN** sistem koji je ranije bio pokrenut
 - **WHEN** se zaustavi i ponovo pokrene
 - **THEN** podaci u bazi su sačuvani i sistem se podiže bez greške
+
+### Requirement: Testovi backenda u kontejneru
+Sistem SHALL omogućiti da se testovi backenda pokrenu u kontejneru jednom komandom, nad bazama koje ne diraju
+podatke pokrenutog sistema.
+
+#### Scenario: Testovi bez lokalnog SDK-a
+- **GIVEN** računar samo sa Docker-om
+- **WHEN** se pokrene komanda za testove backenda
+- **THEN** testovi se izvrše i prijave ishod
+
+#### Scenario: Testovi ne diraju podatke sistema
+- **GIVEN** pokrenut sistem sa demo podacima
+- **WHEN** se testovi backenda izvrše u kontejneru
+- **THEN** podaci u bazi sistema su isti kao pre testova
 
 ### Requirement: Priprema baze pri pokretanju
 API SHALL pri pokretanju dovesti šemu baze na aktuelnu verziju i obezbediti demo podatke: jednu izmišljenu
@@ -56,6 +77,18 @@ primer podešavanja sadrži samo demo vrednosti.
 #### Scenario: Fajl sa tajnama nije u repou
 - **WHEN** se pregleda sadržaj repoa
 - **THEN** fajl sa stvarnim podešavanjima nije praćen, a postoji primer sa demo vrednostima
+
+### Requirement: Izloženost servisa u mreži
+Sistem SHALL drugim uređajima u lokalnoj mreži učiniti dostupnim samo API i WebApp. Baza i analizator MUST NOT
+biti dostupni van računara na kojem sistem radi.
+
+#### Scenario: Baza i analizator sa drugog uređaja
+- **WHEN** se drugi uređaj u mreži pokuša povezati na bazu ili analizator
+- **THEN** veza ne uspeva
+
+#### Scenario: WebApp sa drugog uređaja
+- **WHEN** se WebApp otvori sa drugog uređaja u mreži na adresi računara
+- **THEN** stranica za prijavu se učitava i prijava radi
 
 ### Requirement: Neimplementirane mogućnosti se jasno javljaju
 API SHALL na svakoj ruti koja je rezervisana za mogućnost koja još nije isporučena odgovoriti statusom

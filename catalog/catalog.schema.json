@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tapni:catalog:schema:v1",
+  "title": "TapNi katalog polja",
+  "description": "Šema za catalog/field-types.json i catalog/profile-keys.json. Pravila koja šema ne može da izrazi (jedinstvenost ključeva i tipova, tip ključa postoji u field-types.json, grupa ključa postoji, regex se kompajlira, opcije za tipove sa opcijama) proveravaju API pri pokretanju i testovi analizatora.",
+  "oneOf": [
+    { "$ref": "#/$defs/fieldTypesFile" },
+    { "$ref": "#/$defs/profileKeysFile" }
+  ],
+  "$defs": {
+    "labels": {
+      "description": "Oznaka na srpskoj latinici, srpskoj ćirilici i engleskom.",
+      "type": "object",
+      "required": ["lat", "cyr", "en"],
+      "properties": {
+        "lat": { "type": "string", "minLength": 1 },
+        "cyr": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "fieldTypesFile": {
+      "type": "object",
+      "required": ["version", "field_types"],
+      "properties": {
+        "$schema": { "type": "string" },
+        "version": { "const": 1 },
+        "field_types": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/fieldType" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "fieldType": {
+      "type": "object",
+      "required": ["type", "status", "labels", "value", "has_options", "description"],
+      "properties": {
+        "type": { "type": "string", "pattern": "^[a-z][a-z_]*$" },
+        "status": {
+          "description": "mvp = podržan u MVP-u; later = kasniji tip.",
+          "enum": ["mvp", "later"]
+        },
+        "labels": { "$ref": "#/$defs/labels" },
+        "value": {
+          "description": "Oblik vrednosti u podnesku; null za tipove koji nisu u MVP-u.",
+          "enum": ["string", "number", "date", "boolean", "string_array", null]
+        },
+        "has_options": {
+          "description": "Da li ključ ovog tipa mora da navede opcije.",
+          "type": "boolean"
+        },
+        "description": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "profileKeysFile": {
+      "type": "object",
+      "required": ["version", "groups", "profile_keys"],
+      "properties": {
+        "$schema": { "type": "string" },
+        "version": { "const": 1 },
+        "groups": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/group" }
+        },
+        "profile_keys": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/profileKey" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "group": {
+      "type": "object",
+      "required": ["id", "labels"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "labels": { "$ref": "#/$defs/labels" }
+      },
+      "additionalProperties": false
+    },
+    "profileKey": {
+      "type": "object",
+      "required": ["key", "type", "labels", "synonyms"],
+      "properties": {
+        "key": {
+          "description": "Ime u obliku grupa.polje; prefiks custom. je rezervisan za polja ustanove i ne sme u katalog.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+          "not": { "pattern": "^custom\\." }
+        },
+        "type": { "type": "string", "pattern": "^[a-z][a-z_]*$" },
+        "labels": { "$ref": "#/$defs/labels" },
+        "synonyms": {
+          "description": "Nazivi pod kojima se polje javlja u obrascima (poređenje bez razlike u veličini slova, dijakriticima i interpunkciji).",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "validation": { "$ref": "#/$defs/validation" },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/option" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "validation": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "pattern": { "type": "string", "format": "regex", "minLength": 1 },
+        "min_length": { "type": "integer", "minimum": 0 },
+        "max_length": { "type": "integer", "minimum": 1 },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "message": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "option": {
+      "type": "object",
+      "required": ["value", "labels"],
+      "properties": {
+        "value": { "type": "string", "minLength": 1 },
+        "labels": { "$ref": "#/$defs/labels" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

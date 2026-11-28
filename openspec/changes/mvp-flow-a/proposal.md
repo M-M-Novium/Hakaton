@@ -7,7 +7,9 @@ telefonu, službenik dobije popunjen dokument. Posle promene `bootstrap-architec
 spojevi, ali nijedan korak toka ne radi. Ova promena isporučuje ceo tok od kraja do kraja preko QR/HTTP puta, uz
 serversku stranu spremnu za NFC terminal.
 
-**Preduslov:** `bootstrap-architecture` je primenjen.
+**Preduslov:** za svaku komponentu su gotovi njeni taskovi iz `bootstrap-architecture` (tok iz tamošnjeg `tasks.md`,
+„Stanje i paralelni rad“), a grupa 1 ove promene (ugovori) je gotova pre ostalih grupa. Ne čeka se arhiviranje
+cele promene `bootstrap-architecture`.
 
 ## What Changes
 

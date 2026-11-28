@@ -6,7 +6,8 @@ Polazna tačka je prazan repo sa `TAPNI_SPEC.md` (v1.0), katalogom u prozi i Ope
 je u `proposal.md`. Ograničenja koja oblikuju pristup:
 
 - Rok je za manje od jednog dana; skelet mora brzo da postane upotrebljiv za više ljudi i agenata odjednom.
-- Na razvojnom računaru postoje .NET SDK 9.0.316, Node 22, Python 3.12, Docker 29 i Android SDK 36. `JAVA_HOME` pokazuje na JDK 1.8; JDK 21 postoji u `C:\Program Files\Java\jdk-21`.
+- Računari tima nemaju iste alate: zatečeni su .NET SDK 9.0.316 i 10.0.401, a .NET 11 SDK nije instaliran ni na jednom. Svi imaju Docker 29, pa se serverske komponente bildaju i pokreću u kontejnerima (odluka 11).
+- Na računaru za Android build postoje Node 22 i Android SDK 36; `JAVA_HOME` pokazuje na JDK 1.8, a JDK 21 postoji u `C:\Program Files\Java\jdk-21`.
 - Kod Kotlin terminala nije u repou, pa se NFC strana ne može uskladiti sada.
 - Tvrda pravila iz `TAPNI_SPEC.md` 4.3, 8 i 9: lični podaci samo na telefonu, bez tajni u repou, bez AI-ja u proizvodu.
 
@@ -18,6 +19,7 @@ je u `proposal.md`. Ograničenja koja oblikuju pristup:
 - Jedna stvarna putanja kroz svaki spoj: WebApp → API → baza, API → analizator, API → WebApp i terminal uživo, mobilna → API.
 - Katalog i ugovori postoje pre koda koji ih koristi, da tok A i tok C ne definišu oblike poruka usput.
 - Mesta za buduće ponašanje su vidljiva u strukturi (prazni slice-ovi, prazne implementacije iza interfejsa).
+- Docker je jedini preduslov za pokretanje celog serverskog dela i za testove backenda.
 
 **Non-Goals:**
 
@@ -75,7 +77,29 @@ backend/src/TapNi.Api/
 Svaki slice izlaže statičku metodu `MapXxxEndpoints(this IEndpointRouteBuilder)`; `Program.cs` ih samo nabraja.
 
 *Zašto bez MediatR-a:* handler po zahtevu je ceremonija koja u skeletu ne nosi vrednost; slice-ovi ostaju
-izolovani i ovako. *Zašto `net9.0`:* to je instalirani SDK; instalacija drugog troši vreme bez dobiti.
+izolovani i ovako.
+
+*Zašto `net11.0`:* .NET 11 (11.0.0, SDK 11.0.100, izašao 10.11.2026) je aktuelno izdanje, a .NET 9 je istog
+dana izašao iz podrške. Podrška za .NET 11 traje do 14.11.2028, isto koliko i za .NET 10 LTS, pa novije izdanje
+ne skraćuje podršku. *Alternativa:* .NET 10 LTS – isti rok podrške, starije izdanje.
+
+Verzije su zaključane na jednom mestu po vrsti: `global.json` u korenu (SDK 11.0.100, `rollForward: latestFeature`,
+pokretač testova Microsoft Testing Platform), `backend/Directory.Build.props` (`net11.0`, nullable, upozorenja kao
+greške) i `backend/Directory.Packages.props` (centralno upravljanje paketima). Rešenje je `backend/TapNi.slnx`,
+format koji .NET 11 SDK pravi podrazumevano. Najnovije stabilne verzije na dan 28.11.2026:
+
+| Paket | Verzija |
+| --- | --- |
+| `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`, `dotnet-ef` (lokalni alat) | 11.0.0 |
+| `EFCore.NamingConventions` (tabele i kolone u `snake_case`, kao u `TAPNI_SPEC.md` 5.2) | 11.0.0 |
+| `Microsoft.AspNetCore.Authentication.JwtBearer` | 11.0.0 |
+| `itext`, `itext.bouncy-castle-adapter` | 9.8.1.1 |
+| Testovi: `xunit.v3` (Microsoft Testing Platform v2) | 4.0.3 |
+| Testovi: `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.AspNetCore.SignalR.Client` | 11.0.0 |
+| Testovi: `Microsoft.Extensions.TimeProvider.Testing` | 11.0.1 |
+| Testovi: `Testcontainers.PostgreSql` | 4.17.0 |
+
+SignalR server i `PasswordHasher<T>` su deo ASP.NET Core okvira i ne traže poseban paket.
 
 Sve entitete iz `TAPNI_SPEC.md` 5.2 uvodi početna migracija, iako ih ova promena ne koristi sve. *Zašto:* jedna
 početna migracija umesto tri uporedne iz tri grane, koje bi se sudarile u snapshot-u modela.
@@ -90,6 +114,10 @@ poređenje u konstantnom vremenu; ključ je slučajan i dug, pa spor heš nije p
 `Seed__ClerkPassword`, `Seed__AdminPassword`, `Seed__DeskKey`.
 
 *Alternativa:* ASP.NET Core Identity u celosti – previše tabela i podešavanja za dva seed-ovana naloga.
+
+Podrazumevana politika autorizacije traži prijavu osoblja, pa nova ruta bez izričite politike nije slučajno javna.
+Javne su samo `/health`, `/api/catalog` i `/api/auth/login`. Terminal proverava svoj ključ rutom `GET /api/terminal/me`
+(`contracts/terminal-api.md`).
 
 ### 5. Kanal uživo: dva huba, grupa po šalteru
 
@@ -110,13 +138,16 @@ i veličinu (10 MB), otvara fajl pypdf-om da potvrdi da je čitljiv, i vraća `A
 Pydantic modeli prate `contracts/schemas/analysis-result.schema.json`; test poredi model sa šemom.
 
 API ga zove preko tipizovanog `HttpClient`-a sa kratkim rokom (3 s za zdravlje). Analizator nije izložen van
-Docker mreže osim porta za lokalni razvoj.
+računara: port za lokalni razvoj je vezan samo za `127.0.0.1`.
 
 ### 7. WebApp
 
 Vite + React + TypeScript + Tailwind v4, React Router, TanStack Query, `@microsoft/signalr`. Token u
 `sessionStorage` (nestaje zatvaranjem kartice; dovoljno za šalter). U razvoju Vite proxy prosleđuje `/api`, `/health`
 i `/hubs` ka API-ju, pa nema CORS-a; API ipak ima CORS listu iz podešavanja za slučaj odvojenog hostovanja.
+U kontejneru (odluka 11) WebApp je statički bild koji servira nginx; nginx za nepoznate putanje vraća `index.html`
+i prosleđuje `/api`, `/health` i `/hubs` (uključujući WebSocket nadogradnju) API-ju, isto kao Vite proxy, pa ni tu
+nema CORS-a.
 
 Stranice: Prijava, Šalter (službenik: stanje veze i terminala, probni signal, mesto za QR), Obrasci (admin: mesto
 za otpremanje), Stanje sistema (oba).
@@ -157,10 +188,59 @@ povezuje se na `/hubs/terminal`, ispisuje događaje; izlazi sa kodom greške ako
 master, zahtev za potvrdu o studiranju), sa oznakom „SIMULACIJA“ i nazivima polja na srpskom. Generisani PDF-ovi
 se čuvaju u repou da demo ne zavisi od skripte.
 
-### 11. Docker Compose
+### 11. Kontejneri i Docker Compose
 
-Servisi `db` (postgres:17, volumen, healthcheck `pg_isready`), `analyzer`, `api` (čeka zdravu bazu). WebApp i
-mobilna se pokreću van Compose-a (`npm run dev`, `expo start`) jer im treba brzo osvežavanje. Portovi i tajne iz `.env`.
+Ceo serverski deo radi u kontejnerima; za pokretanje i za testove backenda Docker je jedini preduslov.
+
+| Servis | Slika / bild | Port na računaru | Healthcheck |
+| --- | --- | --- | --- |
+| `db` | `postgres:17`, imenovan volumen | `127.0.0.1:5432` (samo lokalni alati) | `pg_isready` |
+| `analyzer` | `analyzer/Dockerfile`: `python:3.12-slim` | `127.0.0.1:8000` | `GET /health` |
+| `api` | `backend/Dockerfile`: `dotnet/sdk:11.0` (restore, publish) → `dotnet/aspnet:11.0` | `8080` (mreža: terminal, telefon, alati) | `GET /health` |
+| `webapp` | `webapp/Dockerfile`: `node:22-alpine` (bild) → `nginx:1.30-alpine` | `8081` (mreža) | `GET /` |
+
+- Build kontekst svih slika je koren repoa (zbog `catalog/`); `.dockerignore` u korenu isključuje `bin/`, `obj/`, `node_modules/`, `.env`, `.git` i `mobile/`.
+- Kontejneri aplikacija rade kao neprivilegovan korisnik (`app` u .NET slikama, port 8080 u kontejneru).
+- Redosled: `api` čeka zdrav `db`, a `webapp` čeka zdrav `api`. API pri pokretanju sam primenjuje migracije i seed, pa nema posebnog koraka za bazu. API ne čeka analizator; njegovo stanje samo prijavljuje.
+- Portovi, adrese i tajne dolaze iz `.env`. Baza i analizator su vezani za `127.0.0.1`, pa nisu dostupni sa drugih uređaja; API i WebApp jesu. Telefon i terminal koriste adresu API-ja direktno, ne preko nginx-a.
+- Razvoj sa brzim osvežavanjem: `docker compose up -d db analyzer`, pa `dotnet watch` / `npm run dev` na računaru prema istim portovima.
+- Testovi bez lokalnog SDK-a: `docker compose --profile test run --rm backend-tests` pokreće `dotnet test` u slici `dotnet/sdk:11.0` nad serverom baze iz Compose-a; svaki prolaz pravi i briše sopstvene baze, pa podaci sistema ostaju netaknuti. Lokalno (`dotnet test backend`) isti testovi podižu bazu preko Testcontainers-a.
+- Mobilna aplikacija i NFC terminal nisu u kontejnerima: rade na Android uređajima i do API-ja dolaze preko lokalne mreže (`expo start` za razvoj mobilne).
+
+*Zašto i WebApp u Compose-u:* jedna komanda podiže sve što službenik koristi na demou, bez Node-a na računaru.
+*Zašto nginx, a ne API kao server statike:* WebApp i API ostaju odvojeni projekti i slike, a nginx preuzima ulogu
+Vite proxy-ja. *Alternativa:* Vite dev server u kontejneru – osvežavanje kroz bind mount je sporo i nepouzdano na
+Docker Desktop-u.
+
+### 12. Interfejsi koji su već u kodu (osnova za paralelni rad)
+
+Backend iz grupe 4 je napisan i 28.11.2026. ručno proveren nad praznom bazom (`tasks.md`, „Stanje i paralelni rad“).
+WebApp, mobilna i alati se razvijaju prema oblicima ispod; menjaju se samo uz dogovor, a poruke prema terminalu i
+događaji uživo prvo u `contracts/`.
+
+- JSON u REST-u i SignalR-u koristi imena polja u `snake_case` obliku, kao u `contracts/`.
+- Enum vrednosti su mala slova (`clerk`, `waiting`), a vreme je ISO 8601 u UTC-u.
+- Greške su `application/problem+json` (ProblemDetails) sa poljem `code` gde ga klijent koristi (`invalid_credentials`, `not_implemented`).
+
+| Ruta | Ko | Odgovor |
+| --- | --- | --- |
+| `GET /health` | javno | `{status, checked_at, components: {api: {status, version, catalog_keys}, database: {status}, analyzer: {status, version, catalog_keys}}}`; `status` je `healthy`, `degraded` (analizator ne radi) ili `unhealthy` (baza ne radi, HTTP 503) |
+| `GET /api/catalog` | javno | `{version, field_types, groups, profile_keys}`; stavke su iste kao u `catalog/*.json` |
+| `POST /api/auth/login` | javno | telo `{username, password}` → `{access_token, token_type, expires_at, user}`; 401 `invalid_credentials` (ista poruka za pogrešnu lozinku i nepostojeći nalog), 400 ako nešto nedostaje |
+| `GET /api/auth/me` | osoblje | `{id, username, display_name, role, institution: {id, slug, name}, desk: {id, name} ili null}`; isti oblik kao `user` iz prijave |
+| `GET /api/form-analysis/status` | admin | `{available, version, catalog_keys}` |
+| `POST /api/realtime/ping`, `/hubs/desk`, `/hubs/terminal` | službenik / osoblje / terminal | `contracts/realtime-events.md` |
+| `GET /api/terminal/me` i ostale rute terminala | terminal | `contracts/terminal-api.md` |
+| rute slice-ova `Sessions`, `Submissions`, `Templates`, `Packages` | službenik / admin | 501 `not_implemented` dok ih ne isporuče `mvp-flow-a` i `mvp-flow-c` |
+
+Demo podaci posle seed-a:
+
+- ustanova `fpn` („Fakultet primenjenih nauka – simulacija“) i šalter „Šalter 1“;
+- nalog `sluzbenik` (uloga `clerk`, vezan za šalter) i nalog `admin`;
+- lozinke i ključ šaltera su vrednosti `Seed__*` iz `.env`;
+- token važi 8 sati.
+
+Portovi: API `8080` i WebApp `8081` su dostupni u mreži, a analizator `8000` i baza `5432` samo na `127.0.0.1`.
 
 ## Risks / Trade-offs
 
@@ -171,7 +251,12 @@ mobilna se pokreću van Compose-a (`npm run dev`, `expo start`) jer im treba brz
 - [Stanje povezanih terminala u memoriji se gubi pri restartu API-ja] → terminal i simulator se sami ponovo povezuju; prihvatljivo za jednu instancu.
 - [iText je AGPL] → zabeleženo u `TAPNI_SPEC.md` 7.5; u ovoj promeni se paket samo registruje iza interfejsa.
 - [NFC protokol nije usklađen sa kodom terminala] → `contracts/nfc-apdu.md` nosi oznaku `PREDLOG`; mobilna NFC strana se ne implementira dok se ne uskladi.
-- [Testovi API-ja traže Docker (Testcontainers)] → Docker je preduslov i za pokretanje sistema; README to navodi.
+- [Testovi API-ja traže Docker (Testcontainers)] → Docker je preduslov i za pokretanje sistema; bez lokalnog SDK-a testovi idu kroz profil `test` (odluka 11); README navodi oba načina.
+- [Testovi lokalno i u kontejneru se ponašaju različito] → isti testovi, razlikuje se samo izvor servera baze; oba načina se pokreću pre arhiviranja.
+- [Docker Desktop i bild slika troše memoriju, a razvojni računari je imaju malo] → restore paketa je poseban sloj pre kopiranja koda, pa se ponovni bild kešira; za razvoj je dovoljno podići `db` i `analyzer`, a API pokrenuti lokalno.
+- [nginx ne prosledi WebSocket nadogradnju za SignalR] → konfiguracija za `/hubs` postavlja zaglavlja `Upgrade` i `Connection`; probni signal se proverava i kroz WebApp iz kontejnera (task 7.5).
+- [Tokovi rade paralelno na više računara i menjaju iste fajlove] → svaki tok menja samo svoje foldere, a za zajedničke fajlove (`docker-compose.yml`, migracije, `contracts/`, `catalog/`, `.env.example`) vlasnik i redosled su u `tasks.md`, „Stanje i paralelni rad“.
+- [Tok počne rad prema API-ju koji se još menja] → oblici iz odluke 12 su zaključani; izmena ide uz dogovor i, za terminal i događaje uživo, prvo u `contracts/`.
 
 ## Open Questions
 

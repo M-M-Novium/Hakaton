@@ -1,0 +1,25 @@
+# Build kontekst svih slika je koren repoa (zbog catalog/ i contracts/).
+# Ovde se isključuje sve što slike ne koriste ili što ne sme u sliku.
+.git
+.github
+.claude
+.agents
+.idea
+.vs
+openspec
+mobile
+TAPNI_SPEC.md
+katalog-tipova-polja-i-kontrola-u-obrascima.md
+
+**/bin/
+**/obj/
+**/TestResults/
+**/node_modules/
+**/dist/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+
+# Tajne nikad ne ulaze u sliku; dolaze iz okruženja (docker compose čita .env).
+.env
+.env.*

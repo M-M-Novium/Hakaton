@@ -1,0 +1,126 @@
+{
+  "$schema": "./catalog.schema.json",
+  "version": 1,
+  "field_types": [
+    {
+      "type": "text",
+      "status": "mvp",
+      "labels": { "lat": "Tekst", "cyr": "Текст", "en": "Text" },
+      "value": "string",
+      "has_options": false,
+      "description": "Kratak tekst u jednom redu (ime, mesto, ulica)."
+    },
+    {
+      "type": "textarea",
+      "status": "mvp",
+      "labels": { "lat": "Duži tekst", "cyr": "Дужи текст", "en": "Long text" },
+      "value": "string",
+      "has_options": false,
+      "description": "Tekst u više redova (opis, napomena, obrazloženje)."
+    },
+    {
+      "type": "number",
+      "status": "mvp",
+      "labels": { "lat": "Broj", "cyr": "Број", "en": "Number" },
+      "value": "number",
+      "has_options": false,
+      "description": "Ceo ili decimalan broj; opseg se zadaje pravilom validacije."
+    },
+    {
+      "type": "date",
+      "status": "mvp",
+      "labels": { "lat": "Datum", "cyr": "Датум", "en": "Date" },
+      "value": "date",
+      "has_options": false,
+      "description": "Datum u obliku YYYY-MM-DD; u dokumentu se ispisuje kao DD.MM.YYYY."
+    },
+    {
+      "type": "email",
+      "status": "mvp",
+      "labels": { "lat": "E-pošta", "cyr": "Е-пошта", "en": "Email" },
+      "value": "string",
+      "has_options": false,
+      "description": "Adresa elektronske pošte."
+    },
+    {
+      "type": "tel",
+      "status": "mvp",
+      "labels": { "lat": "Telefon", "cyr": "Телефон", "en": "Phone" },
+      "value": "string",
+      "has_options": false,
+      "description": "Broj telefona, sa ili bez pozivnog broja zemlje."
+    },
+    {
+      "type": "select",
+      "status": "mvp",
+      "labels": { "lat": "Izbor sa liste", "cyr": "Избор са листе", "en": "Select" },
+      "value": "string",
+      "has_options": true,
+      "description": "Tačno jedna opcija sa padajuće liste."
+    },
+    {
+      "type": "radio",
+      "status": "mvp",
+      "labels": { "lat": "Jedan izbor", "cyr": "Један избор", "en": "Single choice" },
+      "value": "string",
+      "has_options": true,
+      "description": "Tačno jedna od nekoliko ponuđenih opcija (radio dugmad)."
+    },
+    {
+      "type": "multiselect",
+      "status": "mvp",
+      "labels": { "lat": "Više izbora", "cyr": "Више избора", "en": "Multiple choice" },
+      "value": "string_array",
+      "has_options": true,
+      "description": "Nula ili više ponuđenih opcija (čekboksovi)."
+    },
+    {
+      "type": "boolean",
+      "status": "mvp",
+      "labels": { "lat": "Da/Ne", "cyr": "Да/Не", "en": "Yes/No" },
+      "value": "boolean",
+      "has_options": false,
+      "description": "Potvrdno polje: da ili ne (npr. saglasnost)."
+    },
+    {
+      "type": "file",
+      "status": "later",
+      "labels": { "lat": "Prilog", "cyr": "Прилог", "en": "File" },
+      "value": null,
+      "has_options": false,
+      "description": "Priložen dokument (PDF, slika)."
+    },
+    {
+      "type": "signature",
+      "status": "later",
+      "labels": { "lat": "Potpis", "cyr": "Потпис", "en": "Signature" },
+      "value": null,
+      "has_options": false,
+      "description": "Polje za potpis."
+    },
+    {
+      "type": "array",
+      "status": "later",
+      "labels": { "lat": "Ponavljajuća grupa", "cyr": "Понављајућа група", "en": "Repeating group" },
+      "value": null,
+      "has_options": false,
+      "description": "Niz stavki istog oblika (npr. članovi porodice)."
+    },
+    {
+      "type": "group",
+      "status": "later",
+      "labels": { "lat": "Grupa polja", "cyr": "Група поља", "en": "Field group" },
+      "value": null,
+      "has_options": false,
+      "description": "Više povezanih polja kao jedna celina."
+    },
+    {
+      "type": "matrix",
+      "status": "later",
+      "labels": { "lat": "Matrica", "cyr": "Матрица", "en": "Matrix" },
+      "value": null,
+      "has_options": false,
+      "description": "Tabela izbora po redovima i kolonama."
+    }
+  ]
+}
