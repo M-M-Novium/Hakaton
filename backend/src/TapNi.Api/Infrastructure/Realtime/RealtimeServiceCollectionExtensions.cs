@@ -6,7 +6,6 @@ public static class RealtimeServiceCollectionExtensions
     {
         services.AddSignalR()
             .AddJsonProtocol(options => ApiDefaults.ConfigureJson(options.PayloadSerializerOptions));
-        services.AddSingleton<TerminalConnectionTracker>();
         return services;
     }
 }

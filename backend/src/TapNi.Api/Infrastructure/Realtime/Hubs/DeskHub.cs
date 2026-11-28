@@ -5,19 +5,17 @@ using TapNi.Api.Infrastructure.Security;
 namespace TapNi.Api.Infrastructure.Realtime;
 
 /// <summary>
-/// <c>/hubs/desk</c>: veza uživo osoblja (JWT). Službenik ulazi u grupu svog šaltera i odmah dobija
-/// trenutno stanje terminala, pa WebApp ne čeka prvu promenu.
+/// <c>/hubs/desk</c>: veza uživo radnika (JWT). Radnik ulazi u grupu svog šaltera; klijent ne poziva metode,
+/// samo prima događaje (contracts/realtime-events.md). Terminal se na kanal uživo ne povezuje.
 /// </summary>
 [Authorize(Policy = AuthPolicies.Clerk)]
-public sealed class DeskHub(TerminalConnectionTracker terminals, TimeProvider timeProvider) : Hub<IDeskClient>
+public sealed class DeskHub : Hub<IDeskClient>
 {
     public override async Task OnConnectedAsync()
     {
         if (Context.User?.GetDeskId() is { } deskId)
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeGroups.Desk(deskId));
-            await Clients.Caller.TerminalStatusChanged(
-                new TerminalStatusChangedEvent(deskId, terminals.IsConnected(deskId), timeProvider.GetUtcNow()));
         }
 
         await base.OnConnectedAsync();

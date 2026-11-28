@@ -26,8 +26,6 @@ public sealed partial class ContractsTests(PostgresServer server)
         ["GET /api/sessions/current"] = "4.12",
         ["POST /api/sessions/{}/cancel"] = "4.12",
         ["GET /api/terminal/session"] = "4.12",
-        ["hub /hubs/terminal"] = "4.11",
-        ["event TerminalStatusChanged"] = "4.11",
     };
 
     [Fact]

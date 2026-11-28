@@ -7,6 +7,4 @@ namespace TapNi.Api.Infrastructure.Realtime;
 public interface IDeskClient
 {
     Task Ping(PingEvent ping);
-
-    Task TerminalStatusChanged(TerminalStatusChangedEvent status);
 }

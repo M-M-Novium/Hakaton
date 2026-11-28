@@ -5,8 +5,6 @@ public static class DeskKeyAuthentication
     public const string Scheme = "DeskKey";
     public const string HeaderName = "X-Desk-Key";
 
-    /// <summary>Za SignalR klijente koji pri WebSocket rukovanju ne mogu da pošalju zaglavlje.</summary>
-    public const string QueryParameter = "access_token";
-
-    public const string TerminalHubPath = "/hubs/terminal";
+    /// <summary>Jedine rute na kojima ključ šaltera važi (contracts/terminal-api.md).</summary>
+    public const string TerminalRoutesPrefix = "/api/terminal";
 }

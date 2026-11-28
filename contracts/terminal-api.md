@@ -107,5 +107,5 @@ Simulator terminala (`tools/terminal-sim`) radi isto uz odgovor sastavljen prema
 - **Kod terminala** na grani `feat/nfc-komunikacija-20261128` sa serverom priča sopstvenim WebSocket protokolom prema
   probnom Node serveru. Po ovom ugovoru to se zamenjuje jednim HTTP pozivom; šta se tačno menja navodi
   `nfc-apdu.md`, odeljak „Tačke za usklađivanje“.
-- **Backend** trenutno ima hub `/hubs/terminal` i događaj `TerminalStatusChanged`. Pošto terminal više ne drži
-  vezu sa serverom, oni se uklanjaju (`realtime-events.md`).
+- **Backend** više nema hub `/hubs/terminal` ni događaj `TerminalStatusChanged` (uklonjeni u task-u 4.11), a ključ
+  šaltera važi samo na rutama `/api/terminal/*`.

@@ -132,8 +132,8 @@ Događaj u ovoj promeni: `Ping`. Probni signal ide REST-om (`POST /api/realtime/
 ceo put, a ne samo WebSocket. Imena i oblik događaja su u `contracts/realtime-events.md`; `mvp-flow-a` dodaje
 `SubmissionReceived` i `SubmissionRemoved`.
 
-Terminal se ne povezuje na kanal uživo: po novom toku samo šalje HTTP zahtev. Postojeći `TerminalHub`, praćenje
-povezanih terminala, događaj `TerminalStatusChanged` i polje `terminal_connected` se uklanjaju (task 4.11).
+Terminal se ne povezuje na kanal uživo: po novom toku samo šalje HTTP zahtev. Raniji `TerminalHub`, praćenje
+povezanih terminala, događaj `TerminalStatusChanged` i polje `terminal_connected` su uklonjeni (task 4.11).
 *Alternativa:* ostaviti ih neiskorišćene – mrtav kod sa sopstvenom autentifikacijom koji bi neko morao da održava.
 
 ### 6. Analizator: FastAPI sa ugovorom, bez logike
@@ -249,7 +249,7 @@ prvo u `contracts/`.
 | rute slice-ova `Submissions`, `Templates`, `Processes`, `POST /api/terminal/submissions`, `/api/public/*` | radnik / terminal / javno | 501 `not_implemented` dok ih ne isporuči `mvp-flow-a`; oblik je u `contracts/` |
 
 Šta se u već napisanom kodu menja zbog `TAPNI_SPEC.md` 2.0 (taskovi 4.10–4.12): jedna uloga umesto dve, uklanjanje
-huba terminala i druga migracija. Do tada kod i dalje ima rute `Sessions` i `/hubs/terminal`, a baza ograničenje `ck_users_role` koje dozvoljava i `admin` (uloga je iz koda uklonjena u 4.10);
+huba terminala i druga migracija. Do tada kod i dalje ima rute `Sessions`, a baza ograničenje `ck_users_role` koje dozvoljava i `admin` (uloga je iz koda uklonjena u 4.10);
 klijenti ih ne koriste. Slice `Packages` je uklonjen u 4.5 (zamenio ga je `Processes`).
 
 Demo podaci posle seed-a:
