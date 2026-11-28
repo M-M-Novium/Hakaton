@@ -64,20 +64,17 @@ public static class SecurityServiceCollectionExtensions
                 };
             });
 
+        // Jedna uloga osoblja: radnik sa šalterom (TAPNI_SPEC.md 4.4). Ključ šaltera ovde ne važi, jer politika
+        // gleda samo JWT šemu.
+        var clerk = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
+            .RequireRole(Roles.Clerk)
+            .RequireClaim(TapNiClaims.DeskId)
+            .Build();
+
         services.AddAuthorizationBuilder()
-            // Sve što nije izričito javno traži prijavu osoblja (TAPNI_SPEC.md 4.4).
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
-                .RequireAuthenticatedUser()
-                .Build())
-            .AddPolicy(AuthPolicies.Staff, policy => policy
-                .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
-                .RequireRole(Roles.Clerk, Roles.Admin))
-            .AddPolicy(AuthPolicies.Clerk, policy => policy
-                .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
-                .RequireRole(Roles.Clerk))
-            .AddPolicy(AuthPolicies.Admin, policy => policy
-                .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
-                .RequireRole(Roles.Admin))
+            // Sve što nije izričito javno ili namenjeno terminalu traži prijavljenog radnika.
+            .SetFallbackPolicy(clerk)
+            .AddPolicy(AuthPolicies.Clerk, clerk)
             .AddPolicy(AuthPolicies.Terminal, policy => policy
                 .AddAuthenticationSchemes(DeskKeyAuthentication.Scheme)
                 .RequireRole(Roles.Terminal));

@@ -9,6 +9,8 @@ internal sealed class StaffUserConfiguration : IEntityTypeConfiguration<StaffUse
     {
         builder.ToTable("users", table =>
         {
+            // 'admin' više ne postoji u kodu (4.10); ograničenje se sužava na 'clerk' drugom migracijom (4.12),
+            // jer bi izmena ovde bez migracije ostavila model neusklađen sa bazom.
             table.HasCheckConstraint("ck_users_role", "role IN ('clerk', 'admin')");
             table.HasCheckConstraint("ck_users_clerk_has_desk", "role <> 'clerk' OR desk_id IS NOT NULL");
         });

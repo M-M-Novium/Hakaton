@@ -8,7 +8,7 @@ namespace TapNi.Api.Infrastructure.Realtime;
 /// <c>/hubs/desk</c>: veza uživo osoblja (JWT). Službenik ulazi u grupu svog šaltera i odmah dobija
 /// trenutno stanje terminala, pa WebApp ne čeka prvu promenu.
 /// </summary>
-[Authorize(Policy = AuthPolicies.Staff)]
+[Authorize(Policy = AuthPolicies.Clerk)]
 public sealed class DeskHub(TerminalConnectionTracker terminals, TimeProvider timeProvider) : Hub<IDeskClient>
 {
     public override async Task OnConnectedAsync()

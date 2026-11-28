@@ -249,7 +249,7 @@ prvo u `contracts/`.
 | rute slice-ova `Submissions`, `Templates`, `Processes`, `POST /api/terminal/submissions`, `/api/public/*` | radnik / terminal / javno | 501 `not_implemented` dok ih ne isporuči `mvp-flow-a`; oblik je u `contracts/` |
 
 Šta se u već napisanom kodu menja zbog `TAPNI_SPEC.md` 2.0 (taskovi 4.10–4.12): jedna uloga umesto dve, uklanjanje
-huba terminala i druga migracija. Do tada kod i dalje ima rute `Sessions`, ulogu `admin` (bez seed naloga) i `/hubs/terminal`;
+huba terminala i druga migracija. Do tada kod i dalje ima rute `Sessions` i `/hubs/terminal`, a baza ograničenje `ck_users_role` koje dozvoljava i `admin` (uloga je iz koda uklonjena u 4.10);
 klijenti ih ne koriste. Slice `Packages` je uklonjen u 4.5 (zamenio ga je `Processes`).
 
 Demo podaci posle seed-a:

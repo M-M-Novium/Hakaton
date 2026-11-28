@@ -20,7 +20,7 @@ public static class AuthEndpoints
     {
         var auth = app.MapGroup("/api/auth").WithTags("Auth");
         auth.MapPost("/login", LoginAsync).AllowAnonymous();
-        auth.MapGet("/me", GetCurrentUserAsync).RequireAuthorization(AuthPolicies.Staff);
+        auth.MapGet("/me", GetCurrentUserAsync).RequireAuthorization(AuthPolicies.Clerk);
 
         app.MapGet("/api/terminal/me", GetTerminalAsync)
             .RequireAuthorization(AuthPolicies.Terminal)
