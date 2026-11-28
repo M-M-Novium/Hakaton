@@ -5,12 +5,9 @@
 Promena je usklađena sa `TAPNI_SPEC.md` 2.0 (stalan QR kod procesa, Kotlin aplikacije, bez sesija i šifrovanja u
 prenosu, jedna uloga). Taskovi koji su zbog toga izmenjeni ili dodati nose oznaku **(2.0)**.
 
-**Urađeno:** 1.1–1.3, 2.1–2.3, 3.1–3.3 i 4.1–4.7.
+**Urađeno:** 1.1–1.3, 2.1–2.3, 3.1–3.3 i 4.1–4.8.
 
-**Kod napisan, testovi nedostaju (4.8):** backend se bilda bez upozorenja i ručno je proveren nad praznom bazom
-(`dotnet run` + `curl`): migracija i seed, prijava, odgovori 401/501, katalog, `/health`, probni signal. Ti taskovi
-ostaju nečekirani dok ne postoje automatski testovi iz njihovih provera. Zajednička test infrastruktura je
-`WebApplicationFactory` + Testcontainers, uz režim `TAPNI_TEST_POSTGRES` za 6.1.
+**Testovi backend-a (4.2–4.8):** svaki task ima automatske testove iz svoje provere (`backend/tests`). Zajednička test infrastruktura je `WebApplicationFactory` + Testcontainers, uz režim `TAPNI_TEST_POSTGRES` za Compose (`docker compose --profile test run --build --rm backend-tests`).
 
 **Postojeći kod koji 2.0 menja:** uloga `admin`, hub terminala i stari model baze (taskovi 4.10–4.12). Uloga 1 ih
 radi prve, jer od njih zavise ostali.
@@ -93,7 +90,8 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 - [x] 4.5 **(2.0)** Dodati slice-ove `Submissions`, `Templates` i `Processes` i rute `POST /api/terminal/submissions` i `GET /api/public/processes/{id}` koje vraćaju 501 ProblemDetails; provera: testovi da radnik na svakoj od ruta za radnika dobija 501, da ruta terminala bez ključa daje 401, a sa ključem 501
 - [x] 4.6 Dodati `Infrastructure/Analyzer` (tipizovan klijent) i slice-ove `Health` (`GET /health`: API, baza, analizator odvojeno) i `FormAnalysis` (`GET /api/form-analysis/status`); provera: testovi sa lažnim analizatorom koji radi i koji ne radi
 - [x] 4.7 **(2.0)** Dodati `Infrastructure/Realtime` (`DeskHub`, grupa po šalteru) i slice `Realtime` sa `POST /api/realtime/ping`; provera: test sa SignalR klijentima dva šaltera: klijent istog šaltera prima `Ping`, klijent drugog ne, a veza bez tokena se odbija
-- [ ] 4.8 Dodati `Infrastructure/Pdf` sa `IPdfFormFiller` i registrovanom iText implementacijom koja još ne popunjava; provera: projekat se bilda sa iText paketom i servis se razrešava iz kontejnera u testu
+- [x] 4.8 Dodati `Infrastructure/Pdf` sa `IPdfFormFiller` i registrovanom iText implementacijom koja još ne popunjava; provera: projekat se bilda sa iText paketom i servis se razrešava iz kontejnera u testu
+  - **Neslaganje za usklađivanje:** tim je 28.11. dogovorio da popunjavanje PDF-a posle prijema podataka radi Python servis uloge 2, a ne .NET API. To se kosi sa `TAPNI_SPEC.md` 4.3 („Analizator ne dobija lične podatke… popunjavanje radi isključivo .NET API“), 7.5 (iText u .NET-u), 4.1 (odgovornosti backend-a i analizatora) i spec-om `form-analysis` („analizator MUST primati isključivo prazne obrasce“), kao i sa `mvp-flow-a` grupom 5. Dokumente usklađuje osoba koja menja `TAPNI_SPEC.md`; do tada 4.8 ostaje kako je napisan (iText iza `IPdfFormFiller`), a .NET popunjavanje se ne implementira.
 - [ ] 4.9 Dodati `backend/Dockerfile` (višefazni: `dotnet/sdk:11.0` → `dotnet/aspnet:11.0`, neprivilegovan korisnik, build kontekst koren repoa, kopira `catalog/`), `backend/README.md` (pokretanje u kontejneru i lokalno, testovi na oba načina, kako se dodaje slice, podela slice-ova između uloga 1 i 2) i test `ContractsTests` koji poredi imena ruta i događaja u kodu sa `contracts/`; provera: `docker build -f backend/Dockerfile .` prolazi i `dotnet test backend` je zelen
 - [ ] 4.10 **(2.0)** Svesti osoblje na jednu ulogu: ukloniti ulogu `admin`, njen seed nalog i `Seed__AdminPassword` iz `.env.example`, i politike po ulozi; sve službene rute traže prijavljenog radnika sa šalterom; provera: testovi da radnik prolazi proveru pristupa na rutama obrazaca, procesa i podnesaka, i da ključ šaltera ne važi na rutama radnika (već urađeno: seed nalog i `Seed__AdminPassword` u 4.2; rute obrazaca, procesa, podnesaka i `/api/form-analysis/status` traže radnika u 4.5; ostaje uloga `admin` u kodu i bazi i politike `Admin`/`Staff`)
 - [ ] 4.11 **(2.0)** Ukloniti `TerminalHub`, praćenje povezanih terminala, događaj `TerminalStatusChanged` i polje `terminal_connected`; `DeskKey` važi samo na `/api/terminal/*`; provera: `/hubs/terminal` vraća 404, a odgovor na probni signal ima oblik iz `contracts/realtime-events.md`
