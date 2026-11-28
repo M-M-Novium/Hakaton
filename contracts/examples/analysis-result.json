@@ -1,0 +1,101 @@
+{
+  "document_type": "enrollment_application",
+  "document_name": "Prijava za upis na master akademske studije",
+  "analyzer_version": "rules-1",
+  "fields": [
+    {
+      "id": "f1",
+      "label": "Ime",
+      "type": "text",
+      "source": "profile",
+      "profile_key": "personal.first_name",
+      "required": true,
+      "placement": {
+        "pdf_field_name": "ime"
+      }
+    },
+    {
+      "id": "f2",
+      "label": "Prezime",
+      "type": "text",
+      "source": "profile",
+      "profile_key": "personal.last_name",
+      "required": true,
+      "placement": {
+        "pdf_field_name": "prezime"
+      }
+    },
+    {
+      "id": "f3",
+      "label": "ЈМБГ",
+      "type": "text",
+      "source": "profile",
+      "profile_key": "personal.jmbg",
+      "required": true,
+      "placement": {
+        "pdf_field_name": "jmbg"
+      }
+    },
+    {
+      "id": "f4",
+      "label": "Datum rođenja",
+      "type": "date",
+      "source": "profile",
+      "profile_key": "personal.date_of_birth",
+      "required": null,
+      "placement": {
+        "pdf_field_name": "datum_rodjenja"
+      }
+    },
+    {
+      "id": "f5",
+      "label": "Studijski program",
+      "type": "select",
+      "source": "manual",
+      "profile_key": null,
+      "field_slug": "studijski_program",
+      "required": true,
+      "options": [
+        {
+          "value": "softversko_inzenjerstvo",
+          "label": "Softversko inženjerstvo"
+        },
+        {
+          "value": "nauka_o_podacima",
+          "label": "Nauka o podacima"
+        },
+        {
+          "value": "informaciona_bezbednost",
+          "label": "Informaciona bezbednost"
+        }
+      ],
+      "placement": {
+        "pdf_field_name": "studijski_program"
+      }
+    },
+    {
+      "id": "f6",
+      "label": "Svrha zahteva",
+      "type": "textarea",
+      "source": "manual",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "options": null,
+      "placement": {
+        "pdf_field_name": "svrha"
+      }
+    },
+    {
+      "id": "f7",
+      "label": "Potpis kandidata",
+      "type": "text",
+      "source": "ignored",
+      "profile_key": null,
+      "required": null,
+      "placement": {
+        "pdf_field_name": "potpis"
+      }
+    }
+  ]
+}

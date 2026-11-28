@@ -1,0 +1,47 @@
+{
+  "v": 1,
+  "process_id": "0193f2a4-8a00-7c10-9e00-112233445566",
+  "institution": {
+    "id": "0193f2a4-69f0-7a11-8c00-aa11bb22cc33",
+    "slug": "fpn",
+    "name": "Fakultet primenjenih nauka – simulacija"
+  },
+  "name": "Upis na master",
+  "fields": [
+    { "key": "personal.first_name", "type": "text", "label": "Ime", "required": true },
+    { "key": "personal.last_name", "type": "text", "label": "Prezime", "required": true },
+    { "key": "personal.jmbg", "type": "text", "label": "JMBG", "required": true },
+    { "key": "personal.date_of_birth", "type": "date", "label": "Datum rođenja", "required": true },
+    { "key": "contact.email", "type": "email", "label": "E-pošta", "required": true },
+    { "key": "contact.phone", "type": "tel", "label": "Telefon", "required": false },
+    { "key": "education.average_grade", "type": "number", "label": "Prosečna ocena na osnovnim studijama", "required": false },
+    {
+      "key": "custom.fpn.studijski_program",
+      "type": "select",
+      "label": "Studijski program",
+      "required": true,
+      "options": [
+        { "value": "softversko_inzenjerstvo", "label": "Softversko inženjerstvo" },
+        { "value": "nauka_o_podacima", "label": "Nauka o podacima" },
+        { "value": "informaciona_bezbednost", "label": "Informaciona bezbednost" }
+      ]
+    },
+    {
+      "key": "custom.fpn.nacin_obavestavanja",
+      "type": "multiselect",
+      "label": "Željeni način obaveštavanja",
+      "required": false,
+      "options": [
+        { "value": "email", "label": "E-pošta" },
+        { "value": "sms", "label": "SMS" },
+        { "value": "posta", "label": "Pošta" }
+      ]
+    },
+    {
+      "key": "custom.fpn.saglasnost_obrada",
+      "type": "boolean",
+      "label": "Saglasan/saglasna sam sa obradom podataka u svrhu upisa",
+      "required": true
+    }
+  ]
+}

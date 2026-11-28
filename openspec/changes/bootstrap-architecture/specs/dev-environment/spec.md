@@ -44,11 +44,11 @@ podatke pokrenutog sistema.
 
 ### Requirement: Priprema baze pri pokretanju
 API SHALL pri pokretanju dovesti šemu baze na aktuelnu verziju i obezbediti demo podatke: jednu izmišljenu
-ustanovu, jedan šalter i po jedan nalog službenika i admina.
+ustanovu, jedan šalter i jedan nalog šalterskog radnika.
 
 #### Scenario: Prazna baza
 - **WHEN** se API pokrene nad praznom bazom
-- **THEN** šema je napravljena i demo ustanova, šalter i nalozi postoje
+- **THEN** šema je napravljena i demo ustanova, šalter i nalog radnika postoje
 
 #### Scenario: Već pripremljena baza
 - **WHEN** se API pokrene nad bazom koja već ima demo podatke
@@ -71,7 +71,7 @@ primer podešavanja sadrži samo demo vrednosti.
 
 #### Scenario: Pristup sa drugog uređaja u lokalnoj mreži
 - **GIVEN** adresa servera postavljena na adresu računara u lokalnoj mreži
-- **WHEN** WebApp, simulator terminala ili mobilna aplikacija sa drugog uređaja pozovu API
+- **WHEN** WebApp, terminal ili aplikacija korisnika sa drugog uređaja pozovu API
 - **THEN** zahtev uspeva bez izmene koda
 
 #### Scenario: Fajl sa tajnama nije u repou
@@ -95,6 +95,19 @@ API SHALL na svakoj ruti koja je rezervisana za mogućnost koja još nije isporu
 „nije implementirano“ u standardnom obliku greške, umesto praznog ili lažno uspešnog odgovora.
 
 #### Scenario: Poziv rezervisane rute
-- **GIVEN** prijavljen korisnik sa ulogom kojoj ruta pripada
+- **GIVEN** prijavljen šalterski radnik
 - **WHEN** pozove rutu mogućnosti koja još nije isporučena
 - **THEN** dobija odgovor „nije implementirano“ sa čitljivim opisom
+
+### Requirement: Simulator terminala
+Sistem SHALL imati razvojni simulator terminala koji se serveru predstavlja ključem šaltera na isti način kao
+terminal, kako bi se server i WebApp mogli razvijati i proveravati bez telefona i NFC-a.
+
+#### Scenario: Simulator sa ispravnim ključem
+- **GIVEN** pokrenut sistem i simulator sa ključem demo šaltera
+- **WHEN** simulator proveri svoj ključ
+- **THEN** ispisuje naziv šaltera i ustanove
+
+#### Scenario: Simulator sa pogrešnim ključem
+- **WHEN** se simulator pokrene sa nepoznatim ključem šaltera
+- **THEN** ispisuje da je ključ odbijen i završava sa greškom

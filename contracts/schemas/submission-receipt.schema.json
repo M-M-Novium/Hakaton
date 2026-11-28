@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tapni:contracts:submission-receipt:v1",
+  "title": "Potvrda prijema podneska",
+  "description": "Odgovor servera terminalu na prihvaćen odgovor korisnika (HTTP 200). Terminal na osnovu njega prikazuje da je predaja uspela.",
+  "type": "object",
+  "required": ["status", "submission_id", "received_at", "duplicate"],
+  "properties": {
+    "status": { "const": "accepted" },
+    "submission_id": { "type": "string", "format": "uuid" },
+    "received_at": { "type": "string", "format": "date-time" },
+    "duplicate": {
+      "description": "true ako je isti submission_id već bio primljen (ponovljeno slanje); podnesak je i dalje jedan.",
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}

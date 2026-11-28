@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tapni:contracts:submission:v1",
+  "title": "Odgovor korisnika (podnesak)",
+  "description": "Potvrđene vrednosti za jedan proces. Nastaje u aplikaciji korisnika, terminal ga čita preko NFC-a i neizmenjenog šalje serveru. Sadrži samo ključeve koje proces traži i za koje je korisnik dao vrednost. Kao UTF-8 JSON mora da stane u 65.536 bajtova (ograničenje NFC protokola).",
+  "type": "object",
+  "required": ["v", "submission_id", "process_id", "values"],
+  "properties": {
+    "v": { "const": 1 },
+    "submission_id": {
+      "description": "Dodeljuje ga aplikacija korisnika kad korisnik potvrdi odgovor. Isti identifikator poslat dva puta daje jedan podnesak. Ispravljen odgovor dobija nov identifikator.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "process_id": { "type": "string", "format": "uuid" },
+    "values": {
+      "description": "ključ polja -> vrednost. text/textarea/email/tel/select/radio: string; date: string YYYY-MM-DD; number: broj; boolean: true/false; multiselect: niz stringova (value opcija). Polje bez vrednosti se izostavlja.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 200,
+      "propertyNames": {
+        "pattern": "^(custom\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*|[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*)$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string", "minLength": 1, "maxLength": 4000 },
+          { "type": "number" },
+          { "type": "boolean" },
+          {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1, "maxLength": 100 }
+          }
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}

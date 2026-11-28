@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tapni:contracts:analysis-result:v1",
+  "title": "Rezultat analize obrasca",
+  "description": "Izlaz analizatora (TAPNI_SPEC.md 7.3) i oblik u kom se čuva potvrđeno mapiranje obrasca. Šema je samostalna (bez $ref ka drugim fajlovima). Da li profile_key postoji u katalogu proverava kod, ne šema. Dodatna pravila za POTVRĐENO mapiranje (required nije null, manual polje ima field_slug) proverava server pri čuvanju.",
+  "type": "object",
+  "required": [
+    "document_type",
+    "document_name",
+    "analyzer_version",
+    "fields"
+  ],
+  "properties": {
+    "document_type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "document_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "analyzer_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "fields": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/field"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "field": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "type",
+        "source",
+        "profile_key",
+        "required",
+        "placement"
+      ],
+      "properties": {
+        "id": {
+          "description": "Jedinstveno unutar dokumenta.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "type": {
+          "description": "Tip iz catalog/field-types.json.",
+          "type": "string",
+          "pattern": "^[a-z][a-z_]*$"
+        },
+        "source": {
+          "description": "profile = popunjava se iz profila; manual = korisnik unosi sam; ignored = ne traži se od korisnika i ostaje prazno (potpis, polja za službu).",
+          "enum": [
+            "profile",
+            "manual",
+            "ignored"
+          ]
+        },
+        "profile_key": {
+          "description": "Standardni ključ iz kataloga ili null.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"
+        },
+        "field_slug": {
+          "description": "Za manual polje: stabilna oznaka od koje nastaje custom.<ustanova>.<field_slug>. Određuje je radnik pri potvrdi mapiranja (analizator je ostavlja praznom ili predlaže).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "required": {
+          "description": "null = analizator ne zna; obaveznost određuje radnik pri potvrdi mapiranja.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "options": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "label"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "placement": {
+          "description": "Gde se vrednost upisuje. U MVP-u samo pdf_field_name (AcroForm).",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "pdf_field_name"
+              ],
+              "properties": {
+                "pdf_field_name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "page",
+                "rect"
+              ],
+              "properties": {
+                "page": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "rect": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "placeholder"
+              ],
+              "properties": {
+                "placeholder": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "profile"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "profile_key": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "profile_key": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

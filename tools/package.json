@@ -1,0 +1,18 @@
+{
+  "name": "tapni-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Razvojni alati za TapNi: provera ugovora (i, kasnije, simulator terminala).",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "validate-contracts": "node validate-contracts/index.mjs",
+    "check": "node validate-contracts/index.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  }
+}

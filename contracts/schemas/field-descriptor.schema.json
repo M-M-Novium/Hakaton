@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tapni:contracts:field-descriptor:v1",
+  "title": "Opis polja sesije",
+  "description": "Jedno polje koje sesija traži od korisnika. Tipovi su MVP tipovi iz catalog/field-types.json (tools/validate-contracts proverava da su liste iste).",
+  "type": "object",
+  "required": ["key", "type", "label", "required"],
+  "properties": {
+    "key": {
+      "description": "Standardni ključ iz catalog/profile-keys.json (grupa.polje) ili prilagođeni ključ custom.<ustanova>.<polje>.",
+      "type": "string",
+      "pattern": "^(custom\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*|[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*)$",
+      "maxLength": 120
+    },
+    "type": {
+      "enum": ["text", "textarea", "number", "date", "email", "tel", "select", "radio", "multiselect", "boolean"]
+    },
+    "label": {
+      "description": "Oznaka polja kako je piše ustanova (latinica ili ćirilica).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "required": { "type": "boolean" },
+    "options": {
+      "description": "Ponuđene opcije; obavezne za select, radio i multiselect, zabranjene za ostale tipove. U podnesku putuje value.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["value", "label"],
+        "properties": {
+          "value": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "label": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "validation": {
+      "description": "Pravila za prilagođena polja (isti oblik kao u katalogu). Za standardne ključeve važe pravila iz kataloga.",
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "pattern": { "type": "string", "minLength": 1 },
+        "min_length": { "type": "integer", "minimum": 0 },
+        "max_length": { "type": "integer", "minimum": 1 },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "message": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "enum": ["select", "radio", "multiselect"] } }, "required": ["type"] },
+      "then": { "required": ["options"] },
+      "else": { "not": { "required": ["options"] } }
+    }
+  ]
+}

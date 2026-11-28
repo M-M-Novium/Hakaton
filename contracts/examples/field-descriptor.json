@@ -1,0 +1,10 @@
+{
+  "key": "custom.fpn.broj_dosijea",
+  "type": "text",
+  "label": "Broj dosijea",
+  "required": false,
+  "validation": {
+    "pattern": "^[0-9]{1,6}/[0-9]{4}$",
+    "message": "Broj dosijea ima oblik broj/godina, npr. 123/2026."
+  }
+}

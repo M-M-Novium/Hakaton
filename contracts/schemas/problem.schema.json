@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tapni:contracts:problem:v1",
+  "title": "Greška (application/problem+json)",
+  "description": "Oblik svih grešaka API-ja (RFC 9457). Klijent odlučuje po polju code, ne po tekstu. Nikad ne sadrži vrednosti polja korisnika.",
+  "type": "object",
+  "required": ["title", "status"],
+  "properties": {
+    "type": { "type": "string" },
+    "title": { "type": "string", "minLength": 1 },
+    "status": { "type": "integer", "minimum": 400, "maximum": 599 },
+    "detail": { "type": "string" },
+    "instance": { "type": "string" },
+    "code": {
+      "description": "Mašinski čitljiv kod; lista po rutama je u staff-api.md, phone-api.md i terminal-api.md.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "submission_id": {
+      "description": "Samo uz odbijen odgovor korisnika: identifikator pod kojim radnik vidi odbijanje u WebApp-u.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "fields": {
+      "description": "Samo uz code invalid_submission: sporna polja, bez vrednosti.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/fieldProblem" }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "fieldProblem": {
+      "type": "object",
+      "required": ["key", "reason"],
+      "properties": {
+        "key": { "type": "string" },
+        "reason": {
+          "description": "not_requested: proces ne traži to polje; required: obavezno polje nema vrednost; type: pogrešan oblik vrednosti za tip polja; format: ne poštuje pravilo formata; option: vrednost nije među ponuđenim opcijama.",
+          "enum": ["not_requested", "required", "type", "format", "option"]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

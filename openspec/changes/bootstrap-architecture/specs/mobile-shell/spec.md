@@ -2,14 +2,14 @@
 
 ## Purpose
 
-Osnova mobilne aplikacije korisnika: pokretanje i navigacija, šifrovano lokalno skladište u kojem će živeti
-profil, podešavanje adrese servera i izbor načina prenosa (NFC ili HTTP) na koji se oslanjaju tokovi popunjavanja.
+Osnova Android aplikacija: aplikacija korisnika koja se pokreće, ima šifrovano lokalno skladište u kojem će
+živeti profil i zna da li telefon može da preda podatke terminalu; i aplikacija terminala koja zna kom šalteru pripada.
 
 ## ADDED Requirements
 
-### Requirement: Pokretanje i navigacija
-Mobilna aplikacija SHALL se pokrenuti na Android telefonu i ponuditi četiri dela: Profil, Tap, Istorija i
-Podešavanja, sa tekstom na srpskom jeziku (latinica).
+### Requirement: Pokretanje i navigacija aplikacije korisnika
+Aplikacija korisnika SHALL se pokrenuti na Android telefonu i ponuditi četiri dela: Profil, Skeniraj,
+Pripremljeno i Istorija, sa tekstom na srpskom jeziku (latinica).
 
 #### Scenario: Prvo pokretanje
 - **WHEN** korisnik prvi put otvori aplikaciju
@@ -18,15 +18,15 @@ Podešavanja, sa tekstom na srpskom jeziku (latinica).
 #### Scenario: Rad bez interneta
 - **GIVEN** telefon bez veze sa internetom
 - **WHEN** korisnik otvori aplikaciju
-- **THEN** aplikacija se pokreće i delovi Profil, Istorija i Podešavanja su dostupni
+- **THEN** aplikacija se pokreće i delovi Profil, Pripremljeno i Istorija su dostupni
 
 ### Requirement: Šifrovano lokalno skladište
-Aplikacija SHALL sve podatke korisnika čuvati u lokalnoj bazi koja je šifrovana ključem generisanim na
-uređaju. Ključ MUST biti sačuvan u sigurnom skladištu uređaja i MUST NOT napustiti telefon.
+Aplikacija korisnika SHALL sve podatke korisnika čuvati u lokalnoj bazi koja je šifrovana ključem generisanim
+na uređaju. Ključ MUST biti zaštićen sigurnim skladištem uređaja i MUST NOT napustiti telefon.
 
 #### Scenario: Prvo pokretanje pravi ključ i bazu
 - **WHEN** se aplikacija prvi put pokrene
-- **THEN** generiše se ključ, čuva u sigurnom skladištu uređaja i pravi se šifrovana baza
+- **THEN** generiše se ključ, zaštićen sigurnim skladištem uređaja, i pravi se šifrovana baza
 
 #### Scenario: Sledeće pokretanje koristi isti ključ
 - **WHEN** se aplikacija ponovo pokrene
@@ -36,52 +36,61 @@ uređaju. Ključ MUST biti sačuvan u sigurnom skladištu uređaja i MUST NOT na
 - **WHEN** se fajl baze otvori bez ključa
 - **THEN** sadržaj nije čitljiv
 
-### Requirement: Lokalni podaci ne idu na server bez potvrde
-Aplikacija MUST NOT poslati nijedan podatak iz lokalne baze na server ili terminal bez izričite potvrde
-korisnika. Provera veze sa serverom MUST NOT sadržati podatke korisnika.
-
-#### Scenario: Provera veze
-- **WHEN** korisnik u Podešavanjima pokrene proveru veze
-- **THEN** zahtev ka serveru ne sadrži nijedan podatak iz profila
-
-### Requirement: Podešavanje adrese servera
-Aplikacija SHALL omogućiti korisniku da unese i sačuva adresu servera i da proveri da li je server dostupan,
-sa jasnim ishodom na srpskom jeziku.
-
-#### Scenario: Server je dostupan
-- **GIVEN** uneta ispravna adresa servera u istoj mreži
-- **WHEN** korisnik pokrene proveru veze
-- **THEN** aplikacija prikazuje da je server dostupan
-
-#### Scenario: Server nije dostupan
-- **GIVEN** uneta adresa na kojoj nema servera
-- **WHEN** korisnik pokrene proveru veze
-- **THEN** aplikacija u roku od deset sekundi prikazuje da server nije dostupan
-
-#### Scenario: Adresa ostaje sačuvana
-- **WHEN** korisnik sačuva adresu i ponovo pokrene aplikaciju
-- **THEN** sačuvana adresa je i dalje podešena
-
-### Requirement: Izbor načina prenosa
-Aplikacija SHALL podržati dva načina prenosa ka šalteru, NFC i HTTP, iza istog ponašanja prema ostatku
-aplikacije, i prikazati korisniku koji su načini trenutno dostupni na uređaju.
-
-#### Scenario: Telefon sa uključenim NFC-om
-- **WHEN** korisnik otvori deo Tap na telefonu sa uključenim NFC-om
-- **THEN** aplikacija prikazuje da su dostupni NFC i QR način
-
-#### Scenario: Telefon bez NFC-a ili sa isključenim NFC-om
-- **WHEN** korisnik otvori deo Tap na telefonu koji nema NFC ili mu je NFC isključen
-- **THEN** aplikacija prikazuje da je dostupan samo QR način i objašnjava zašto
-
-#### Scenario: Prenos još nije isporučen
-- **WHEN** korisnik pokuša da započne prenos pre nego što je tok popunjavanja isporučen
-- **THEN** aplikacija prikazuje da ta mogućnost još nije dostupna, bez greške i bez slanja podataka
-
 ### Requirement: Katalog polja u aplikaciji
-Aplikacija SHALL sadržati katalog polja u samom paketu, tako da ključeve i oznake polja poznaje i bez veze sa serverom.
+Aplikacija korisnika SHALL sadržati katalog polja u samom paketu, isti kao u repou, tako da ključeve i oznake
+polja poznaje i bez veze sa serverom.
 
 #### Scenario: Prikaz ključeva bez mreže
 - **GIVEN** telefon bez veze sa internetom
 - **WHEN** korisnik otvori deo Profil
-- **THEN** aplikacija prikazuje polja profila sa oznakama iz kataloga
+- **THEN** aplikacija prikazuje polja profila sa oznakama iz kataloga, grupisana po grupama kataloga
+
+#### Scenario: Isti ključevi kao u repou
+- **WHEN** se uporede ključevi koje aplikacija poznaje sa katalogom u repou
+- **THEN** skupovi su identični
+
+### Requirement: Provera mogućnosti predaje preko NFC-a
+Aplikacija korisnika SHALL utvrditi da li telefon može da preda podatke terminalu (podržava emulaciju kartice
+i NFC je uključen) i jasno prikazati ishod na srpskom jeziku.
+
+#### Scenario: Telefon spreman za predaju
+- **WHEN** korisnik otvori deo Pripremljeno na telefonu koji podržava emulaciju kartice i ima uključen NFC
+- **THEN** aplikacija prikazuje da je predaja terminalu moguća
+
+#### Scenario: NFC isključen
+- **WHEN** korisnik otvori deo Pripremljeno na telefonu sa isključenim NFC-om
+- **THEN** aplikacija prikazuje da NFC treba uključiti i nudi prečicu do podešavanja
+
+#### Scenario: Telefon bez podrške
+- **WHEN** korisnik otvori deo Pripremljeno na telefonu koji ne podržava emulaciju kartice
+- **THEN** aplikacija prikazuje da ovaj telefon ne može da preda podatke terminalu
+
+### Requirement: Mogućnosti koje još nisu isporučene
+Aplikacija korisnika SHALL za skeniranje procesa i predaju terminalu, dok nisu isporučeni, prikazati da
+mogućnost još nije dostupna, bez greške i bez slanja ikakvih podataka.
+
+#### Scenario: Skeniranje pre isporuke
+- **WHEN** korisnik otvori deo Skeniraj pre nego što je tok popunjavanja isporučen
+- **THEN** aplikacija prikazuje da mogućnost još nije dostupna
+
+### Requirement: Podešavanje terminala
+Aplikacija terminala SHALL omogućiti unos i čuvanje adrese servera i ključa šaltera, proveriti ih prema
+serveru i prikazati kom šalteru i ustanovi terminal pripada.
+
+#### Scenario: Ispravna podešavanja
+- **GIVEN** uneta adresa servera u istoj mreži i ispravan ključ šaltera
+- **WHEN** se pokrene provera
+- **THEN** terminal prikazuje naziv šaltera i ustanove
+
+#### Scenario: Pogrešan ključ
+- **WHEN** se pokrene provera sa nepoznatim ključem šaltera
+- **THEN** terminal prikazuje da ključ nije ispravan
+
+#### Scenario: Server nije dostupan
+- **GIVEN** uneta adresa na kojoj nema servera
+- **WHEN** se pokrene provera
+- **THEN** terminal u roku od deset sekundi prikazuje da server nije dostupan
+
+#### Scenario: Podešavanja ostaju sačuvana
+- **WHEN** se terminal ponovo pokrene
+- **THEN** sačuvana adresa i ključ su i dalje podešeni, a ključ nije prikazan u čitljivom obliku
