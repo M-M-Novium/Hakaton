@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128194118_InitialCreate";
+    public override string LastMigrationId => "20261128231403_ProcessModel";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -63,73 +63,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("desks");
             });
 
-        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.FormPackage", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<Guid>("InstitutionId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("institution_id");
-
-                b.Property<string>("RequiredFields")
-                    .IsRequired()
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("jsonb")
-                    .HasColumnName("required_fields")
-                    .HasDefaultValueSql("'[]'::jsonb");
-
-                b.Property<string>("ServiceName")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)")
-                    .HasColumnName("service_name");
-
-                b.HasKey("Id")
-                    .HasName("pk_form_packages");
-
-                b.HasIndex("InstitutionId", "ServiceName")
-                    .IsUnique()
-                    .HasDatabaseName("ix_form_packages_institution_id_service_name");
-
-                b.ToTable("form_packages");
-            });
-
-        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.FormPackageTemplate", b =>
-            {
-                b.Property<Guid>("PackageId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("package_id");
-
-                b.Property<Guid>("TemplateId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("template_id");
-
-                b.Property<int>("Position")
-                    .HasColumnType("integer")
-                    .HasColumnName("position");
-
-                b.HasKey("PackageId", "TemplateId")
-                    .HasName("pk_form_package_templates");
-
-                b.HasIndex("TemplateId")
-                    .HasDatabaseName("ix_form_package_templates_template_id");
-
-                b.ToTable("form_package_templates");
-            });
-
         modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.FormTemplate", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
-
-                b.Property<string>("AnalysisResult")
-                    .HasColumnType("jsonb")
-                    .HasColumnName("analysis_result");
 
                 b.Property<string>("AnalyzerVersion")
                     .HasMaxLength(64)
@@ -146,6 +85,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("institution_id");
 
+                b.Property<string>("Mapping")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("mapping");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(200)
@@ -157,11 +100,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bytea")
                     .HasColumnName("original_file");
 
-                b.Property<string>("Type")
+                b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)")
-                    .HasColumnName("type");
+                    .HasColumnName("status");
 
                 b.HasKey("Id")
                     .HasName("pk_form_templates");
@@ -171,7 +114,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("form_templates", t =>
                     {
-                        t.HasCheckConstraint("ck_form_templates_type", "type IN ('pdf')");
+                        t.HasCheckConstraint("ck_form_templates_status", "status IN ('draft', 'confirmed')");
                     });
             });
 
@@ -204,62 +147,54 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("institutions");
             });
 
-        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.Session", b =>
+        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.Process", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at")
-                    .HasDefaultValueSql("now()");
-
-                b.Property<Guid>("DeskId")
+                b.Property<Guid>("InstitutionId")
                     .HasColumnType("uuid")
-                    .HasColumnName("desk_id");
+                    .HasColumnName("institution_id");
 
-                b.Property<DateTimeOffset>("ExpiresAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("expires_at");
-
-                b.Property<Guid>("PackageId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("package_id");
-
-                b.Property<byte[]>("PrivateKey")
-                    .HasColumnType("bytea")
-                    .HasColumnName("private_key");
-
-                b.Property<byte[]>("PublicKey")
-                    .HasColumnType("bytea")
-                    .HasColumnName("public_key");
-
-                b.Property<string>("Status")
+                b.Property<string>("Name")
                     .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)")
-                    .HasColumnName("status");
-
-                b.Property<byte[]>("TokenHash")
-                    .HasColumnType("bytea")
-                    .HasColumnName("token_hash");
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name");
 
                 b.HasKey("Id")
-                    .HasName("pk_sessions");
+                    .HasName("pk_processes");
 
-                b.HasIndex("PackageId")
-                    .HasDatabaseName("ix_sessions_package_id");
+                b.HasIndex("InstitutionId", "Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_processes_institution_id_name");
 
-                b.HasIndex("DeskId", "Status")
-                    .HasDatabaseName("ix_sessions_desk_id_status");
+                b.ToTable("processes");
+            });
 
-                b.ToTable("sessions", t =>
-                    {
-                        t.HasCheckConstraint("ck_sessions_status", "status IN ('waiting', 'received', 'printed', 'expired')");
-                    });
+        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.ProcessTemplate", b =>
+            {
+                b.Property<Guid>("ProcessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("process_id");
+
+                b.Property<Guid>("TemplateId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("template_id");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
+
+                b.HasKey("ProcessId", "TemplateId")
+                    .HasName("pk_process_templates");
+
+                b.HasIndex("TemplateId")
+                    .HasDatabaseName("ix_process_templates_template_id");
+
+                b.ToTable("process_templates");
             });
 
         modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.StaffUser", b =>
@@ -269,7 +204,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
-                b.Property<Guid?>("DeskId")
+                b.Property<Guid>("DeskId")
                     .HasColumnType("uuid")
                     .HasColumnName("desk_id");
 
@@ -316,21 +251,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("users", t =>
                     {
-                        t.HasCheckConstraint("ck_users_clerk_has_desk", "role <> 'clerk' OR desk_id IS NOT NULL");
-
-                        t.HasCheckConstraint("ck_users_role", "role IN ('clerk', 'admin')");
+                        t.HasCheckConstraint("ck_users_role", "role IN ('clerk')");
                     });
             });
 
         modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.Submission", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
                 b.Property<string>("Data")
-                    .IsRequired()
                     .HasColumnType("jsonb")
                     .HasColumnName("data");
 
@@ -338,9 +269,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("delete_after");
 
-                b.Property<byte[]>("FilledDocument")
-                    .HasColumnType("bytea")
-                    .HasColumnName("filled_document");
+                b.Property<Guid>("DeskId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("desk_id");
+
+                b.Property<string>("Problems")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("problems");
+
+                b.Property<Guid>("ProcessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("process_id");
 
                 b.Property<DateTimeOffset>("ReceivedAt")
                     .ValueGeneratedOnAdd()
@@ -348,9 +287,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("received_at")
                     .HasDefaultValueSql("now()");
 
-                b.Property<Guid>("SessionId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("session_id");
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("status");
 
                 b.HasKey("Id")
                     .HasName("pk_submissions");
@@ -358,11 +299,57 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("DeleteAfter")
                     .HasDatabaseName("ix_submissions_delete_after");
 
-                b.HasIndex("SessionId")
-                    .IsUnique()
-                    .HasDatabaseName("ix_submissions_session_id");
+                b.HasIndex("ProcessId")
+                    .HasDatabaseName("ix_submissions_process_id");
 
-                b.ToTable("submissions");
+                b.HasIndex("DeskId", "Status")
+                    .HasDatabaseName("ix_submissions_desk_id_status");
+
+                b.ToTable("submissions", t =>
+                    {
+                        t.HasCheckConstraint("ck_submissions_data_only_received", "status = 'received' OR data IS NULL");
+
+                        t.HasCheckConstraint("ck_submissions_status", "status IN ('received', 'rejected', 'closed')");
+                    });
+            });
+
+        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.SubmissionDocument", b =>
+            {
+                b.Property<Guid>("SubmissionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("submission_id");
+
+                b.Property<Guid>("TemplateId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("template_id");
+
+                b.Property<string>("ErrorCode")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("error_code");
+
+                b.Property<byte[]>("File")
+                    .HasColumnType("bytea")
+                    .HasColumnName("file");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("status");
+
+                b.HasKey("SubmissionId", "TemplateId")
+                    .HasName("pk_submission_documents");
+
+                b.HasIndex("TemplateId")
+                    .HasDatabaseName("ix_submission_documents_template_id");
+
+                b.ToTable("submission_documents", t =>
+                    {
+                        t.HasCheckConstraint("ck_submission_documents_file_only_ready", "status = 'ready' OR file IS NULL");
+
+                        t.HasCheckConstraint("ck_submission_documents_status", "status IN ('ready', 'failed')");
+                    });
             });
 
         modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.Desk", b =>
@@ -377,39 +364,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Institution");
             });
 
-        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.FormPackage", b =>
-            {
-                b.HasOne("TapNi.Api.Infrastructure.Persistence.Institution", "Institution")
-                    .WithMany()
-                    .HasForeignKey("InstitutionId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_form_packages_institutions_institution_id");
-
-                b.Navigation("Institution");
-            });
-
-        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.FormPackageTemplate", b =>
-            {
-                b.HasOne("TapNi.Api.Infrastructure.Persistence.FormPackage", "Package")
-                    .WithMany("Templates")
-                    .HasForeignKey("PackageId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_form_package_templates_form_packages_package_id");
-
-                b.HasOne("TapNi.Api.Infrastructure.Persistence.FormTemplate", "Template")
-                    .WithMany()
-                    .HasForeignKey("TemplateId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_form_package_templates_form_templates_template_id");
-
-                b.Navigation("Package");
-
-                b.Navigation("Template");
-            });
-
         modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.FormTemplate", b =>
             {
                 b.HasOne("TapNi.Api.Infrastructure.Persistence.Institution", "Institution")
@@ -422,25 +376,37 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Institution");
             });
 
-        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.Session", b =>
+        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.Process", b =>
             {
-                b.HasOne("TapNi.Api.Infrastructure.Persistence.Desk", "Desk")
+                b.HasOne("TapNi.Api.Infrastructure.Persistence.Institution", "Institution")
                     .WithMany()
-                    .HasForeignKey("DeskId")
+                    .HasForeignKey("InstitutionId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
-                    .HasConstraintName("fk_sessions_desks_desk_id");
+                    .HasConstraintName("fk_processes_institutions_institution_id");
 
-                b.HasOne("TapNi.Api.Infrastructure.Persistence.FormPackage", "Package")
+                b.Navigation("Institution");
+            });
+
+        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.ProcessTemplate", b =>
+            {
+                b.HasOne("TapNi.Api.Infrastructure.Persistence.Process", "Process")
+                    .WithMany("Templates")
+                    .HasForeignKey("ProcessId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_process_templates_processes_process_id");
+
+                b.HasOne("TapNi.Api.Infrastructure.Persistence.FormTemplate", "Template")
                     .WithMany()
-                    .HasForeignKey("PackageId")
+                    .HasForeignKey("TemplateId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
-                    .HasConstraintName("fk_sessions_form_packages_package_id");
+                    .HasConstraintName("fk_process_templates_form_templates_template_id");
 
-                b.Navigation("Desk");
+                b.Navigation("Process");
 
-                b.Navigation("Package");
+                b.Navigation("Template");
             });
 
         modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.StaffUser", b =>
@@ -449,6 +415,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("DeskId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
                     .HasConstraintName("fk_users_desks_desk_id");
 
                 b.HasOne("TapNi.Api.Infrastructure.Persistence.Institution", "Institution")
@@ -465,24 +432,59 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.Submission", b =>
             {
-                b.HasOne("TapNi.Api.Infrastructure.Persistence.Session", "Session")
-                    .WithOne()
-                    .HasForeignKey("TapNi.Api.Infrastructure.Persistence.Submission", "SessionId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                b.HasOne("TapNi.Api.Infrastructure.Persistence.Desk", "Desk")
+                    .WithMany()
+                    .HasForeignKey("DeskId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
-                    .HasConstraintName("fk_submissions_sessions_session_id");
+                    .HasConstraintName("fk_submissions_desks_desk_id");
 
-                b.Navigation("Session");
+                b.HasOne("TapNi.Api.Infrastructure.Persistence.Process", "Process")
+                    .WithMany()
+                    .HasForeignKey("ProcessId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_submissions_processes_process_id");
+
+                b.Navigation("Desk");
+
+                b.Navigation("Process");
             });
 
-        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.FormPackage", b =>
+        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.SubmissionDocument", b =>
             {
-                b.Navigation("Templates");
+                b.HasOne("TapNi.Api.Infrastructure.Persistence.Submission", "Submission")
+                    .WithMany("Documents")
+                    .HasForeignKey("SubmissionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_submission_documents_submissions_submission_id");
+
+                b.HasOne("TapNi.Api.Infrastructure.Persistence.FormTemplate", "Template")
+                    .WithMany()
+                    .HasForeignKey("TemplateId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_submission_documents_form_templates_template_id");
+
+                b.Navigation("Submission");
+
+                b.Navigation("Template");
             });
 
         modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.Institution", b =>
             {
                 b.Navigation("Desks");
+            });
+
+        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.Process", b =>
+            {
+                b.Navigation("Templates");
+            });
+
+        modelBuilder.Entity("TapNi.Api.Infrastructure.Persistence.Submission", b =>
+            {
+                b.Navigation("Documents");
             });
 #pragma warning restore 612, 618
     }

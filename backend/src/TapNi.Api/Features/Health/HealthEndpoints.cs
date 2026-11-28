@@ -6,17 +6,6 @@ using TapNi.Api.Infrastructure.Persistence;
 
 namespace TapNi.Api.Features.Health;
 
-public sealed record ApiComponent(string Status, string Version, int CatalogKeys);
-
-public sealed record DatabaseComponent(string Status);
-
-public sealed record AnalyzerComponent(string Status, string? Version, int? CatalogKeys);
-
-public sealed record HealthComponents(ApiComponent Api, DatabaseComponent Database, AnalyzerComponent Analyzer);
-
-/// <param name="Status"><c>healthy</c> (sve radi), <c>degraded</c> (analizator ne radi) ili <c>unhealthy</c> (baza ne radi).</param>
-public sealed record HealthReport(string Status, DateTimeOffset CheckedAt, HealthComponents Components);
-
 /// <summary>
 /// Javna provera zdravlja: API, baza i analizator se prijavljuju odvojeno (spec dev-environment).
 /// Status 503 samo kad baza ne radi; nedostupan analizator ne obara API.

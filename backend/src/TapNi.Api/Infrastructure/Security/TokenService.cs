@@ -25,7 +25,7 @@ public sealed class JwtOptions
 
 public sealed record IssuedToken(string AccessToken, DateTimeOffset ExpiresAt);
 
-/// <summary>Izdaje vremenski ograničen token osoblja: identitet, uloga, ustanova i (za službenika) šalter.</summary>
+/// <summary>Izdaje vremenski ograničen token osoblja: identitet, uloga, ustanova i šalter.</summary>
 public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider timeProvider)
 {
     private readonly JsonWebTokenHandler _handler = new();
@@ -42,12 +42,9 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
             [TapNiClaims.Name] = user.DisplayName,
             [TapNiClaims.Role] = user.Role.ToRoleName(),
             [TapNiClaims.InstitutionId] = user.InstitutionId.ToString(),
+            [TapNiClaims.DeskId] = user.DeskId.ToString(),
             [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString(),
         };
-        if (user.DeskId is { } deskId)
-        {
-            claims[TapNiClaims.DeskId] = deskId.ToString();
-        }
 
         var token = _handler.CreateToken(new SecurityTokenDescriptor
         {
