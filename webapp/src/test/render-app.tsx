@@ -5,14 +5,24 @@ import type { FetchFn } from '@/api/api-client'
 import { createQueryClient } from '@/app/query-client'
 import { routes } from '@/app/router'
 import { AuthProvider } from '@/auth'
+import { RealtimeProvider, type CreateDeskConnection } from '@/realtime'
+import { createFakeDeskConnection } from './fake-desk-connection'
 
-/** Renders the real route tree at `path`, with the network replaced by `fetchFn`. */
-export function renderApp({ path, fetchFn }: { path: string; fetchFn: FetchFn }) {
+type RenderAppOptions = {
+  path: string
+  fetchFn: FetchFn
+  createConnection?: CreateDeskConnection
+}
+
+/** Renders the real route tree at `path`, with the network and the live channel replaced by fakes. */
+export function renderApp({ path, fetchFn, createConnection = createFakeDeskConnection().create }: RenderAppOptions) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
     <QueryClientProvider client={createQueryClient()}>
       <AuthProvider fetchFn={fetchFn}>
-        <RouterProvider router={router} />
+        <RealtimeProvider createConnection={createConnection}>
+          <RouterProvider router={router} />
+        </RealtimeProvider>
       </AuthProvider>
     </QueryClientProvider>,
   )
