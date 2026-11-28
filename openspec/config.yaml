@@ -1,15 +1,23 @@
 schema: spec-driven
 githubCopilot:
   cloudAgent: true
+skillsScope: project
 
-# Project context (optional)
+# Project context
 # This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+context: |
+  Projekat: TapNi - popunjavanje obrazaca na salteru prislanjanjem telefona (hakaton, rok 29.11.2026. 11:30).
+  Glavni izvor istine o proizvodu i arhitekturi je TAPNI_SPEC.md u korenu repoa; procitaj ga pre planiranja.
+  Jezik: artefakti i dokumenti na srpskom (latinica); kod (klase, promenljive, endpoint-i) na engleskom; UI na srpskom.
+  Strukturne kljucne reci OpenSpec-a ostaju na engleskom (Requirement, Scenario, SHALL/MUST, WHEN/THEN).
+  Struktura repoa (ravna): backend/ (.NET 9 Minimal API, Vertical Slices, EF Core + Npgsql, SignalR, JWT, iText),
+  webapp/ (React + Vite + TypeScript + Tailwind), mobile/ (Expo dev build, samo Android, SQLCipher),
+  analyzer/ (Python FastAPI, pravila bez AI-ja), terminal/ (Kotlin NFC terminal, kod kolege - ne menjati bez dogovora),
+  catalog/ (jedini izvor profile_key vrednosti i tipova polja), contracts/ (JSON seme i protokoli), tools/, samples/.
+  Tvrda ogranicenja: licni podaci trajno samo na telefonu; salje se samo ono sto obrazac trazi i samo uz potvrdu;
+  podnesak je sifrovan od telefona do servera, terminal je relej; nikakve tajne ni API kljucevi u repou;
+  samo izmisljeni podaci, oznaceni kao simulacija; proizvod ne koristi AI.
+  Oblik poruka izmedju komponenti menja se prvo u contracts/, pa u kodu. Kljucevi polja samo iz catalog/.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
