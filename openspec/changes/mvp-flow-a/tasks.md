@@ -55,21 +55,21 @@ je zajednička završna provera.
 
 ## 5. WebApp: radni prostor šaltera (uloga 3)
 
-- [ ] 5.1 Implementirati listu podnesaka (učitavanje sa servera, prazno stanje, znak za novu stavku) uz događaje `SubmissionReceived` i `SubmissionRemoved` i ponovno učitavanje posle povratka veze; provera: testovi komponente za praznu listu, novu stavku na događaj, uklanjanje na događaj i da podnesak stigao tokom prekida veze bude prikazan posle povratka
-- [ ] 5.2 Implementirati pregled primljenog podneska (vrednosti sa oznakama, dokumenti, oznaka neuspelog dokumenta sa ponovnim pokušajem); provera: testovi sa lažnim odgovorom iz `contracts/staff-api.md` za oba stanja dokumenta
-- [ ] 5.3 Implementirati pregled odbijenog podneska (sporna polja sa razlogom na srpskom, odbacivanje); provera: test da se svaki razlog prikazuje svojom porukom i da nijedna vrednost nije prikazana
+- [x] 5.1 Implementirati listu podnesaka (učitavanje sa servera, prazno stanje, znak za novu stavku) uz događaje `SubmissionReceived` i `SubmissionRemoved` i ponovno učitavanje posle povratka veze; provera: testovi komponente za praznu listu, novu stavku na događaj, uklanjanje na događaj i da podnesak stigao tokom prekida veze bude prikazan posle povratka
+- [x] 5.2 Implementirati pregled primljenog podneska (vrednosti sa oznakama, dokumenti, oznaka neuspelog dokumenta sa ponovnim pokušajem); provera: testovi sa lažnim odgovorom iz `contracts/staff-api.md` za oba stanja dokumenta
+- [x] 5.3 Implementirati pregled odbijenog podneska (sporna polja sa razlogom na srpskom, odbacivanje); provera: test da se svaki razlog prikazuje svojom porukom i da nijedna vrednost nije prikazana
 - [ ] 5.4 Implementirati pregled PDF-a u okviru i štampu; provera: uz pokrenut sistem i podnesak predat simulatorom, dokument se vidi i dijalog za štampu se otvara
-- [ ] 5.5 Implementirati „Odštampano“ i odbacivanje sa upozorenjem, i čišćenje podataka iz memorije pri završetku i odjavi; provera: test da posle odjave keš upita ne sadrži podnesak i da u `localStorage`/`sessionStorage` nema ničeg osim tokena
-- [ ] 5.6 Dodati tabelu poruka za kodove grešaka i prikaz greške „podnesak više ne postoji“; provera: test mapiranja svakog koda iz `contracts/staff-api.md` na poruku
+- [x] 5.5 Implementirati „Odštampano“ i odbacivanje sa upozorenjem, i čišćenje podataka iz memorije pri završetku i odjavi; provera: test da posle odjave keš upita ne sadrži podnesak i da u `localStorage`/`sessionStorage` nema ničeg osim tokena
+- [x] 5.6 Dodati tabelu poruka za kodove grešaka i prikaz greške „podnesak više ne postoji“; provera: test mapiranja svakog koda iz `contracts/staff-api.md` na poruku
 
 ## 6. WebApp: obrasci i procesi (uloga 3)
 
-- [ ] 6.1 Implementirati listu obrazaca (naziv, stanje, broj procesa) i otpremanje PDF-a sa porukama za svaki kod odbijanja; provera: testovi za listu, uspešno otpremanje i svaku grešku otpremanja
-- [ ] 6.2 Implementirati ekran mapiranja: PDF pored tabele polja; izmena oznake, tipa, izvora (profil, ručni unos, ne traži se), ključa iz kataloga, obaveznosti i opcija; potvrda sa prikazom grešaka uz polje; ponovna analiza; provera: testovi za izmenu ključa, označavanje polja da se ne traži, potvrdu i prikaz greške `invalid_mapping` uz pravo polje
-- [ ] 6.3 Implementirati brisanje obrasca sa porukom kad je obrazac jedini u nekom procesu; provera: test za uspešno brisanje i za odbijanje sa listom procesa
-- [ ] 6.4 Implementirati listu i formu procesa (naziv, izbor potvrđenih obrazaca, redosled), izmenu i brisanje, sa porukama za prazan izbor, nepotvrđen obrazac i sukob tipova; provera: testovi za svaki od ta tri slučaja i za uspešno čuvanje
+- [x] 6.1 Implementirati listu obrazaca (naziv, stanje, broj procesa) i otpremanje PDF-a sa porukama za svaki kod odbijanja; provera: testovi za listu, uspešno otpremanje i svaku grešku otpremanja
+- [x] 6.2 Implementirati ekran mapiranja: PDF pored tabele polja; izmena oznake, tipa, izvora (profil, ručni unos, ne traži se), ključa iz kataloga, obaveznosti i opcija; potvrda sa prikazom grešaka uz polje; ponovna analiza; provera: testovi za izmenu ključa, označavanje polja da se ne traži, potvrdu i prikaz greške `invalid_mapping` uz pravo polje
+- [x] 6.3 Implementirati brisanje obrasca sa porukom kad je obrazac jedini u nekom procesu; provera: test za uspešno brisanje i za odbijanje sa listom procesa
+- [x] 6.4 Implementirati listu i formu procesa (naziv, izbor potvrđenih obrazaca, redosled), izmenu i brisanje, sa porukama za prazan izbor, nepotvrđen obrazac i sukob tipova; provera: testovi za svaki od ta tri slučaja i za uspešno čuvanje
 - [ ] 6.5 Implementirati prikaz procesa sa listom polja i QR kodom, i stranicu za štampu QR koda sa nazivom procesa i ustanove; provera: test da QR sadrži tačno `qr_text` sa servera, i ručna provera da ga aplikacija korisnika skenira sa ekrana i sa papira
-- [ ] 6.6 Ažurirati `webapp/README.md` (stranice, tok radnika, kako se dodaje poruka za nov kod greške); provera: komande iz README-ja rade kako su napisane
+- [x] 6.6 Ažurirati `webapp/README.md` (stranice, tok radnika, kako se dodaje poruka za nov kod greške); provera: komande iz README-ja rade kako su napisane
 
 ## 7. Aplikacija korisnika: profil (uloga 4)
 
