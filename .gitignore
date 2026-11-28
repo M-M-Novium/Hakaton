@@ -12,10 +12,16 @@ dist/
 .vite/
 *.tsbuildinfo
 
-# Expo / React Native (android/ i ios/ se generišu sa `expo prebuild`)
-.expo/
-mobile/android/
-mobile/ios/
+# Android (Gradle projekat u android/)
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.kotlin/
+android/captures/
+*.apk
+*.aab
+*.keystore
+*.jks
 
 # Python
 .venv/

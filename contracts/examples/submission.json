@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "submission_id": "0193f2a5-2c10-7b4d-8e53-6f7081920314",
+  "process_id": "0193f2a4-8a00-7c10-9e00-112233445566",
+  "values": {
+    "personal.first_name": "Đorđe",
+    "personal.last_name": "Šćepanović",
+    "personal.jmbg": "9999999999999",
+    "personal.date_of_birth": "2002-05-15",
+    "contact.email": "djordje.simulacija@example.com",
+    "education.average_grade": 8.75,
+    "custom.fpn.studijski_program": "softversko_inzenjerstvo",
+    "custom.fpn.nacin_obavestavanja": ["email", "sms"],
+    "custom.fpn.saglasnost_obrada": true
+  }
+}

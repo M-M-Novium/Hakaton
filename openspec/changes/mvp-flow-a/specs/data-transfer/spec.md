@@ -2,93 +2,110 @@
 
 ## Purpose
 
-Prenos podataka pokriva put potvrđenih podataka od telefona do servera: šifrovan omotač koji samo server može
-da pročita, načine na koje omotač stiže (QR/HTTP ili relej preko terminala) i povratnu informaciju korisniku.
+Prenos podataka pokriva put potvrđenog odgovora od telefona korisnika do servera: predaju terminalu preko
+NFC-a jednim prislanjanjem i prosleđivanje serveru, uz povratnu informaciju korisniku i radniku na terminalu.
 
 ## ADDED Requirements
 
-### Requirement: Šifrovanje na telefonu
-Aplikacija MUST pre slanja šifrovati podnesak javnim ključem sesije prema objavljenom ugovoru omotača, tako
-da ga može pročitati samo server. Podnesak u čitljivom obliku MUST NOT napustiti telefon.
+### Requirement: Predaja terminalu jednim prislanjanjem
+Aplikacija korisnika SHALL izabrani pripremljen odgovor učiniti dostupnim terminalu preko NFC-a, tako da ga
+terminal pročita jednim prislanjanjem. Telefonu pri prislanjanju MUST NOT biti potrebna mreža.
 
-#### Scenario: Omotač prema ugovoru
-- **WHEN** aplikacija napravi omotač za podnesak
-- **THEN** omotač odgovara objavljenoj šemi i server ga uspešno dešifruje
+#### Scenario: Uspešna predaja
+- **GIVEN** korisnik je izabrao pripremljen odgovor za predaju
+- **WHEN** prisloni telefon na terminal
+- **THEN** terminal pročita ceo odgovor, a aplikacija prikazuje da je odgovor predat terminalu
 
-#### Scenario: Usklađenost sa test vektorom
-- **WHEN** se na telefonu i na serveru primeni objavljeni test vektor
-- **THEN** obe strane dobijaju isti otvoreni tekst
+#### Scenario: Telefon bez mreže
+- **GIVEN** telefon u režimu rada u avionu sa uključenim NFC-om
+- **WHEN** korisnik prisloni telefon sa izabranim odgovorom
+- **THEN** predaja uspeva
 
-#### Scenario: Posrednik ne može da čita
-- **WHEN** terminal ili posmatrač mreže dobije omotač
-- **THEN** bez privatnog ključa sesije ne može da pročita nijedno polje
+#### Scenario: Nema izabranog odgovora
+- **WHEN** korisnik prisloni telefon, a nijedan odgovor nije izabran za predaju
+- **THEN** terminal prikazuje da telefon nema pripremljen odgovor i ništa se ne prenosi
 
-### Requirement: Prijem sesije skeniranjem QR koda
-Aplikacija SHALL omogućiti korisniku da skenira QR kod sesije i preuzme podatke o sesiji sa servera navedenog u
-kodu. QR kod koji nije TapNi kod MUST biti odbijen uz objašnjenje.
+### Requirement: Predaje se samo izabrani odgovor
+Aplikacija korisnika MUST terminalu učiniti dostupnim najviše jedan odgovor, onaj koji je korisnik izričito
+izabrao, i samo dok je ekran za predaju otvoren.
 
-#### Scenario: Ispravan QR kod
-- **WHEN** korisnik skenira QR kod aktivne sesije
-- **THEN** aplikacija prikazuje polja te sesije
+#### Scenario: Više pripremljenih odgovora
+- **GIVEN** dva pripremljena odgovora za različite procese
+- **WHEN** korisnik izabere jedan i prisloni telefon
+- **THEN** terminal dobija samo izabrani odgovor
 
-#### Scenario: Tuđ QR kod
-- **WHEN** korisnik skenira QR kod koji nije TapNi kod
-- **THEN** aplikacija prikazuje da kod nije prepoznat i ne šalje nikakav zahtev
+#### Scenario: Korisnik odustane
+- **WHEN** korisnik zatvori ekran za predaju pre prislanjanja
+- **THEN** terminal pri prislanjanju ne dobija nikakav odgovor
 
-#### Scenario: Istekla sesija
-- **WHEN** korisnik skenira QR kod sesije kojoj je istekao rok
-- **THEN** aplikacija prikazuje da je sesija istekla i upućuje ga na šalter
+### Requirement: Uputstvo i prekid tokom prenosa
+Aplikacija korisnika SHALL tokom predaje prikazati da telefon treba držati uz terminal. Prekinut prenos MUST
+ostaviti odgovor spremnim za sledeće prislanjanje.
 
-### Requirement: Upozorenje o nepoznatom serveru
-Aplikacija SHALL pre preuzimanja sesije upozoriti korisnika ako adresa servera iz QR koda nije adresa
-podešena u aplikaciji, i nastaviti samo uz njegovu potvrdu.
+#### Scenario: Telefon sklonjen prerano
+- **WHEN** korisnik skloni telefon pre kraja prenosa
+- **THEN** odgovor ostaje izabran i sledeće prislanjanje ga predaje u celosti
 
-#### Scenario: Drugi server
-- **GIVEN** aplikacija podešena na jedan server
-- **WHEN** korisnik skenira QR kod koji upućuje na drugi server
-- **THEN** aplikacija prikazuje adresu iz koda i traži potvrdu pre bilo kakvog zahteva
+#### Scenario: Oštećen prenos
+- **WHEN** terminal utvrdi da pročitan sadržaj nije potpun ili se ne slaže sa kontrolnim zbirom
+- **THEN** terminal ga odbacuje, ne potvrđuje prijem i traži ponovno prislanjanje
 
-### Requirement: Slanje omotača direktno serveru
-Aplikacija SHALL na QR putu poslati omotač direktno serveru uz jednokratni token sesije i prikazati ishod.
+### Requirement: Terminal prosleđuje odgovor serveru
+Terminal SHALL pročitan odgovor poslati serveru neizmenjen, uz ključ svog šaltera, i prikazati ishod: predato,
+odbijeno ili greška. Terminal MUST NOT prikazati sadržaj odgovora.
 
-#### Scenario: Uspešno slanje
+#### Scenario: Server prihvati
 - **WHEN** server potvrdi prijem
-- **THEN** aplikacija prikazuje da su podaci predati i da službenik priprema dokument
+- **THEN** terminal prikazuje da je odgovor predat šalteru
 
-#### Scenario: Server odbije podnesak
-- **WHEN** server odbije podnesak zbog neispravnog polja
-- **THEN** aplikacija vraća korisnika na popunjavanje sa istaknutim spornim poljem
+#### Scenario: Server odbije
+- **WHEN** server odbije odgovor jer verifikacija nije prošla
+- **THEN** terminal prikazuje da odgovor nije prihvaćen i da će radnik reći šta treba ispraviti, bez spiska polja
 
-### Requirement: Ponovni pokušaj bez dupliranja
-Aplikacija SHALL pri prekidu veze tokom slanja ponuditi ponovni pokušaj sa istim omotačem. Ponovljeno slanje
-MUST NOT napraviti drugi podnesak; ako je prvi pokušaj ipak stigao, korisnik dobija potvrdu uspeha.
+#### Scenario: Proces se ne obrađuje na ovom šalteru
+- **WHEN** server odgovori da proces ne postoji za ovaj šalter
+- **THEN** terminal prikazuje da se taj proces ne obrađuje na ovom šalteru
 
-#### Scenario: Prekid pre odgovora
-- **GIVEN** omotač koji je stigao do servera, ali odgovor nije stigao do telefona
-- **WHEN** korisnik pokuša ponovo
-- **THEN** aplikacija prikazuje da su podaci predati, a na serveru postoji jedan podnesak
+### Requirement: Terminal ne gubi i ne zadržava odgovor
+Terminal SHALL pročitan odgovor sačuvati pre nego što telefonu potvrdi prijem, ponavljati slanje dok server
+ne odgovori, i MUST ga obrisati čim dobije odgovor servera. Terminal MUST NOT upisivati sadržaj u logove.
 
-#### Scenario: Server nedostupan
-- **WHEN** server nije dostupan tokom slanja
-- **THEN** aplikacija prikazuje da slanje nije uspelo i nudi ponovni pokušaj dok sesija važi
+#### Scenario: Server privremeno nedostupan
+- **GIVEN** odgovor pročitan sa telefona dok server ne radi
+- **WHEN** server ponovo postane dostupan
+- **THEN** terminal ga pošalje bez ponovnog prislanjanja, i nastaje jedan podnesak
 
-### Requirement: Relej preko terminala
-Terminal SHALL primljen omotač proslediti serveru neizmenjen i telefonu vratiti ishod koji je server javio.
-Server MUST omotač primljen od terminala obraditi isto kao omotač primljen direktno.
+#### Scenario: Posle odgovora servera
+- **WHEN** terminal dobije potvrdu ili odbijanje od servera
+- **THEN** odgovor korisnika više nije sačuvan na terminalu
 
-#### Scenario: Simulator prosleđuje omotač
-- **GIVEN** simulator terminala sa aktivnom sesijom svog šaltera
-- **WHEN** simulator prosledi ispravan omotač
-- **THEN** server potvrđuje prijem i službenik dobija dokument
+#### Scenario: Ponovno pokretanje terminala
+- **GIVEN** odgovor pročitan sa telefona koji još nije poslat serveru
+- **WHEN** se aplikacija terminala ponovo pokrene
+- **THEN** terminal nastavlja slanje tog odgovora
 
-#### Scenario: Izmenjen omotač
-- **WHEN** posrednik izmeni bilo koji bajt omotača
-- **THEN** server ga odbija kao nečitljiv
+### Requirement: Stanje odgovora posle predaje
+Aplikacija korisnika SHALL kad terminal potvrdi prijem označiti odgovor kao predat, ukloniti ga iz
+pripremljenih i zabeležiti u istoriji. Aplikacija MUST jasno reći da ishod provere saopštava radnik.
 
-### Requirement: Isti tok nezavisno od načina prenosa
-Aplikacija SHALL koristiti iste korake popunjavanja, saglasnosti i šifrovanja nezavisno od toga da li podaci o
-sesiji stižu i odlaze preko QR/HTTP puta ili preko NFC-a.
+#### Scenario: Potvrđen prijem
+- **WHEN** terminal potvrdi da je pročitao odgovor
+- **THEN** odgovor je u istoriji kao predat, a korisnik vidi poruku da radnik priprema dokument
 
-#### Scenario: Zamena načina prenosa
-- **WHEN** se podaci o sesiji dostave aplikaciji preko drugog načina prenosa
-- **THEN** popunjavanje, saglasnost i omotač su isti
+#### Scenario: Potvrda se izgubi
+- **GIVEN** terminal je pročitao odgovor, ali potvrda nije stigla do telefona
+- **WHEN** korisnik ponovo prisloni telefon
+- **THEN** odgovor se predaje ponovo, a na serveru i dalje postoji jedan podnesak
+
+### Requirement: Simulator zamenjuje telefon i terminal
+Razvojni simulator terminala SHALL moći da preda odgovor serveru na isti način kao terminal, sa odgovorom
+sastavljenim prema poljima izabranog procesa, da se server i WebApp provere bez telefona.
+
+#### Scenario: Simulator predaje ispravan odgovor
+- **GIVEN** pokrenut sistem sa demo procesom
+- **WHEN** simulator preda odgovor sastavljen od demo vrednosti za taj proces
+- **THEN** server potvrđuje prijem i podnesak se pojavljuje u WebApp-u šaltera
+
+#### Scenario: Simulator predaje neispravan odgovor
+- **WHEN** simulator preda odgovor bez obaveznog polja
+- **THEN** server ga odbija, a u WebApp-u šaltera se pojavljuje odbijen podnesak

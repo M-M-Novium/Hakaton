@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Analiza obrazaca pretvara prazan obrazac ustanove u listu polja sa predlogom standardnih ključeva, koju admin
+Analiza obrazaca pretvara prazan obrazac ustanove u listu polja sa predlogom standardnih ključeva, koju šalterski radnik
 potvrđuje. Ova mogućnost obuhvata servis analizatora, oblik njegovog izlaza i način na koji ga API koristi.
 
 ## ADDED Requirements
@@ -18,14 +18,14 @@ obrasce i nikad podatke korisnika, i MUST raditi bez poziva ka spoljnim AI servi
 
 ### Requirement: Provera dostupnosti analizatora
 Analizator SHALL izložiti proveru zdravlja koja vraća njegovu verziju i broj ključeva učitanih iz kataloga.
-API SHALL tu informaciju uključiti u svoj izveštaj o zdravlju i ponuditi je prijavljenom adminu.
+API SHALL tu informaciju uključiti u svoj izveštaj o zdravlju i ponuditi je prijavljenom radniku.
 
 #### Scenario: Analizator radi
-- **WHEN** admin u WebApp-u otvori pregled stanja
+- **WHEN** radnik u WebApp-u otvori pregled stanja
 - **THEN** vidi da je analizator dostupan, njegovu verziju i broj učitanih ključeva
 
 #### Scenario: Analizator ne radi
-- **WHEN** admin otvori pregled stanja dok je analizator ugašen
+- **WHEN** radnik otvori pregled stanja dok je analizator ugašen
 - **THEN** vidi da analizator nije dostupan, a ostatak pregleda i dalje radi
 
 ### Requirement: Oblik rezultata analize

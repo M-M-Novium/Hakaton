@@ -3,7 +3,7 @@
 ## Purpose
 
 Profil su podaci korisnika sačuvani isključivo na njegovom telefonu, po standardnim ključevima iz kataloga.
-Ova mogućnost određuje kako korisnik unosi i menja profil, kako aplikacija uči nova polja i šta pamti o slanjima.
+Ova mogućnost određuje kako korisnik unosi i menja profil, kako aplikacija uči nova polja i šta pamti o predajama.
 
 ## ADDED Requirements
 
@@ -33,7 +33,7 @@ neispravne vrednosti uz objašnjenje na srpskom jeziku.
 
 ### Requirement: Profil ostaje na telefonu
 Profil MUST biti sačuvan samo u šifrovanoj lokalnoj bazi telefona. Aplikacija MUST NOT slati profil ni njegov
-deo na server, osim polja koja je korisnik potvrdio za jednu sesiju.
+deo na server. Telefon napuštaju samo polja koja je korisnik potvrdio za jedan proces, i to predajom terminalu.
 
 #### Scenario: Izmena profila bez mreže
 - **GIVEN** telefon bez veze sa internetom
@@ -41,26 +41,26 @@ deo na server, osim polja koja je korisnik potvrdio za jednu sesiju.
 - **THEN** izmena je sačuvana i nijedan mrežni zahtev nije pokušan
 
 ### Requirement: Učenje novih polja
-Aplikacija SHALL vrednost koju korisnik prvi put unese tokom popunjavanja sesije sačuvati u profil pod ključem
+Aplikacija SHALL vrednost koju korisnik prvi put unese tokom popunjavanja procesa sačuvati u profil pod ključem
 tog polja, uključujući prilagođene ključeve `custom.<ustanova>.<polje>`, da je sledeći put ponudi sama.
 
 #### Scenario: Novo standardno polje
 - **GIVEN** profil bez broja telefona
-- **WHEN** korisnik tokom popunjavanja unese telefon i potvrdi obrazac
+- **WHEN** korisnik tokom popunjavanja unese telefon i potvrdi odgovor
 - **THEN** `contact.phone` je sačuvan u profilu
 
 #### Scenario: Prilagođeno polje ustanove
-- **WHEN** korisnik unese vrednost za polje sa ključem `custom.fpn.svrha_zahteva` i potvrdi obrazac
-- **THEN** vrednost je sačuvana pod tim ključem i ponuđena pri sledećoj sesiji iste ustanove koja traži to polje
+- **WHEN** korisnik unese vrednost za polje sa ključem `custom.fpn.svrha_zahteva` i potvrdi odgovor
+- **THEN** vrednost je sačuvana pod tim ključem i ponuđena pri sledećem procesu iste ustanove koji traži to polje
 
 #### Scenario: Izmenjena postojeća vrednost
 - **GIVEN** profil sa adresom
-- **WHEN** korisnik tokom popunjavanja izmeni adresu i potvrdi obrazac
+- **WHEN** korisnik tokom popunjavanja izmeni adresu i potvrdi odgovor
 - **THEN** aplikacija pita da li da novu adresu sačuva u profil
 
 ### Requirement: Otključavanje aplikacije
 Aplikacija SHALL, kad telefon ima podešenu biometriju ili zaključavanje ekrana, tražiti otključavanje pre
-prikaza profila i pre slanja podataka. Na telefonu bez ikakvog zaključavanja aplikacija radi uz upozorenje.
+prikaza profila i pripremljenih odgovora. Na telefonu bez ikakvog zaključavanja aplikacija radi uz upozorenje.
 
 #### Scenario: Telefon sa biometrijom
 - **WHEN** korisnik otvori aplikaciju na telefonu sa podešenim otiskom prsta
@@ -70,16 +70,16 @@ prikaza profila i pre slanja podataka. Na telefonu bez ikakvog zaključavanja ap
 - **WHEN** otključavanje ne uspe ili ga korisnik otkaže
 - **THEN** profil nije prikazan i ponuđen je ponovni pokušaj
 
-### Requirement: Istorija slanja
-Aplikacija SHALL za svako uspešno slanje lokalno zabeležiti ustanovu, uslugu, vreme i ključeve poslatih polja,
+### Requirement: Istorija predaja
+Aplikacija SHALL za svaku predaju terminalu lokalno zabeležiti ustanovu, proces, vreme i ključeve predatih polja,
 bez njihovih vrednosti, i prikazati te zapise u delu Istorija.
 
-#### Scenario: Zapis posle slanja
-- **WHEN** slanje bude uspešno
-- **THEN** u delu Istorija postoji zapis sa ustanovom, uslugom, vremenom i listom poslatih polja
+#### Scenario: Zapis posle predaje
+- **WHEN** terminal potvrdi da je preuzeo odgovor
+- **THEN** u delu Istorija postoji zapis sa ustanovom, procesom, vremenom i listom predatih polja
 
-#### Scenario: Neuspešno slanje
-- **WHEN** slanje ne uspe
+#### Scenario: Prekinuta predaja
+- **WHEN** prenos terminalu bude prekinut pre potvrde
 - **THEN** zapis u Istoriji nije napravljen
 
 ### Requirement: Brisanje svih podataka

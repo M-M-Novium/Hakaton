@@ -3,16 +3,16 @@
 ## Purpose
 
 Popunjavanje dokumenata pretvara prihvaćen podnesak i mapiranje polja u čitke, za štampu spremne dokumente,
-po jedan za svaki obrazac paketa, u izgledu koji ustanova već koristi.
+po jedan za svaki obrazac procesa, u izgledu koji ustanova već koristi.
 
 ## ADDED Requirements
 
-### Requirement: Jedan dokument po obrascu paketa
-Sistem SHALL za prihvaćen podnesak napraviti po jedan popunjen PDF za svaki obrazac paketa, upisujući svaku
+### Requirement: Jedan dokument po obrascu procesa
+Sistem SHALL za prihvaćen podnesak napraviti po jedan popunjen PDF za svaki obrazac procesa, upisujući svaku
 vrednost u polje dokumenta određeno mapiranjem tog obrasca.
 
-#### Scenario: Paket sa dva obrasca
-- **GIVEN** prihvaćen podnesak za paket sa dva obrasca
+#### Scenario: Proces sa dva obrasca
+- **GIVEN** prihvaćen podnesak za proces sa dva obrasca
 - **WHEN** se dokumenti naprave
 - **THEN** postoje dva PDF-a, svaki sa vrednostima u svojim poljima
 
@@ -23,7 +23,7 @@ vrednost u polje dokumenta određeno mapiranjem tog obrasca.
 
 ### Requirement: Ispravan prikaz srpskog pisma
 Popunjen dokument MUST ispravno prikazati latinicu sa dijakriticima (š, đ, č, ć, ž) i ćirilicu, na ekranu i u
-štampi, nezavisno od fontova instaliranih na računaru službenika.
+štampi, nezavisno od fontova instaliranih na računaru radnika.
 
 #### Scenario: Dijakritici
 - **WHEN** se u dokument upiše „Đorđe Šćepanović“
@@ -47,7 +47,7 @@ označeno ili neoznačeno, pojedinačni izbor kao izabranu opciju, a višestruki
 
 ### Requirement: Polja bez vrednosti ostaju prazna
 Polje obrasca za koje podnesak nema vrednost, ili koje nije mapirano, SHALL ostati prazno u dokumentu, da ga
-korisnik ili službenik popune rukom.
+korisnik ili radnik popune rukom.
 
 #### Scenario: Neobavezno polje bez vrednosti
 - **GIVEN** podnesak bez vrednosti za neobavezno polje telefona
@@ -63,27 +63,27 @@ Popunjen dokument SHALL izgledati isto u svakom pregledaču PDF-a i u štampi, b
 pregledač prikazao drugačije ili dozvolio da se slučajno izmene.
 
 #### Scenario: Otvaranje u pregledaču
-- **WHEN** službenik otvori popunjen dokument u pregledaču
+- **WHEN** radnik otvori popunjen dokument u pregledaču
 - **THEN** vrednosti su vidljive kao deo stranice i ne mogu se menjati klikom
 
 ### Requirement: Greška pri popunjavanju ne gubi podnesak
 Ako pravljenje nekog dokumenta ne uspe, sistem SHALL sačuvati prihvaćen podnesak, označiti koji dokument nije
-napravljen i omogućiti službeniku da pravljenje pokrene ponovo.
+napravljen i omogućiti radniku da pravljenje pokrene ponovo.
 
 #### Scenario: Neispravno mapiranje jednog obrasca
-- **GIVEN** paket u kojem mapiranje jednog obrasca upućuje na polje koje u PDF-u ne postoji
+- **GIVEN** proces u kojem mapiranje jednog obrasca upućuje na polje koje u PDF-u ne postoji
 - **WHEN** stigne ispravan podnesak
 - **THEN** podnesak je prihvaćen, ispravan dokument je napravljen, a sporni je označen kao neuspeo
 
 #### Scenario: Ponovni pokušaj
-- **WHEN** službenik ponovo pokrene pravljenje neuspelog dokumenta posle ispravke
-- **THEN** dokument je napravljen bez ponovnog slanja sa telefona
+- **WHEN** radnik ispravi mapiranje obrasca i ponovo pokrene pravljenje neuspelog dokumenta
+- **THEN** dokument je napravljen bez ponovnog prislanjanja telefona
 
 ### Requirement: Preuzimanje dokumenta
-Sistem SHALL službeniku šaltera kojem sesija pripada dati svaki popunjen dokument kao PDF, dok podnesak postoji.
+Sistem SHALL radniku šaltera kojem podnesak pripada dati svaki popunjen dokument kao PDF, dok podnesak postoji.
 
 #### Scenario: Preuzimanje
-- **WHEN** službenik zatraži dokument podneska svog šaltera
+- **WHEN** radnik zatraži dokument podneska svog šaltera
 - **THEN** dobija PDF fajl sa nazivom obrasca
 
 #### Scenario: Posle brisanja

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tapni:contracts:qr-payload:v1",
+  "title": "Sadržaj QR koda procesa (raščlanjen)",
+  "description": "Stalan QR kod procesa nosi tekst tapni://process?v=1&u=<server_url>&p=<process_id> (vrednosti su URL-kodirane). Isti tekst može biti upisan na NFC tag kao NDEF URI zapis. Ova šema opisuje raščlanjen oblik; primer teksta je u examples/qr-payload.txt.",
+  "type": "object",
+  "required": ["v", "server_url", "process_id"],
+  "properties": {
+    "v": { "const": 1 },
+    "server_url": {
+      "description": "Osnovna adresa API-ja kakvu vidi telefon, bez kose crte na kraju.",
+      "type": "string",
+      "pattern": "^https?://[^\\s/?#]+$"
+    },
+    "process_id": { "type": "string", "format": "uuid" }
+  },
+  "additionalProperties": false
+}

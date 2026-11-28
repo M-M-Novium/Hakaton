@@ -3,7 +3,7 @@
 ## Purpose
 
 Katalog polja je jedini izvor standardnih ključeva profila i tipova polja u TapNi sistemu, tako da server,
-analizator, WebApp, mobilna aplikacija i terminal isto imenuju i isto tumače svako polje obrasca.
+analizator, WebApp i aplikacija korisnika isto imenuju i isto tumače svako polje obrasca.
 
 ## ADDED Requirements
 
@@ -12,7 +12,7 @@ Sistem SHALL imati jedan mašinski čitljiv katalog koji navodi sve dozvoljene s
 tipove polja. Sve komponente MUST čitati taj isti katalog, bez sopstvenih kopija ili lista.
 
 #### Scenario: Komponente vide isti skup ključeva
-- **WHEN** se uporede ključevi koje poznaju API, analizator, WebApp i mobilna aplikacija
+- **WHEN** se uporede ključevi koje poznaju API, analizator, WebApp i aplikacija korisnika
 - **THEN** skupovi su identični i potiču iz istog izvora
 
 #### Scenario: Dodavanje ključa

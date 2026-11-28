@@ -2,190 +2,207 @@
 
 ## Context
 
-Polazi se od stanja posle `bootstrap-architecture`: projekti, baza sa svim entitetima iz `TAPNI_SPEC.md` 5.2,
-prijava, kanal uživo sa dva huba, katalog, ugovori i simulator terminala postoje; slice-ovi `Sessions`,
-`Packages` i `Submissions` vraćaju 501. Motivacija je u `proposal.md`.
+Polazi se od stanja posle `bootstrap-architecture`: projekti, baza sa modelom iz `TAPNI_SPEC.md` 5.2, prijava
+(jedna uloga), kanal uživo, katalog, ugovori i simulator terminala postoje; slice-ovi `Templates`, `Processes` i
+`Submissions`, ruta terminala za predaju i javna ruta vraćaju 501. Motivacija je u `proposal.md`.
 
-Ograničenja: kod terminala i dalje nije usklađen, pa NFC razmena na telefonu ostaje za promenu `nfc-transport`;
-tok C ne postoji, pa obrasci i mapiranja dolaze iz seed-a; važe tvrda pravila iz `TAPNI_SPEC.md` 4.3 i 8.
+Ograničenja: rok je 29.11.2026. u 11:30; nema rezervnog puta bez NFC-a; NFC kod treba uskladiti sa čitanjem bez
+prethodnog zahteva (`contracts/nfc-apdu.md`); važe tvrda pravila iz `TAPNI_SPEC.md` 4.3 i 8.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- Ceo tok A radi sa stvarnim telefonom preko QR/HTTP puta i sa simulatorom preko puta terminala.
-- Serverska strana za terminal je konačna, tako da kolega može da uskladi Kotlin kod bez izmena na serveru.
-- Sve iznad transporta na telefonu (profil, popunjavanje, saglasnost, omotač) je nezavisno od načina prenosa.
-- Taskovi po komponenti mogu da se rade paralelno čim su ugovori zaključani.
+- Ceo tok A radi sa dva telefona: QR kod → odgovor → terminal → server → WebApp → štampa → brisanje.
+- Isti tok radi i bez telefona, uz simulator terminala, da backend i WebApp ne zavise od NFC-a u razvoju.
+- Radnik može da doda nov obrazac i proces bez programera.
+- Pet uloga radi paralelno prema `contracts/`, sa po dve grupe taskova.
 
 **Non-Goals:**
 
-- NFC/APDU razmena u mobilnoj aplikaciji.
-- Admin ekran za obrasce, analiza i mapiranje (tok C).
-- Pripremljeni zahtevi (tok B), složeni tipovi polja, iOS.
-- Šifrovanje podneska u bazi mimo zaštite same baze (vidi rizike).
+- Šifrovanje u prenosu, HTTPS, slanje bez NFC-a, ishod verifikacije na telefonu.
+- Obični i skenirani PDF-ovi, DOCX, AI mapiranje, složeni tipovi polja, iOS.
+- Više uloga osoblja i upravljanje nalozima.
 
 ## Decisions
 
-### 1. Ugovori se zaključavaju prvi
+### 1. Ugovori su već zaključani
 
-Grupa 1 u taskovima dovodi `contracts/` u konačan oblik i tek onda kreću backend, WebApp i mobilna. Oblici:
+Oblik svih poruka je u `contracts/` (napisano u `bootstrap-architecture`, grupa 3):
 
-```jsonc
-// session-info (terminal i telefon dobijaju isto)
-{ "v": 1, "session_id": "…", "institution": {"id": "fpn", "name": "…"}, "service_name": "Upis na master",
-  "expires_at": "2026-11-29T09:05:00Z", "public_key": "<base64url, P-256 nekomprimovan, 65 B>",
-  "fields": [ {"key": "personal.first_name", "type": "text", "label": "Ime", "required": true},
-              {"key": "custom.fpn.studijski_program", "type": "select", "label": "Studijski program",
-               "required": true, "options": ["…"]} ] }
+| Poruka | Šema / dokument |
+| --- | --- |
+| tekst QR koda `tapni://process?v=1&u=<server>&p=<process_id>` | `schemas/qr-payload`, `phone-api.md` |
+| polja procesa | `schemas/process-fields`, `schemas/field-descriptor` |
+| odgovor korisnika `{v, submission_id, process_id, values}` | `schemas/submission` |
+| potvrda i odbijanje | `schemas/submission-receipt`, `schemas/problem` |
+| mapiranje obrasca | `schemas/analysis-result` |
+| rute za radnika, telefon i terminal; događaji | `staff-api.md`, `phone-api.md`, `terminal-api.md`, `realtime-events.md` |
+| NFC | `nfc-apdu.md` (`PREDLOG`) |
 
-// submission-payload (otvoreni tekst unutar omotača)
-{ "v": 1, "session_id": "…", "values": {"personal.first_name": "Marko", "personal.date_of_birth": "2002-05-15"} }
+Ko naiđe na nešto što ugovor ne pokriva, prvo menja ugovor (PR ka ulozi 5), pa kod.
 
-// qr-payload (tekst QR koda)
-tapni://session?u=<url servera>&s=<session_id>&t=<token>
+### 2. Polja procesa se računaju iz mapiranja, ne čuvaju
+
+Lista polja procesa je unija potvrđenih mapiranja njegovih obrazaca, po ključu: `required` = logičko ILI;
+`label`, `type` i `options` iz prvog obrasca (po redosledu u procesu) u kojem se polje javlja; polja sa izvorom
+`ignored` se preskaču. Polje ručnog unosa dobija ključ `custom.<institution_slug>.<field_slug>`.
+
+Računa se pri svakom čitanju (javna ruta, `GET /api/processes/{id}`, verifikacija). *Zašto:* procesi i obrasci
+su mali, a tako izmena obrasca odmah važi u svim procesima i nema kopije koja može da zastari. *Alternativa:*
+čuvati izračunatu listu uz proces – brže čitanje, ali traži osvežavanje pri svakoj izmeni obrasca.
+
+Jedna funkcija (`ProcessFields.Compute`) je u slice-u `Processes` (uloga 2), a koristi je i slice `Submissions`
+(uloga 1) za verifikaciju. Sukob tipova za isti ključ se otkriva pri čuvanju procesa (`field_conflict`) i pri
+potvrdi obrasca koji je već u procesu.
+
+### 3. Verifikacija je jedna funkcija nad poljima procesa
+
+`SubmissionValidator.Validate(fields, values)` vraća listu `{key, reason}` prema tabeli pravila u
+`contracts/phone-api.md`. Pravila formata za standardne ključeve dolaze iz kataloga, a za prilagođena polja iz
+opisa polja. Ista pravila implementira aplikacija korisnika (Kotlin), pa obe strane imaju test nad istim
+primerima iz `contracts/examples/`.
+
+### 4. Prijem: red podneska nastaje jednom
+
+`POST /api/terminal/submissions` (uloga 1), redom:
+
+1. Provera oblika tela prema šemi; inače `400 invalid_request`.
+2. Proces postoji i pripada ustanovi šaltera; inače `404 process_not_found`.
+3. `INSERT` reda sa primarnim ključem `submission_id` (iz odgovora). Ako red već postoji: stanje `received` ili
+   `rejected` → isti odgovor kao prvi put (`duplicate: true` odnosno isto odbijanje); stanje `closed` →
+   `409 submission_closed`. Jedinstveni ključ rešava i dva istovremena zahteva bez zaključavanja u aplikaciji.
+4. Verifikacija. Neuspeh: red ostaje sa stanjem `rejected`, **bez vrednosti**, samo sa spornim poljima;
+   `422 invalid_submission`.
+5. Uspeh: red dobija vrednosti i stanje `received`; prave se dokumenti (odluka 6); `200` sa potvrdom.
+6. U oba slučaja događaj `SubmissionReceived` ide u grupu šaltera.
+
+Pri štampi ili odbacivanju red se ne briše ceo: brišu se vrednosti, sporna polja i dokumenti, a ostaje prazan
+zapis sa stanjem `closed` do `delete_after`, da ponovljen zahtev terminala ne vrati podatke u sistem. Prazan
+zapis ne sadrži ništa lično (identifikator, šalter, proces, vremena).
+
+### 5. Čuvanje i brisanje
+
+Vrednosti (`jsonb`) i dokumenti (`bytea`) žive u bazi do „Odštampano“, odbacivanja ili `delete_after`
+(prijem + 24h). Pozadinski servis na 10 minuta briše sve čemu je rok prošao i šalje `SubmissionRemoved`.
+Logovanje: na rutama podneska se ne loguje telo zahteva; poruke verifikacije nose samo ključeve polja.
+
+### 6. Popunjavanje PDF-a
+
+`ITextPdfFormFiller` iza `IPdfFormFiller` (uloga 1): otvara originalni PDF obrasca, za svako mapirano polje
+postavlja vrednost fontom ugrađenim u dokument, pa poravnava formu (flatten). Font: Noto Sans (OFL) u
+`backend/src/TapNi.Api/Assets/Fonts`, pokriva latinicu sa dijakriticima i ćirilicu. *Zašto flatten:* izgled ne
+zavisi od pregledača ni od fontova na računaru radnika. *Alternativa:* ostaviti polja i `NeedAppearances` –
+pregledači to tumače različito.
+
+Oblik vrednosti: datum `dd.MM.yyyy.`; da/ne u potvrdno polje ili kao „Da“/„Ne“ u tekstualno; izbor kao oznaka
+opcije; višestruki izbor kao oznake razdvojene zarezom. Polja bez vrednosti i polja `ignored` ostaju prazna.
+
+Popunjavanje se radi u istom zahtevu kao prijem: PDF-ovi su mali, a radnik dobija dokument odmah. Neuspeh jednog
+dokumenta se beleži po dokumentu (`failed` + kod greške) i ne poništava prijem; radnik može da ga ponovi.
+
+Test izgleda: popuniti, pa izdvojiti tekst iz rezultata i uporediti (latinica, ćirilica, datum).
+
+### 7. Analizator: izvlačenje i pravila
+
+Uloga 2, u `analyzer/`:
+
+- **Izvlačenje:** pypdf čita AcroForm polja (`/T` naziv, `/TU` opis, `/FT` tip, `/Opt` opcije, stanja potvrdnih
+  polja); PyMuPDF daje položaj polja i tekst levo od njega ili iznad, kad opisa nema. Tip: `Tx` → `text`
+  (višeredno → `textarea`), `Btn` potvrdno → `boolean`, `Btn` radio grupa → `radio`, `Ch` → `select`
+  (višestruki izbor → `multiselect`).
+- **Normalizacija teksta:** mala slova, ćirilica → latinica, uklanjanje dijakritika (`đ` → `dj`), interpunkcije i
+  viška razmaka. Ista normalizacija se primenjuje na sinonime iz kataloga pri učitavanju.
+- **Poklapanje:** tačno poklapanje normalizovane oznake ili naziva polja sa sinonimom; zatim poklapanje po
+  celim rečima uz najduži sinonim. Bez nejasnog (fuzzy) poređenja: lažan predlog je gori od praznog.
+- **Druga osoba:** ako oznaka sadrži reč iz liste (otac, majka, roditelj, staratelj, supružnik, zastupnik,
+  punomoćnik…), ključevi podnosioca se ne predlažu, osim onih koji su baš za tu osobu (`personal.parent_name`).
+- **Ne traži se od korisnika:** oznaka sadrži potpis, pečat, „popunjava služba“, broj predmeta, datum prijema → `ignored`.
+- **Dva polja za isti ključ:** ključ dobija tačno poklapanje, inače prvo po redosledu; ostala postaju ručni unos.
+
+Verzija analizatora (`rules-N`) se povećava pri svakoj izmeni pravila. Pravila su podaci (liste reči u jednom
+fajlu), pokriveni tabelarnim testovima iz scenarija spec-a `field-extraction`.
+
+### 8. Obrasci: nacrt pa potvrda
+
+`POST /api/templates` čuva PDF i predlog u stanju `draft`; `PUT` sa potvrđenim mapiranjem prelazi u `confirmed`.
+*Zašto se nacrt čuva odmah:* radnik može da prekine i nastavi, a PDF se ne otprema dvaput. Server pri potvrdi
+proverava pravila iz `contracts/staff-api.md` i da svako `pdf_field_name` postoji u sačuvanom PDF-u (nazive
+polja čita iText-om, ne veruje klijentu).
+
+Demo obrasci: `DbSeeder` učitava tri PDF-a iz `samples/` i `samples/*.mapping.json` (potvrđena mapiranja u istom
+obliku) i pravi dva procesa. Seed je idempotentan po nazivu.
+
+### 9. WebApp
+
+- **Šalter:** lista se učitava sa `GET /api/submissions` pri otvaranju i posle svakog povratka veze; događaji
+  `SubmissionReceived`/`SubmissionRemoved` je samo osvežavaju. Tako propušten događaj ne ostavlja listu zastarelom.
+- **Dokument:** preuzima se uz token kao `Blob` i prikazuje u `<iframe>` preko `URL.createObjectURL`; štampa poziva
+  `print()` tog okvira. Podaci podneska žive samo u memoriji (TanStack Query bez perzistencije);
+  `URL.revokeObjectURL` i čišćenje keša pri završetku stranke i odjavi.
+- **Mapiranje:** levo PDF (`GET /api/templates/{id}/file` u okviru), desno tabela polja sa izborom ključa iz
+  kataloga (`GET /api/catalog`), tipa, obaveznosti i izvora. Greške potvrde se prikazuju uz polje.
+- **Procesi:** izbor potvrđenih obrazaca uz redosled; QR kod crta `qrcode.react` iz `qr_text`; stranica za
+  štampu QR koda sa nazivom procesa i ustanove.
+- Poruke za kodove grešaka su u jednoj tabeli (kod → tekst na srpskom).
+
+### 10. Aplikacija korisnika
+
+```
+user-app/src/main/java/.../
+  profile/     čitanje i pisanje profila po ključu, provera prema katalogu, demo profil
+  process/     parsiranje QR teksta, preuzimanje polja (OkHttp), čuvanje polja uz odgovor
+  fill/        stanje popunjavanja, FieldInput po tipu, provera (ista pravila kao server), ekran potvrde
+  prepared/    pripremljeni odgovori (Room), izbor za predaju, istorija
+  nfc/         veza sa HCE servisom: postavi spreman odgovor, povuci, reaguj na potvrdu terminala
+  security/    ključ baze (Keystore), BiometricPrompt
 ```
 
-Vrednosti u `values`: `text`/`textarea`/`email`/`tel`/`select`/`radio` → string; `number` → broj; `date` → `YYYY-MM-DD`;
-`boolean` → true/false; `multiselect` → niz stringova.
+- Kontrole po tipu su jedna komponenta `FieldInput`, koju koriste i Profil i popunjavanje.
+- Nova polja se upisuju u profil kad korisnik potvrdi odgovor: nova bez pitanja, izmenjena postojeća uz pitanje.
+- `submission_id` je `UUID.randomUUID()` pri svakoj potvrdi; izmena pripremljenog odgovora daje nov.
+- Odgovor je terminalu dostupan samo dok je otvoren ekran „Prisloni telefon“: pri ulasku se upisuje u skladište
+  HCE servisa, pri izlasku povlači. Na potvrdu terminala (`ACK_RESPONSE`) prelazi u istoriju.
+- Otključavanje: `BiometricPrompt` sa dozvoljenim zaključavanjem ekrana pri otvaranju aplikacije; ako uređaj nema
+  nikakvo zaključavanje, upozorenje i nastavak.
+- Demo profil (samo debug varijanta) puni profil izmišljenim podacima uz oznaku „simulacija“.
 
-### 2. Stanja sesije i jedna aktivna po šalteru
+### 11. NFC modul i terminal
 
-`waiting → received → printed`, `waiting → expired`. Prelazi se rade jednom SQL naredbom sa uslovom na
-trenutno stanje (`UPDATE … WHERE status = 'waiting'`), pa dva istovremena omotača ne mogu oba da uspeju i nije
-potrebno zaključavanje u aplikaciji. Jedna aktivna sesija po šalteru se obezbeđuje delimičnim jedinstvenim
-indeksom (`desk_id` gde je `status = 'waiting'`); otvaranje nove prvo zatvara staru u istoj transakciji.
+Uloga 5, prema tačkama iz `contracts/nfc-apdu.md`:
 
-Istek: provera pri svakom pristupu sesiji (izvor istine je `expires_at`) plus pozadinski servis na 15 s koji
-prevodi istekle u `expired`, briše im ključ i šalje obaveštenje. *Alternativa:* samo pozadinski servis – sesija bi
-mogla da primi podnesak do 15 s posle roka.
-
-### 3. Ključevi polja i lista polja paketa
-
-Mapiranje obrasca je `analysis-result` (isti oblik koji će tok C čuvati). Lista polja paketa: unija mapiranih polja
-po ključu; `required` = logičko ILI; `label`, `type` i `options` iz prvog obrasca u kojem se polje javlja. Polje bez
-standardnog ključa dobija `custom.<institution_slug>.<field_slug>`, gde je `field_slug` zadat u mapiranju (ne izvodi
-se iz oznake, da promena teksta oznake ne promeni ključ). Lista se računa pri otvaranju sesije i čuva u sesiji, da
-kasnija izmena paketa ne promeni sesiju koja je u toku.
-
-### 4. Seed demo obrazaca
-
-`samples/` već sadrži dva AcroForm PDF-a; ova promena dodaje treći (izjava uz upis) i `samples/*.mapping.json`
-uz svaki. `DbSeeder` ih učitava kao `form_templates` i pravi dva paketa. Seed je idempotentan po nazivu.
-
-### 5. Kriptografija
-
-Tačno po `contracts/crypto.md`. Server: `ECDiffieHellman` (nistP256), `HKDF.DeriveKey` (SHA-256), `AesGcm` – sve
-iz .NET-a, bez dodatnih paketa. Telefon: `@noble/curves` (p256), `@noble/hashes` (hkdf, sha256), `@noble/ciphers`
-(AES-GCM), slučajni bajtovi iz `expo-crypto`. *Zašto noble:* čist JavaScript, radi u Hermes-u bez nativnog modula i
-bez WebCrypto-a kojeg React Native nema. *Alternativa:* nativni kripto modul – brži, ali novi rizik za build.
-
-Obe strane imaju test koji prolazi objavljeni test vektor; to je provera usklađenosti bez pokretanja druge strane.
-
-Privatni ključ sesije se čuva u redu sesije (PKCS#8). Briše se **odmah posle prihvaćenog podneska** (otvoreni
-podnesak se tada već čuva, a ponovljen omotač se prepoznaje po hešu, bez dešifrovanja) i pri prelasku u `expired`.
-Dok je sesija u stanju `waiting` ključ ostaje, da korisnik posle odbijenog podneska može da pošalje ispravljen.
-
-### 6. Idempotentan prijem
-
-Uz podnesak se čuva SHA-256 heš omotača. Omotač za sesiju u stanju `received`: isti heš → ista potvrda (200),
-drugačiji → 409. Tako ponovni pokušaj sa telefona ili terminala ne pravi drugi podnesak i ne zbunjuje korisnika.
-
-### 7. Rute
-
-| Ruta | Ko | Svrha |
-| --- | --- | --- |
-| `GET /api/packages` | clerk | paketi ustanove |
-| `POST /api/sessions` | clerk | otvaranje (telo: `package_id`) → sesija + QR tekst |
-| `GET /api/sessions/current` | clerk | sesija šaltera koja čeka ili je primljena (za povratak u radni prostor) |
-| `POST /api/sessions/{id}/cancel` | clerk | otkazivanje |
-| `GET /api/terminal/session` | terminal | aktivna sesija šaltera (`session-info`) ili 204 |
-| `POST /api/terminal/sessions/{id}/submission` | terminal | relej omotača |
-| `GET /api/public/sessions/{id}?t=` | telefon | `session-info` uz token |
-| `POST /api/public/sessions/{id}/submission?t=` | telefon | omotač uz token |
-| `GET /api/submissions/{id}` | clerk | podaci + lista dokumenata |
-| `GET /api/submissions/{id}/documents/{templateId}` | clerk | PDF |
-| `POST /api/submissions/{id}/documents/{templateId}/retry` | clerk | ponovno pravljenje |
-| `POST /api/submissions/{id}/printed` | clerk | označavanje i brisanje |
-
-Javne rute imaju ograničenje broja zahteva po adresi i po sesiji. Token sesije je 32 slučajna bajta; u bazi je heš.
-Odgovor na pogrešan token i na nepostojeću sesiju je isti (404).
-
-Kodovi odbijanja podneska (isti na oba puta; telo je ProblemDetails sa poljem `code`): `session_expired`,
-`session_used`, `unreadable`, `field_not_requested`, `invalid_fields` (uz listu ključeva).
-
-Događaji kanala uživo: `SessionOpened` (terminal: ceo `session-info`), `SessionClosed` (terminal i WebApp:
-`session_id`, razlog), `SubmissionReceived` (WebApp: `session_id`, `submission_id`, stanje dokumenata). Nijedan
-ne nosi vrednosti polja.
-
-### 8. Popunjavanje PDF-a
-
-`ITextPdfFormFiller` iza `IPdfFormFiller`: otvara šablon, za svako mapirano polje postavlja vrednost fontom
-ugrađenim u dokument, pa poravnava formu (flatten). Font: Noto Sans (OFL) u `backend/src/TapNi.Api/Assets/Fonts`,
-pokriva latinicu sa dijakriticima i ćirilicu. *Zašto flatten:* izgled ne zavisi od pregledača ni od fontova na
-računaru službenika. *Alternativa:* ostaviti polja i `NeedAppearances` – pregledači to tumače različito.
-
-Popunjavanje se radi u istom zahtevu kao prijem, posle potvrde transakcije prijema: PDF-ovi su mali i tako
-službenik dobija dokument odmah. Neuspeh jednog dokumenta se beleži po dokumentu i ne poništava prijem.
-
-Test izgleda: popuniti, pa pypdf-om/iText-om izdvojiti tekst i uporediti (latinica, ćirilica, datum).
-
-### 9. Čuvanje i brisanje podneska
-
-`submissions.data` (JSON) i dokumenti (`bytea`) žive u bazi do `printed` ili `delete_after` (prijem + 24h).
-Brisanje je stvarno brisanje reda, ne oznaka. Pozadinski servis čisti na 10 minuta. Logovanje: zabranjeno je
-logovati telo zahteva na rutama podneska; poruke o proveri nose samo ključeve polja.
-
-### 10. WebApp
-
-Radni prostor je jedna stranica sa stanjima `idle → waiting → received`. Stanje dolazi sa servera
-(`GET /api/sessions/current`) pri učitavanju i posle svakog povratka veze, a događaji kanala uživo ga samo
-osvežavaju – tako propušten događaj ne ostavlja ekran u pogrešnom stanju. QR: biblioteka `qrcode.react`.
-Dokument se preuzima uz token kao `Blob` i prikazuje u `<iframe>` preko `URL.createObjectURL`; štampa poziva
-`print()` tog okvira. Podaci podneska žive samo u memoriji (TanStack Query bez perzistencije); `URL.revokeObjectURL`
-i čišćenje keša pri završetku stranke i odjavi.
-
-### 11. Mobilna aplikacija
-
-```
-src/profile/     čitanje/pisanje profila, provera prema katalogu, demo profil
-src/session/     stanje jedne sesije u memoriji: polja, vrednosti, istek
-src/crypto/      omotač (noble), test vektor
-src/transport/   Transport.fetchSession(), Transport.submit(); HttpTransport stvaran, NfcTransport i dalje neisporučen
-app/(tabs)/tap/  skeniranje → popunjavanje → saglasnost → slanje → ishod
-```
-
-Kontrole po tipu su jedna komponenta `FieldInput` koju koriste i Profil i popunjavanje. Vrednosti sesije žive u
-memoriji; u profil se upisuju kad korisnik potvrdi obrazac (prelazak na saglasnost): nova polja bez pitanja,
-izmenjena postojeća uz pitanje. Tako se nedovršen unos ne čuva, a potvrđen se ne gubi ako slanje ne uspe.
-
-Otključavanje: `expo-local-authentication` pri otvaranju i pre slanja; ako uređaj nema nikakvo zaključavanje,
-upozorenje i nastavak. Ponovni pokušaj slanja koristi isti omotač (isti heš), pa se oslanja na odluku 6.
+- `nfc-core`: režim čitača „samo čitaj“ koji prihvata `requestId` iz `GET_STATUS` kad je stanje `2`; skladište HCE
+  strane dobija operacije „postavi spreman odgovor“ i „povuci“.
+- `terminal-app`: `GatewayWebSocketClient` se zamenjuje HTTP pozivom (OkHttp) `POST /api/terminal/submissions`;
+  trajno čuvanje pre potvrde telefonu i ponavljanje slanja ostaju; sačuvan odgovor se briše posle odgovora
+  servera; ekran prikazuje stanje (čeka, čita, šalje, predato, odbijeno, greška) bez sadržaja odgovora.
 
 ### 12. Simulator i provera bez telefona
 
-`tools/terminal-sim` dobija režim releja: na `SessionOpened` ispisuje sesiju; komandom `submit-demo` pravi omotač
-od demo vrednosti (iste kripto funkcije kao u test vektoru) i prosleđuje ga rutom terminala. `tools/flow-a-smoke`
-vodi ceo tok preko API-ja: prijava → otvaranje sesije → omotač → preuzimanje PDF-a → provera teksta → `printed` →
-provera da je podnesak obrisan. To je provera spoja koju svako može da pokrene bez telefona.
+`tools/terminal-sim`: komanda `submit-demo <process_id>` preuzme polja procesa javnom rutom, sastavi odgovor od
+demo vrednosti (fajl sa izmišljenim profilom) i preda ga rutom terminala; opcija za namerno neispravan odgovor.
+`tools/flow-smoke` vodi ceo tok preko API-ja: prijava → lista procesa → predaja → lista podnesaka → preuzimanje
+PDF-a → provera teksta → „Odštampano“ → provera da je podnesak nestao.
 
 ## Risks / Trade-offs
 
-- [Otvoren podnesak i dokumenti u bazi do 24h] → kratak rok, brisanje posle štampe, baza nije izložena van Docker mreže; šifrovanje na nivou kolone je zabeleženo kao poboljšanje posle hakatona.
+- [NFC čitanje bez prethodnog zahteva ne proradi do roka] → server i WebApp su provereni simulatorom; demo se snima čim tok prvi put prođe na telefonima (`TAPNI_SPEC.md` 9).
+- [Odgovor putuje nešifrovan] → svesna odluka za MVP (`TAPNI_SPEC.md` 4.5); terminal ga ne čuva posle odgovora servera, a mreža demoa je lokalna.
+- [Otvoren podnesak i dokumenti u bazi do 24h] → kratak rok, brisanje posle štampe, baza nije izložena van računara.
 - [iText ne prikaže dijakritike ili ćirilicu u poravnatom polju] → test izdvajanja teksta je prvi task popunjavanja; rezerva je iscrtavanje teksta preko pravougaonika polja istim fontom.
-- [noble kriptografija spora na slabijem telefonu] → jedna ECDH operacija i mali podnesak; meri se u tasku, prag 500 ms.
-- [QR kod sa adresom i tokenom može da se fotografiše] → token važi koliko i sesija, sesija prima jedan podnesak, a korisnik vidi naziv ustanove pre potvrde; podatke može da pročita samo server.
-- [Telefon i server nisu u istoj mreži na demou] → adresa u QR kodu dolazi iz podešavanja servera; README navodi proveru veze pre demoa.
-- [NFC ne stigne do roka] → QR put je potpun tok A; ruta terminala je proverena simulatorom i spremna.
-- [Seed-ovana mapiranja se razlikuju od onoga što će tok C proizvesti] → koriste isti `analysis-result` oblik i istu šemu.
+- [Pravila analizatora promaše na stvarnim obrascima] → radnik uvek ispravlja i potvrđuje; pravila su podaci i lako se dopunjuju; demo obrasci imaju seed-ovana mapiranja.
+- [Izmena obrasca posle pripreme odgovora] → server verifikuje prema trenutnim poljima; odgovor sa viškom ili manjkom polja se odbija, a korisnik ponovo skenira QR kod.
+- [Uloge 1 i 2 rade u istom projektu] → podeljene su po slice-ovima; zajednička je samo funkcija polja procesa (odluka 2), sa dogovorenim potpisom pre početka.
+- [Telefon i server nisu u istoj mreži na demou] → adresa u QR kodu je `PUBLIC_API_URL`; README navodi proveru veze pre demoa.
+- [Javna ruta polja procesa bez prijave] → vraća samo javne podatke; ima ograničenje broja zahteva.
 
 ## Migration Plan
 
-1. Zaključati ugovore (grupa 1) i objaviti timu.
-2. Backend grupe redom 2 → 6; WebApp i mobilna paralelno prema ugovorima i simulatoru.
-3. Nova EF migracija samo ako entiteti traže izmenu (heš omotača, lista polja u sesiji, stanje dokumenata).
-4. Povratak: promena ne dira postojeće rute osim što `Sessions`/`Submissions`/`Packages` prestaju da vraćaju 501; vraćanje je `git revert` i brisanje nove migracije.
+1. Svaka uloga završi svoje taskove u `bootstrap-architecture` (uloga 1 prvo 4.10–4.12).
+2. Uloge 1 i 2 pre početka dogovore potpis `ProcessFields.Compute` (grupa 3, task 3.1 zavisi od toga).
+3. Grupe 1–10 paralelno; grupa 11 zajedno.
+4. Povratak: promena dodaje ponašanje na rute koje su vraćale 501; vraćanje je `git revert` odgovarajućeg PR-a.
 
 ## Open Questions
 
-- Da li terminal telefonu prosleđuje ceo `session-info` ili skraćen oblik zbog veličine preko NFC-a – rešava se u `nfc-transport`; server u oba slučaja daje ceo.
+- Da li stalan NFC tag procesa (`TAPNI_SPEC.md` 3.4) ulazi u MVP – odlučuje se kad tok A prođe na telefonima; ne menja ništa u ovoj promeni osim jednog dodatnog načina čitanja istog teksta.
