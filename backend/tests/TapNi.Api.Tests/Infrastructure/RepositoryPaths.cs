@@ -8,6 +8,9 @@ public static class RepositoryPaths
 
     public static string CatalogDirectory { get; } = FindCatalogDirectory();
 
+    /// <summary><c>contracts/</c> je pored <c>catalog/</c> (i u repou i u slici <c>backend-tests</c>).</summary>
+    public static string ContractsDirectory { get; } = FindContractsDirectory();
+
     private static string FindCatalogDirectory()
     {
         if (Environment.GetEnvironmentVariable(CatalogVariable) is { Length: > 0 } configured)
@@ -26,5 +29,13 @@ public static class RepositoryPaths
 
         throw new DirectoryNotFoundException(
             $"Folder catalog/ nije pronađen iznad '{AppContext.BaseDirectory}'; testovi se pokreću iz repoa.");
+    }
+
+    private static string FindContractsDirectory()
+    {
+        var candidate = Path.Combine(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(CatalogDirectory))!, "contracts");
+        return Directory.Exists(candidate)
+            ? candidate
+            : throw new DirectoryNotFoundException($"Folder contracts/ nije pronađen pored '{CatalogDirectory}'.");
     }
 }
