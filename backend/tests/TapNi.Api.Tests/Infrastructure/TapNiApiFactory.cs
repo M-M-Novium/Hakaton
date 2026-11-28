@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using TapNi.Api.Infrastructure.Analyzer;
 
 namespace TapNi.Api.Tests.Infrastructure;
 
@@ -9,7 +12,13 @@ namespace TapNi.Api.Tests.Infrastructure;
 /// </summary>
 /// <param name="connectionString">Baza testa (<see cref="PostgresServer.CreateDatabaseAsync"/>).</param>
 /// <param name="overrides">Podešavanja koja test menja (npr. <c>Catalog:Path</c>); imaju prednost nad podrazumevanim.</param>
-public sealed class TapNiApiFactory(string connectionString, IReadOnlyDictionary<string, string?>? overrides = null)
+/// <param name="analyzer">
+/// Lažni analizator umesto HTTP veze klijenta; bez njega klijent gađa <see cref="UnreachableAnalyzerUrl"/>.
+/// </param>
+public sealed class TapNiApiFactory(
+    string connectionString,
+    IReadOnlyDictionary<string, string?>? overrides = null,
+    FakeAnalyzerHandler? analyzer = null)
     : WebApplicationFactory<Program>
 {
     public const string JwtSigningKey = "tapni-test-jwt-kljuc-nije-tajna-0123456789abcdef";
@@ -35,6 +44,12 @@ public sealed class TapNiApiFactory(string connectionString, IReadOnlyDictionary
         foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
         {
             builder.UseSetting(key, value);
+        }
+
+        if (analyzer is not null)
+        {
+            builder.ConfigureTestServices(services =>
+                services.AddHttpClient<AnalyzerClient>().ConfigurePrimaryHttpMessageHandler(() => analyzer));
         }
     }
 }

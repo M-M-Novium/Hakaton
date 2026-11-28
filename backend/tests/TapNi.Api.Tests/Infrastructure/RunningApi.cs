@@ -18,10 +18,11 @@ public sealed class RunningApi : IAsyncDisposable
 
     public HttpClient Client { get; }
 
-    public static async Task<RunningApi> StartAsync(PostgresServer server, CancellationToken cancellationToken)
+    public static async Task<RunningApi> StartAsync(
+        PostgresServer server, CancellationToken cancellationToken, FakeAnalyzerHandler? analyzer = null)
     {
         var database = await server.CreateDatabaseAsync(cancellationToken);
-        return new RunningApi(database, new TapNiApiFactory(database.ConnectionString));
+        return new RunningApi(database, new TapNiApiFactory(database.ConnectionString, analyzer: analyzer));
     }
 
     public async ValueTask DisposeAsync()
