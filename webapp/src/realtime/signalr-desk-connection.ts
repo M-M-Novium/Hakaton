@@ -1,5 +1,11 @@
-import { HubConnectionBuilder, LogLevel, type RetryContext } from '@microsoft/signalr'
-import type { ConnectionStatus, CreateDeskConnection, DeskEvents, DeskEventName } from './realtime-types'
+import {
+  HubConnectionBuilder,
+  HubConnectionState,
+  LogLevel,
+  type HubConnection,
+  type RetryContext,
+} from '@microsoft/signalr'
+import type { ConnectionStatus, CreateDeskConnection, DeskConnection, DeskEvents, DeskEventName } from './realtime-types'
 
 export const deskHubPath = '/hubs/desk'
 
@@ -14,18 +20,28 @@ export function nextRetryDelayMs({ previousRetryCount }: Pick<RetryContext, 'pre
   return Math.min(firstRetryDelayMs * 2 ** previousRetryCount, maxRetryDelayMs)
 }
 
-export const createSignalRDeskConnection: CreateDeskConnection = ({ getToken }) => {
-  const hub = new HubConnectionBuilder()
-    .withUrl(deskHubPath, { accessTokenFactory: () => getToken() ?? '' })
-    .withAutomaticReconnect({ nextRetryDelayInMilliseconds: nextRetryDelayMs })
-    .configureLogging(LogLevel.Warning)
-    .build()
+export const createSignalRDeskConnection: CreateDeskConnection = ({ getToken }) =>
+  createDeskConnectionOnHub(
+    new HubConnectionBuilder()
+      .withUrl(deskHubPath, { accessTokenFactory: () => getToken() ?? '' })
+      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: nextRetryDelayMs })
+      .configureLogging(LogLevel.Warning)
+      .build(),
+  )
 
+/** The parts of a SignalR HubConnection this module uses; tests pass a fake. */
+export type DeskHub = Pick<HubConnection, 'start' | 'stop' | 'on' | 'off' | 'onclose' | 'onreconnecting' | 'onreconnected' | 'state'>
+
+/**
+ * Drives one hub through start/stop cycles. React StrictMode runs start → stop → start immediately, so every
+ * cycle gets a run number: work belonging to an older run (a pending connect, a scheduled retry, the close
+ * caused by our own stop) is ignored instead of fighting the current run.
+ */
+export function createDeskConnectionOnHub(hub: DeskHub): DeskConnection {
   const statusHandlers = new Set<(status: ConnectionStatus) => void>()
-  let isStopped = false
-  let startAttempt = 0
+  let currentRun = 0
+  let stopsInFlight = 0
   let retryTimer: ReturnType<typeof setTimeout> | undefined
-  // React StrictMode stops and restarts the channel immediately; start() must wait for that stop.
   let pendingStop: Promise<void> = Promise.resolve()
 
   function emitStatus(status: ConnectionStatus) {
@@ -33,50 +49,59 @@ export const createSignalRDeskConnection: CreateDeskConnection = ({ getToken }) 
   }
 
   // start() fails outright when the server is down at first connect; automatic reconnect only covers
-  // connections that were established, so the first connect retries here with the same backoff.
-  async function connect() {
+  // connections that were established, so connecting retries here with the same backoff.
+  async function connect(run: number, attempt: number) {
     await pendingStop
-    if (isStopped) return
-    emitStatus(startAttempt === 0 ? 'connecting' : 'reconnecting')
+    if (run !== currentRun) return
+    if (hub.state === HubConnectionState.Connected) {
+      emitStatus('connected')
+      return
+    }
+
+    emitStatus(attempt === 0 ? 'connecting' : 'reconnecting')
     try {
       await hub.start()
-      startAttempt = 0
-      emitStatus('connected')
+      if (run === currentRun) emitStatus('connected')
     } catch {
-      if (isStopped) return
-      const delayMs = nextRetryDelayMs({ previousRetryCount: startAttempt })
-      startAttempt += 1
+      if (run !== currentRun) return
       emitStatus('reconnecting')
-      retryTimer = setTimeout(() => void connect(), delayMs)
+      retryTimer = setTimeout(() => void connect(run, attempt + 1), nextRetryDelayMs({ previousRetryCount: attempt }))
     }
   }
 
   hub.onreconnecting(() => emitStatus('reconnecting'))
   hub.onreconnected(() => emitStatus('connected'))
+  // Fires after automatic reconnect gives up, or after our own stop(); only the first needs a new connect.
   hub.onclose(() => {
-    if (isStopped) {
-      emitStatus('disconnected')
-      return
-    }
-    startAttempt = 1
-    void connect()
+    if (stopsInFlight > 0) return
+    void connect(currentRun, 1)
   })
 
   return {
     start() {
-      isStopped = false
-      void connect()
+      currentRun += 1
+      void connect(currentRun, 0)
     },
     async stop() {
-      isStopped = true
+      currentRun += 1
+      const stopRun = currentRun
       clearTimeout(retryTimer)
+      stopsInFlight += 1
       pendingStop = hub.stop()
-      await pendingStop
-      emitStatus('disconnected')
+      try {
+        await pendingStop
+      } finally {
+        stopsInFlight -= 1
+      }
+      if (stopRun === currentRun) emitStatus('disconnected')
     },
     on<E extends DeskEventName>(event: E, handler: (payload: DeskEvents[E]) => void) {
-      hub.on(event, handler)
-      return () => hub.off(event, handler)
+      // SignalR treats a handler's return value as a client result for the server; events never return one.
+      const listener = (payload: DeskEvents[E]) => {
+        handler(payload)
+      }
+      hub.on(event, listener)
+      return () => hub.off(event, listener)
     },
     onStatusChange(handler) {
       statusHandlers.add(handler)

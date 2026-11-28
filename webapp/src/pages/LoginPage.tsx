@@ -1,7 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { ApiError, NetworkError } from '@/api/api-client'
+import { ApiError } from '@/api/api-client'
+import { describeError } from '@/api/describe-error'
 import { useAuth } from '@/auth'
 
 export function LoginPage() {
@@ -74,12 +75,10 @@ export function LoginPage() {
 }
 
 function describeLoginError(error: Error) {
-  if (error instanceof NetworkError) return 'Server nije dostupan. Proveri vezu i pokušaj ponovo.'
   if (error instanceof ApiError && error.code === 'invalid_credentials') {
     return 'Pogrešno korisničko ime ili lozinka.'
   }
-  if (error instanceof ApiError && error.detail) return error.detail
-  return 'Prijava nije uspela. Pokušaj ponovo.'
+  return describeError(error)
 }
 
 function readReturnPath(state: unknown) {

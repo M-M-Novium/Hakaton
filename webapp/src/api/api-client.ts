@@ -23,8 +23,13 @@ export class NetworkError extends Error {
   }
 }
 
+export type RequestOptions = {
+  /** Error statuses whose JSON body is a regular answer, e.g. 503 from /health when the database is down. */
+  acceptStatuses?: number[]
+}
+
 export type ApiClient = {
-  request<T>(path: string, init?: RequestInit): Promise<T>
+  request<T>(path: string, init?: RequestInit, options?: RequestOptions): Promise<T>
 }
 
 type ApiClientOptions = {
@@ -36,7 +41,7 @@ type ApiClientOptions = {
 
 export function createApiClient({ fetchFn, getToken, onUnauthorized }: ApiClientOptions): ApiClient {
   return {
-    async request<T>(path: string, init: RequestInit = {}) {
+    async request<T>(path: string, init: RequestInit = {}, { acceptStatuses = [] }: RequestOptions = {}) {
       const token = getToken()
       const headers = new Headers(init.headers)
       headers.set('Accept', 'application/json')
@@ -48,7 +53,8 @@ export function createApiClient({ fetchFn, getToken, onUnauthorized }: ApiClient
       const response = await sendRequest(fetchFn, path, { ...init, headers })
 
       if (response.status === 401 && token) onUnauthorized()
-      if (!response.ok) throw await toApiError(response)
+      const isAccepted = response.ok || acceptStatuses.includes(response.status)
+      if (!isAccepted) throw await toApiError(response)
       if (response.status === 204) return undefined as T
 
       // The API contract guarantees the JSON shape; callers declare it through T.

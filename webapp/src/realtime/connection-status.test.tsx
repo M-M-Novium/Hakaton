@@ -4,27 +4,10 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { FetchFn } from '@/api/api-client'
 import { createFakeDeskConnection } from '@/test/fake-desk-connection'
 import { renderApp } from '@/test/render-app'
+import { storeSignedInClerk } from '@/test/signed-in-clerk'
 
 const unusedFetch: FetchFn = async () => {
   throw new Error('no HTTP call expected')
-}
-
-function storeSignedInClerk() {
-  sessionStorage.setItem(
-    'tapni.session',
-    JSON.stringify({
-      accessToken: 'desk-token',
-      expiresAt: '2999-01-01T00:00:00Z',
-      user: {
-        id: 'u1',
-        username: 'radnik',
-        display_name: 'Demo Radnik',
-        role: 'clerk',
-        institution: { id: 'i1', slug: 'fpn', name: 'Fakultet – simulacija' },
-        desk: { id: 'd1', name: 'Šalter 1' },
-      },
-    }),
-  )
 }
 
 describe('live connection status', () => {

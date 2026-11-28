@@ -3,6 +3,9 @@ import { RequireAuth, loginPath } from '@/auth'
 import { AppLayout } from '@/pages/AppLayout'
 import { DeskPage } from '@/pages/DeskPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { ProcessesPage } from '@/pages/ProcessesPage'
+import { SystemStatusPage } from '@/pages/SystemStatusPage'
+import { TemplatesPage } from '@/pages/TemplatesPage'
 
 export const routes: RouteObject[] = [
   { path: loginPath, element: <LoginPage /> },
@@ -11,7 +14,12 @@ export const routes: RouteObject[] = [
     children: [
       {
         element: <AppLayout />,
-        children: [{ index: true, element: <DeskPage /> }],
+        children: [
+          { index: true, element: <DeskPage /> },
+          { path: 'obrasci', element: <TemplatesPage /> },
+          { path: 'procesi', element: <ProcessesPage /> },
+          { path: 'stanje', element: <SystemStatusPage /> },
+        ],
       },
     ],
   },
