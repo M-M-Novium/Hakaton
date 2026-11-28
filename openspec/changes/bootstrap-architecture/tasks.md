@@ -116,7 +116,7 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 ## 7. WebApp (uloga 3)
 
 - [x] 7.1 Napraviti `webapp/` (Vite + React + TS + Tailwind, React Router, TanStack Query) sa proxy-jem ka API-ju; provera: `npm run build` prolazi
-- [ ] 7.2 **(2.0)** Dodati prijavu, čuvanje tokena, zaštitu ruta i odjavu (jedna uloga); provera: testovi (Vitest + Testing Library) da neprijavljen posetilac završava na prijavi i da posle odjave zaštićene stranice nisu dostupne
+- [x] 7.2 **(2.0)** Dodati prijavu, čuvanje tokena, zaštitu ruta i odjavu (jedna uloga); provera: testovi (Vitest + Testing Library) da neprijavljen posetilac završava na prijavi i da posle odjave zaštićene stranice nisu dostupne
 - [ ] 7.3 **(2.0)** Dodati vezu uživo (`/hubs/desk`) sa prikazom stanja veze i automatskim ponovnim povezivanjem; provera: test komponente stanja sa lažnom vezom (povezano / prekinuto / ponovo povezano)
 - [ ] 7.4 **(2.0)** Dodati stranice Šalter (probni signal, mesto za listu podnesaka), Obrasci, Procesi (mesta za tok C) i Stanje sistema (API, baza, analizator); provera: uz pokrenut sistem, prijava demo radnika i klik na probni signal prikazuju primljeni signal
 - [ ] 7.5 Dodati `webapp/Dockerfile` (bild `node:22-alpine` → `nginx:1.30-alpine`; nginx servira statiku, za nepoznate putanje vraća `index.html` i prosleđuje `/api`, `/health` i `/hubs` sa WebSocket nadogradnjom) i servis `webapp` u Compose-u (čeka zdrav `api`); provera: posle `docker compose up -d --build` sva četiri servisa su `healthy`, a na adresi WebApp-a iz kontejnera prijava demo radnika radi i probni signal stiže

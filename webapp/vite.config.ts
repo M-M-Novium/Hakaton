@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -25,6 +26,10 @@ export default defineConfig(({ mode }) => {
         '/health': { target: apiUrl, changeOrigin: true },
         '/hubs': { target: apiUrl, changeOrigin: true, ws: true },
       },
+    },
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
     },
   }
 })

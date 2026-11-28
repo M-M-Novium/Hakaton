@@ -1,7 +1,23 @@
-import { createBrowserRouter } from 'react-router'
-import { HomePage } from '@/pages/HomePage'
+import { Navigate, createBrowserRouter, type RouteObject } from 'react-router'
+import { RequireAuth, loginPath } from '@/auth'
+import { AppLayout } from '@/pages/AppLayout'
+import { DeskPage } from '@/pages/DeskPage'
+import { LoginPage } from '@/pages/LoginPage'
 
-// Routes for login, desk, templates, processes and system status arrive in tasks 7.2–7.4.
-export const router = createBrowserRouter([
-  { path: '/', element: <HomePage /> },
-])
+export const routes: RouteObject[] = [
+  { path: loginPath, element: <LoginPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [{ index: true, element: <DeskPage /> }],
+      },
+    ],
+  },
+  { path: '*', element: <Navigate to="/" replace /> },
+]
+
+export function createAppRouter() {
+  return createBrowserRouter(routes)
+}

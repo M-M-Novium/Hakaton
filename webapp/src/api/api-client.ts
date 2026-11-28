@@ -1,0 +1,91 @@
+export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>
+
+/** A failed API call. `code` is the machine-readable code from problem+json (contracts/schemas/problem.schema.json). */
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string | undefined
+  readonly detail: string | undefined
+
+  constructor({ status, code, title, detail }: { status: number; code?: string; title: string; detail?: string }) {
+    super(title)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.detail = detail
+  }
+}
+
+/** The server could not be reached at all (network down, API not running). */
+export class NetworkError extends Error {
+  constructor(cause: unknown) {
+    super('Server nije dostupan.', { cause })
+    this.name = 'NetworkError'
+  }
+}
+
+export type ApiClient = {
+  request<T>(path: string, init?: RequestInit): Promise<T>
+}
+
+type ApiClientOptions = {
+  fetchFn: FetchFn
+  getToken: () => string | undefined
+  /** Called when a request that carried a token is rejected with 401 (token expired or revoked). */
+  onUnauthorized: () => void
+}
+
+export function createApiClient({ fetchFn, getToken, onUnauthorized }: ApiClientOptions): ApiClient {
+  return {
+    async request<T>(path: string, init: RequestInit = {}) {
+      const token = getToken()
+      const headers = new Headers(init.headers)
+      headers.set('Accept', 'application/json')
+      if (init.body !== undefined && !(init.body instanceof FormData)) {
+        headers.set('Content-Type', 'application/json')
+      }
+      if (token) headers.set('Authorization', `Bearer ${token}`)
+
+      const response = await sendRequest(fetchFn, path, { ...init, headers })
+
+      if (response.status === 401 && token) onUnauthorized()
+      if (!response.ok) throw await toApiError(response)
+      if (response.status === 204) return undefined as T
+
+      // The API contract guarantees the JSON shape; callers declare it through T.
+      return (await response.json()) as T
+    },
+  }
+}
+
+async function sendRequest(fetchFn: FetchFn, path: string, init: RequestInit) {
+  try {
+    return await fetchFn(path, init)
+  } catch (err) {
+    throw new NetworkError(err)
+  }
+}
+
+async function toApiError(response: Response) {
+  const fallbackTitle = `HTTP ${response.status}`
+  const problem = await readProblem(response)
+
+  return new ApiError({
+    status: response.status,
+    code: typeof problem.code === 'string' ? problem.code : undefined,
+    title: typeof problem.title === 'string' ? problem.title : fallbackTitle,
+    detail: typeof problem.detail === 'string' ? problem.detail : undefined,
+  })
+}
+
+async function readProblem(response: Response): Promise<Record<string, unknown>> {
+  const contentType = response.headers.get('Content-Type') ?? ''
+  if (!contentType.includes('json')) return {}
+
+  try {
+    const body: unknown = await response.json()
+    return typeof body === 'object' && body !== null ? { ...body } : {}
+  } catch {
+    // A malformed error body still produces a usable ApiError from the status code.
+    return {}
+  }
+}
