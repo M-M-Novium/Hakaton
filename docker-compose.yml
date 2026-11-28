@@ -30,7 +30,6 @@ services:
       ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB:-tapni};Username=${POSTGRES_USER:-tapni};Password=${POSTGRES_PASSWORD:?Podesi POSTGRES_PASSWORD u .env}"
       Jwt__SigningKey: ${Jwt__SigningKey:?Podesi Jwt__SigningKey u .env}
       Seed__ClerkPassword: ${Seed__ClerkPassword:?Podesi Seed__ClerkPassword u .env}
-      Seed__AdminPassword: ${Seed__AdminPassword:?Podesi Seed__AdminPassword u .env}
       Seed__DeskKey: ${Seed__DeskKey:?Podesi Seed__DeskKey u .env}
       Analyzer__BaseUrl: ${Analyzer__BaseUrl:-http://analyzer:8000}
     ports:

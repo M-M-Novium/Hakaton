@@ -5,9 +5,9 @@
 Promena je usklađena sa `TAPNI_SPEC.md` 2.0 (stalan QR kod procesa, Kotlin aplikacije, bez sesija i šifrovanja u
 prenosu, jedna uloga). Taskovi koji su zbog toga izmenjeni ili dodati nose oznaku **(2.0)**.
 
-**Urađeno:** 1.1–1.3, 2.1–2.3, 3.1–3.3 i 4.1.
+**Urađeno:** 1.1–1.3, 2.1–2.3, 3.1–3.3, 4.1 i 4.2.
 
-**Kod napisan, testovi nedostaju (4.2–4.8):** backend se bilda bez upozorenja i ručno je proveren nad praznom bazom
+**Kod napisan, testovi nedostaju (4.3–4.8):** backend se bilda bez upozorenja i ručno je proveren nad praznom bazom
 (`dotnet run` + `curl`): migracija i seed, prijava, odgovori 401/501, katalog, `/health`, probni signal. Ti taskovi
 ostaju nečekirani dok ne postoje automatski testovi iz njihovih provera. Zajednička test infrastruktura je
 `WebApplicationFactory` + Testcontainers, uz režim `TAPNI_TEST_POSTGRES` za 6.1.
@@ -87,7 +87,7 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 ## 4. Backend API (uloga 1)
 
 - [x] 4.1 Napraviti `global.json` u korenu (SDK 11.0.100, Microsoft Testing Platform), `backend/TapNi.slnx`, `Directory.Build.props` (`net11.0`, nullable, upozorenja kao greške), `Directory.Packages.props` (verzije iz `design.md` odluke 3), `src/TapNi.Api` (Minimal API), `tests/TapNi.Api.Tests` (xUnit v3) i lokalni alat `dotnet-ef` 11.0.0; provera: `dotnet build backend` prolazi bez upozorenja tretiranih kao greške
-- [ ] 4.2 Dodati `Infrastructure/Persistence`: `AppDbContext`, entitete, početnu migraciju i `DbSeeder` (ustanova, šalter, radnik iz podešavanja); provera: test pokreće API nad praznom Postgres bazom (Testcontainers) i nalazi tačno jednu ustanovu, jedan šalter i jedan nalog, i posle drugog pokretanja isto
+- [x] 4.2 Dodati `Infrastructure/Persistence`: `AppDbContext`, entitete, početnu migraciju i `DbSeeder` (ustanova, šalter, radnik iz podešavanja); provera: test pokreće API nad praznom Postgres bazom (Testcontainers) i nalazi tačno jednu ustanovu, jedan šalter i jedan nalog, i posle drugog pokretanja isto (seed nalog `admin` i `Seed__AdminPassword` su uklonjeni već ovde, da bi seed pravio tačno jedan nalog)
 - [ ] 4.3 Dodati `Infrastructure/Catalog` (učitavanje, validacija, provera ključa uključujući prefiks `custom.`) i slice `Catalog` sa `GET /api/catalog`; provera: testovi za ispravan katalog, dupliran ključ, nepoznat tip, `personal.shoe_size` (nevažeći) i `custom.fpn.broj_dosijea` (važeći)
 - [ ] 4.4 Dodati `Infrastructure/Security` (JWT, shema `DeskKey`, heširanje) i slice `Auth` sa `POST /api/auth/login` i `GET /api/auth/me`; provera: testovi za ispravnu prijavu, pogrešnu lozinku (ista poruka kao za nepostojeći nalog), poziv bez tokena (401) i ispravan/nepoznat ključ šaltera
 - [ ] 4.5 **(2.0)** Dodati slice-ove `Submissions`, `Templates` i `Processes` i rute `POST /api/terminal/submissions` i `GET /api/public/processes/{id}` koje vraćaju 501 ProblemDetails; provera: testovi da radnik na svakoj od ruta za radnika dobija 501, da ruta terminala bez ključa daje 401, a sa ključem 501

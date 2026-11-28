@@ -6,8 +6,9 @@ using TapNi.Api.Infrastructure.Security;
 namespace TapNi.Api.Infrastructure.Persistence;
 
 /// <summary>
-/// Demo podaci: izmišljena ustanova, jedan šalter i po jedan nalog službenika i admina. Nazivi su
-/// podrazumevani, a lozinke i ključ šaltera dolaze isključivo iz okruženja (Seed__*), nikad iz koda.
+/// Demo podaci: izmišljena ustanova, jedan šalter i jedan nalog šalterskog radnika (TAPNI_SPEC.md 4.4: jedna
+/// uloga osoblja). Nazivi su podrazumevani, a lozinka i ključ šaltera dolaze isključivo iz okruženja (Seed__*),
+/// nikad iz koda.
 /// </summary>
 public sealed class SeedOptions
 {
@@ -23,13 +24,7 @@ public sealed class SeedOptions
 
     public string ClerkDisplayName { get; set; } = "Službenik šaltera 1 (simulacija)";
 
-    public string AdminUsername { get; set; } = "admin";
-
-    public string AdminDisplayName { get; set; } = "Admin ustanove (simulacija)";
-
     public string ClerkPassword { get; set; } = string.Empty;
-
-    public string AdminPassword { get; set; } = string.Empty;
 
     public string DeskKey { get; set; } = string.Empty;
 }
@@ -61,7 +56,6 @@ public sealed class DbSeeder(
         }
 
         await AddUserIfMissingAsync(seed.ClerkUsername, seed.ClerkDisplayName, StaffRole.Clerk, seed.ClerkPassword, institution, desk, cancellationToken);
-        await AddUserIfMissingAsync(seed.AdminUsername, seed.AdminDisplayName, StaffRole.Admin, seed.AdminPassword, institution, null, cancellationToken);
 
         var added = db.ChangeTracker.Entries().Count(entry => entry.State == EntityState.Added);
         await db.SaveChangesAsync(cancellationToken);
