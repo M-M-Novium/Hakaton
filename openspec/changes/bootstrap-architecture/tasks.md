@@ -109,7 +109,7 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 
 ## 6. Docker Compose
 
-- [ ] 6.1 (uloga 1) Napisati `docker-compose.yml` sa servisima `db` i `api` (healthcheck-ovi, redosled pokretanja, imenovan volumen, baza vezana samo za `127.0.0.1`) i servisom `backend-tests` u profilu `test`; provera: `docker compose up -d --build db api` dovodi oba servisa u stanje `healthy`, a `docker compose --profile test run --rm backend-tests` je zelen bez lokalnog SDK-a i ne menja podatke u bazi sistema
+- [x] 6.1 (uloga 1) Napisati `docker-compose.yml` sa servisima `db` i `api` (healthcheck-ovi, redosled pokretanja, imenovan volumen, baza vezana samo za `127.0.0.1`) i servisom `backend-tests` u profilu `test`; provera: `docker compose up -d --build db api` dovodi oba servisa u stanje `healthy`, a `docker compose --profile test run --rm backend-tests` je zelen bez lokalnog SDK-a i ne menja podatke u bazi sistema
 - [ ] 6.2 (uloga 2) Dodati servis `analyzer` u Compose (port vezan samo za `127.0.0.1`); provera: `docker compose up -d --build` dovodi `db`, `analyzer` i `api` u stanje `healthy`, a `GET /health` navodi analizator kao dostupan
 - [ ] 6.3 (uloga 1) Proveriti spoj na živom sistemu: `GET /health` navodi bazu i analizator kao dostupne, `GET /api/catalog` vraća ključeve, prijava demo radnika vraća token; provera: tri `curl` poziva sa očekivanim odgovorima, zabeležena u `README.md` kao brza provera
 
