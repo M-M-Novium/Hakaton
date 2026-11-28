@@ -5,9 +5,9 @@
 Promena je usklađena sa `TAPNI_SPEC.md` 2.0 (stalan QR kod procesa, Kotlin aplikacije, bez sesija i šifrovanja u
 prenosu, jedna uloga). Taskovi koji su zbog toga izmenjeni ili dodati nose oznaku **(2.0)**.
 
-**Urađeno:** 1.1–1.3, 2.1–2.3, 3.1–3.3 i 4.1–4.6.
+**Urađeno:** 1.1–1.3, 2.1–2.3, 3.1–3.3 i 4.1–4.7.
 
-**Kod napisan, testovi nedostaju (4.7–4.8):** backend se bilda bez upozorenja i ručno je proveren nad praznom bazom
+**Kod napisan, testovi nedostaju (4.8):** backend se bilda bez upozorenja i ručno je proveren nad praznom bazom
 (`dotnet run` + `curl`): migracija i seed, prijava, odgovori 401/501, katalog, `/health`, probni signal. Ti taskovi
 ostaju nečekirani dok ne postoje automatski testovi iz njihovih provera. Zajednička test infrastruktura je
 `WebApplicationFactory` + Testcontainers, uz režim `TAPNI_TEST_POSTGRES` za 6.1.
@@ -92,7 +92,7 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 - [x] 4.4 Dodati `Infrastructure/Security` (JWT, shema `DeskKey`, heširanje) i slice `Auth` sa `POST /api/auth/login` i `GET /api/auth/me`; provera: testovi za ispravnu prijavu, pogrešnu lozinku (ista poruka kao za nepostojeći nalog), poziv bez tokena (401) i ispravan/nepoznat ključ šaltera
 - [x] 4.5 **(2.0)** Dodati slice-ove `Submissions`, `Templates` i `Processes` i rute `POST /api/terminal/submissions` i `GET /api/public/processes/{id}` koje vraćaju 501 ProblemDetails; provera: testovi da radnik na svakoj od ruta za radnika dobija 501, da ruta terminala bez ključa daje 401, a sa ključem 501
 - [x] 4.6 Dodati `Infrastructure/Analyzer` (tipizovan klijent) i slice-ove `Health` (`GET /health`: API, baza, analizator odvojeno) i `FormAnalysis` (`GET /api/form-analysis/status`); provera: testovi sa lažnim analizatorom koji radi i koji ne radi
-- [ ] 4.7 **(2.0)** Dodati `Infrastructure/Realtime` (`DeskHub`, grupa po šalteru) i slice `Realtime` sa `POST /api/realtime/ping`; provera: test sa SignalR klijentima dva šaltera: klijent istog šaltera prima `Ping`, klijent drugog ne, a veza bez tokena se odbija
+- [x] 4.7 **(2.0)** Dodati `Infrastructure/Realtime` (`DeskHub`, grupa po šalteru) i slice `Realtime` sa `POST /api/realtime/ping`; provera: test sa SignalR klijentima dva šaltera: klijent istog šaltera prima `Ping`, klijent drugog ne, a veza bez tokena se odbija
 - [ ] 4.8 Dodati `Infrastructure/Pdf` sa `IPdfFormFiller` i registrovanom iText implementacijom koja još ne popunjava; provera: projekat se bilda sa iText paketom i servis se razrešava iz kontejnera u testu
 - [ ] 4.9 Dodati `backend/Dockerfile` (višefazni: `dotnet/sdk:11.0` → `dotnet/aspnet:11.0`, neprivilegovan korisnik, build kontekst koren repoa, kopira `catalog/`), `backend/README.md` (pokretanje u kontejneru i lokalno, testovi na oba načina, kako se dodaje slice, podela slice-ova između uloga 1 i 2) i test `ContractsTests` koji poredi imena ruta i događaja u kodu sa `contracts/`; provera: `docker build -f backend/Dockerfile .` prolazi i `dotnet test backend` je zelen
 - [ ] 4.10 **(2.0)** Svesti osoblje na jednu ulogu: ukloniti ulogu `admin`, njen seed nalog i `Seed__AdminPassword` iz `.env.example`, i politike po ulozi; sve službene rute traže prijavljenog radnika sa šalterom; provera: testovi da radnik prolazi proveru pristupa na rutama obrazaca, procesa i podnesaka, i da ključ šaltera ne važi na rutama radnika (već urađeno: seed nalog i `Seed__AdminPassword` u 4.2; rute obrazaca, procesa, podnesaka i `/api/form-analysis/status` traže radnika u 4.5; ostaje uloga `admin` u kodu i bazi i politike `Admin`/`Staff`)
