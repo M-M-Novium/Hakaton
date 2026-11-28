@@ -7,7 +7,10 @@ namespace TapNi.Api.Tests.Infrastructure;
 /// Pokreće pravi API (isti <c>Program.cs</c>, uključujući migracije i seed) nad zadatom bazom.
 /// Vrednosti ispod su samo za testove i nisu tajne nijednog sistema.
 /// </summary>
-public sealed class TapNiApiFactory(string connectionString) : WebApplicationFactory<Program>
+/// <param name="connectionString">Baza testa (<see cref="PostgresServer.CreateDatabaseAsync"/>).</param>
+/// <param name="overrides">Podešavanja koja test menja (npr. <c>Catalog:Path</c>); imaju prednost nad podrazumevanim.</param>
+public sealed class TapNiApiFactory(string connectionString, IReadOnlyDictionary<string, string?>? overrides = null)
+    : WebApplicationFactory<Program>
 {
     public const string JwtSigningKey = "tapni-test-jwt-kljuc-nije-tajna-0123456789abcdef";
     public const string ClerkUsername = "sluzbenik";
@@ -28,34 +31,10 @@ public sealed class TapNiApiFactory(string connectionString) : WebApplicationFac
         builder.UseSetting("Seed:ClerkPassword", ClerkPassword);
         builder.UseSetting("Seed:DeskKey", DeskKey);
         builder.UseSetting("Analyzer:BaseUrl", UnreachableAnalyzerUrl);
-    }
-}
 
-/// <summary>Putanje u repou, nezavisno od toga odakle se testovi pokreću (lokalno ili u kontejneru).</summary>
-public static class RepositoryPaths
-{
-    /// <summary>Postavlja ga slika <c>backend-tests</c> (<c>backend/Dockerfile</c>, faza <c>tests</c>).</summary>
-    public const string CatalogVariable = "TAPNI_TEST_CATALOG";
-
-    public static string CatalogDirectory { get; } = FindCatalogDirectory();
-
-    private static string FindCatalogDirectory()
-    {
-        if (Environment.GetEnvironmentVariable(CatalogVariable) is { Length: > 0 } configured)
+        foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
         {
-            return configured;
+            builder.UseSetting(key, value);
         }
-
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-        {
-            var candidate = Path.Combine(directory.FullName, "catalog");
-            if (File.Exists(Path.Combine(candidate, "profile-keys.json")))
-            {
-                return candidate;
-            }
-        }
-
-        throw new DirectoryNotFoundException(
-            $"Folder catalog/ nije pronađen iznad '{AppContext.BaseDirectory}'; testovi se pokreću iz repoa.");
     }
 }
