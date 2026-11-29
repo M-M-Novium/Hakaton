@@ -43,7 +43,11 @@ Microsoft Testing Platform). U Compose načinu filter ide posle `--entrypoint`:
 
 Pomoćni delovi u `tests/TapNi.Api.Tests/Infrastructure/`: `RunningApi` (API + baza + klijent), `TapNiApiFactory`
 (test podešavanja), `FakeAnalyzerHandler` (lažni analizator), `TestTokens` (ručno sastavljen JWT), `TempCatalog`
-(namerno pokvaren katalog), `DeskConnection` (SignalR veza kroz TestServer).
+(namerno pokvaren katalog), `DeskConnection` (SignalR veza kroz TestServer; beleži `Ping` i događaje podnesaka),
+`ContractExamples` (primeri iz `contracts/examples/`), `TestData` (proces sa potvrđenim obrascem, drugi šalter i
+druga ustanova upisani direktno u bazu), `Terminal` i `Staff` (zahtevi terminala i radnika) i `CapturedLogs`
+(hvatanje logova API-ja). `RunningApi.StartAsync(..., configureServices: ...)` menja servise za jedan test, na
+primer lažni sat (`FakeTimeProvider`).
 
 `ContractsTests` poredi rute, hubove i događaje iz koda sa tabelama u `contracts/*.md`: nova ruta bez ugovora ili
 ruta iz ugovora koje nema u kodu obara test.
@@ -91,6 +95,69 @@ dotnet ef migrations add <Ime> --project backend/src/TapNi.Api --output-dir Infr
 ```
 
 Nikad se ne menja postojeća migracija; izmena oblika ide novom migracijom. API ih primenjuje sam pri pokretanju.
+
+## Podnesci i terminal (uloga 1)
+
+Tok A iz `TAPNI_SPEC.md` 3.1: terminal šaltera preda odgovor korisnika, server ga verifikuje i čuva najviše 24h, a
+WebApp šaltera ga prikaže, odštampa i obriše. Oblik poruka je u `contracts/terminal-api.md`,
+`contracts/staff-api.md` („Podnesci“) i `contracts/realtime-events.md`; kod je u `Features/Submissions/`.
+
+| Metod | Ruta | Ko | Šta radi | Stanje |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/terminal/me` | terminal (`X-Desk-Key`) | identitet šaltera i ustanove | radi |
+| `POST` | `/api/terminal/submissions` | terminal (`X-Desk-Key`) | prijem i verifikacija odgovora korisnika | radi |
+| `GET` | `/api/submissions` | radnik | podnesci šaltera na čekanju, najstariji prvi, bez vrednosti | radi |
+| `GET` | `/api/submissions/{id}` | radnik | vrednosti sa oznakama (primljen) ili sporna polja (odbijen); `Cache-Control: no-store` | radi |
+| `GET` | `/api/submissions/{id}/documents/{template_id}` | radnik | popunjen PDF | `501`, čeka `mvp-flow-a` grupu 2 |
+| `POST` | `/api/submissions/{id}/documents/{template_id}/retry` | radnik | ponovno pravljenje neuspelog dokumenta | `501`, čeka `mvp-flow-a` grupu 2 |
+| `POST` | `/api/submissions/{id}/printed` | radnik | „Odštampano“: trajno brisanje podataka | radi |
+| `DELETE` | `/api/submissions/{id}` | radnik | odbacivanje bez štampe, isto brisanje | radi |
+
+Ključ šaltera važi samo na `/api/terminal/*`; na rutama radnika važi samo JWT radnika, i to za njegov šalter. Tuđ,
+zatvoren ili istekao podnesak se ponaša kao nepostojeći (`404 submission_not_found`).
+
+**Prijem** (`Receiving/ReceiveSubmission.cs`) ide redom:
+
+1. Oblik tela prema `contracts/schemas/submission.schema.json`, najviše 65.536 bajtova (`SubmissionRequestReader`);
+   inače `400 invalid_request`.
+2. Proces postoji i pripada ustanovi šaltera; inače `404 process_not_found`.
+3. Jedan red po `submission_id`. Ponovljen identifikator vraća isti ishod kao prvi put: `200` sa
+   `duplicate: true` ili isto odbijanje `422`. Za zatvoren podnesak vraća `409 submission_closed`. Dva istovremena
+   ista zahteva rešava primarni ključ u bazi.
+4. Verifikacija (`Validation/SubmissionValidator.cs`) prema poljima procesa. Polja računa
+   `Features/Processes/Fields/ProcessFields.Compute` iz potvrđenih mapiranja obrazaca. Pravila formata za
+   standardne ključeve su iz `catalog/`, a za prilagođena polja iz opisa polja.
+5. Uspeh: stanje `received`, a uz vrednosti se pamte i oznake i tipovi polja, u obliku odgovora `GET /api/submissions/{id}`
+   (`SubmissionSnapshot`). Neuspeh: stanje `rejected`, **bez ijedne vrednosti**, samo `{key, label, reason}` za
+   sporna polja, i `422 invalid_submission`.
+6. Događaj `SubmissionReceived` ide u grupu šaltera, i za prihvaćen i za odbijen odgovor.
+
+Dokumenti se za sada ne prave: primljen podnesak ima `documents: []`, a `document_count` i `failed_document_count`
+su `0`, dok tim ne dogovori ko popunjava PDF.
+
+**Završetak:** `printed` i `DELETE` brišu vrednosti, sporna polja i dokumente, a ostaje prazan zapis `closed`
+(identifikator, šalter, proces, vremena) do `delete_after`. Tako ponovljen zahtev terminala dobija `409` i ne vraća
+podatke u sistem. Za odbijen podnesak `printed` vraća `409 not_printable`. Posle oba poziva šalter dobija
+`SubmissionRemoved` sa razlogom `printed` ili `dismissed`.
+
+### Pozadinsko čišćenje
+
+`Cleanup/SubmissionCleanupService.cs` pokreće `SubmissionCleaner` pri startu API-ja i zatim na svakih
+`Submissions:CleanupInterval` (podrazumevano `00:10:00`). Briše sve podneske kojima je prošao `delete_after`
+(prijem + 24h): vrednosti, dokumente i prazne zapise `closed`. Za podnesak koji je još bio na listi šalje
+`SubmissionRemoved` sa razlogom `expired`. Čitanja već sakrivaju podnesak čim mu prođe rok, pa se ne vidi ni u
+razmaku između dva čišćenja. Neuspelo čišćenje se loguje i ponavlja u sledećem krugu.
+
+### Logovanje na rutama podnesaka
+
+- Telo zahteva terminala se nikad ne loguje, a izuzeci pri čitanju tela se ne prenose dalje (`SubmissionRequestReader`).
+- Log prijema nosi identifikator podneska, šalter i, za odbijen odgovor, ključeve polja sa razlogom, na primer
+  `personal.jmbg (format)`, ali nikad vrednost.
+- Greške (`SubmissionErrors`), događaji kanala uživo i odbijanje terminalu nose samo ključeve, oznake, razloge i
+  identifikatore.
+- EF ne loguje vrednosti parametara: `EnableSensitiveDataLogging` se ne uključuje.
+- Test `SubmissionReceiveTests.Logs_name_submission_and_field_keys_but_never_values` hvata sve logove API-ja i
+  proverava da u njima nema nijedne vrednosti iz odgovora.
 
 ## Pravila koja se ne zaobilaze
 

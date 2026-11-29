@@ -33,7 +33,7 @@ je zajednička završna provera.
 - [ ] 2.1 Dodati font Noto Sans i implementirati `ITextPdfFormFiller` (upis vrednosti ugrađenim fontom, poravnanje forme); provera: test upisuje „Đorđe Šćepanović“ i „Ђорђе Шћепановић“ i izdvaja isti tekst iz rezultata
 - [ ] 2.2 Implementirati oblikovanje vrednosti po tipu (datum, da/ne, izbor, višestruki izbor), prazna polja i polja `ignored`; provera: testovi za `15.05.2002.`, označeno potvrdno polje, oznaku opcije i prazno neobavezno polje
 - [ ] 2.3 Povezati popunjavanje sa prijemom (dokument po obrascu procesa, stanje po dokumentu, neuspeh ne poništava prijem) i implementirati preuzimanje dokumenta i ponovni pokušaj; provera: testovi za proces sa dva obrasca, mapiranje na nepostojeće polje PDF-a (jedan `ready`, jedan `failed`), ponovni pokušaj i preuzimanje posle štampe (404)
-- [ ] 2.4 Dokumentovati u `backend/README.md` rute podnesaka i terminala, pozadinsko čišćenje i pravilo o logovanju; provera: svaka ruta podnesaka i terminala iz `contracts/` je navedena
+- [x] 2.4 Dokumentovati u `backend/README.md` rute podnesaka i terminala, pozadinsko čišćenje i pravilo o logovanju; provera: svaka ruta podnesaka i terminala iz `contracts/` je navedena
 
 ## 3. Backend: obrasci i procesi (uloga 2)
 
