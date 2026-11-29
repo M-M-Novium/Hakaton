@@ -47,6 +47,12 @@ data class NfcPendingExchange(
 
 @Dao
 interface ProfileDao {
+    @Query("SELECT * FROM profile_values")
+    fun all(): List<ProfileValue>
+
+    @Query("DELETE FROM profile_values")
+    fun deleteAll()
+
     @Query("SELECT * FROM profile_values WHERE profileKey = :key")
     fun get(key: String): ProfileValue?
 
