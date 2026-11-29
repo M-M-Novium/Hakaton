@@ -12,28 +12,36 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import com.tapni.gateway.GatewayRepository
-import com.tapni.nfc.NfcReaderTransport
+import com.tapni.protocol.ReadFailure
+import com.tapni.protocol.ReadOutcome
+import org.json.JSONException
 import org.json.JSONObject
-import java.util.UUID
+import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Temporary device test screen. The production terminal flow replaces this in mvp-flow-a. */
+/** Settings plus the one-tap flow; the final terminal screen replaces this layout in mvp-flow-a 9.3. */
 class MainActivity : Activity() {
-    private val repository by lazy { GatewayRepository(this) }
     private val worker = Executors.newSingleThreadExecutor()
     private val settingsWorker = Executors.newSingleThreadExecutor()
+    private val outboxWorker = Executors.newSingleThreadScheduledExecutor()
     private val busy = AtomicBoolean(false)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val adapter by lazy { NfcAdapter.getDefaultAdapter(this) }
     private val settingsStore by lazy { TerminalSettingsStore(this) }
     private val identityClient = TerminalIdentityClient()
+    private val outbox by lazy {
+        SubmissionOutbox(
+            FilePendingSubmissionStore(File(noBackupFilesDir, "outbox")),
+            SubmissionClient(),
+        ) { runCatching { settingsStore.load() }.getOrNull() }
+    }
+    private val outboxRunner by lazy { OutboxRunner(outbox, outboxWorker, ::onFlushed) }
     private lateinit var status: TextView
     private lateinit var serverInput: EditText
     private lateinit var keyInput: EditText
     private lateinit var settingsStatus: TextView
-    private var notice = ""
+    @Volatile private var notice = "Čekam telefon"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,7 +69,7 @@ class MainActivity : Activity() {
                         val key = enteredKey.ifBlank { settingsStore.load()?.deskKey.orEmpty() }
                         val settings = TerminalSettings(url, key)
                         settingsStore.save(settings)
-                        identityClient.check(settings)
+                        identityClient.check(settings).also { outboxRunner.kick() }
                     }
                     mainHandler.post {
                         settingsStatus.text = result.fold(
@@ -87,15 +95,6 @@ class MainActivity : Activity() {
                 }
             }
         }
-        val start = Button(this).apply {
-            text = "Započni NFC probu"
-            setOnClickListener {
-                repository.clear()
-                repository.accept(UUID.randomUUID(), JSONObject().put("message", "test").toString())
-                notice = "Prisloni otključan telefon korisnika"
-                showStatus()
-            }
-        }
         setContentView(ScrollView(this).apply {
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -106,11 +105,13 @@ class MainActivity : Activity() {
                 addView(saveSettings)
                 addView(checkSettings)
                 addView(settingsStatus)
+                addView(TextView(this@MainActivity).apply { text = "Predaja"; textSize = 22f })
                 addView(status)
-                addView(start)
             })
         })
         showStatus()
+        // Submissions read before a restart are still on disk; send them right away.
+        outboxRunner.kick()
         settingsWorker.execute {
             val saved = runCatching { settingsStore.load() }
             mainHandler.post { saved.getOrNull()?.let { serverInput.setText(it.serverUrl) } }
@@ -130,6 +131,7 @@ class MainActivity : Activity() {
             NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK,
             null
         )
+        showStatus()
     }
 
     override fun onPause() {
@@ -140,6 +142,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         worker.shutdownNow()
         settingsWorker.shutdownNow()
+        outboxWorker.shutdownNow()
         super.onDestroy()
     }
 
@@ -151,29 +154,56 @@ class MainActivity : Activity() {
 
     private fun onTag(tag: Tag) {
         if (!busy.compareAndSet(false, true)) return
+        notice = "Čitam telefon…"
+        mainHandler.post { showStatus() }
         worker.execute {
             try {
-                val record = repository.get() ?: throw IllegalStateException("Prvo započni probu")
-                if (record.state == "COMPLETED") return@execute
-                val result = NfcReaderTransport {}.exchange(tag, record.requestId, record.requestText) { response ->
-                    JSONObject(response)
-                    repository.response(record.requestId, response)
-                }
-                if (result.response != null) {
-                    val validDemo = JSONObject(result.response).optString("message") == "TapNi NFC test"
-                    repository.clear()
-                    notice = if (validDemo) "NFC proba je uspela" else "NFC odgovor nije očekivani probni odgovor"
-                } else if (result.delivered) {
-                    repository.state(record.requestId, "WAITING_FOR_SECOND_TAP")
-                    notice = "Zahtev predat; pripremi odgovor na drugom telefonu i prisloni ga ponovo"
-                }
-            } catch (error: Exception) {
-                notice = "NFC proba nije uspela: ${error.message ?: "nepoznata greška"}"
+                val outcome = readSubmission(tag) { id, json -> isJsonObject(json) && outbox.accept(id, json) }
+                notice = readMessage(outcome)
+                if (outcome is ReadOutcome.Received) outboxRunner.kick()
+            } catch (_: Exception) {
+                notice = "Odgovor nije sačuvan na terminalu. Prislonite telefon ponovo."
             } finally {
                 busy.set(false)
                 mainHandler.post { showStatus() }
             }
         }
+    }
+
+    private fun onFlushed(result: FlushResult) {
+        val last = result.stoppedBy ?: result.delivered.lastOrNull()?.result ?: return
+        notice = sendMessage(last)
+        mainHandler.post { showStatus() }
+    }
+
+    private fun isJsonObject(text: String): Boolean = try {
+        JSONObject(text)
+        true
+    } catch (_: JSONException) {
+        false
+    }
+
+    private fun readMessage(outcome: ReadOutcome): String = when (outcome) {
+        ReadOutcome.NothingReady -> "Nema pripremljenog odgovora. Na telefonu otvorite ekran „Prisloni telefon“."
+        is ReadOutcome.Received -> "Pročitano, šaljem serveru…"
+        is ReadOutcome.Failed -> when (outcome.reason) {
+            ReadFailure.ContactLost, ReadFailure.Withdrawn -> "Prenos je prekinut. Prislonite telefon ponovo."
+            ReadFailure.NotTapni -> "Ovo nije TapNi telefon ili aplikacija nije otvorena."
+            ReadFailure.Incompatible -> "Telefon i terminal nisu usklađeni (verzija NFC protokola)."
+            ReadFailure.Corrupted, ReadFailure.Refused, ReadFailure.ProtocolError -> "Podaci nisu čitljivi, pokušajte ponovo."
+        }
+    }
+
+    private fun sendMessage(result: SendResult): String = when (result) {
+        is SendResult.Accepted -> "Predato"
+        is SendResult.Rejected -> when (result.reason) {
+            Rejection.Unreadable -> "Podaci nisu čitljivi, pokušajte ponovo"
+            Rejection.ProcessNotHere -> "Ovaj proces se ne obrađuje na ovom šalteru"
+            Rejection.AlreadyProcessed -> "Već obrađeno"
+            Rejection.InvalidSubmission -> "Radnik će reći šta treba ispraviti"
+        }
+        SendResult.NotConfigured -> "Terminal nije podešen; odgovor čeka na terminalu"
+        SendResult.Unavailable -> "Server nije dostupan; odgovor čeka i šalje se ponovo"
     }
 
     private fun showStatus() {
@@ -182,6 +212,6 @@ class MainActivity : Activity() {
             adapter?.isEnabled != true -> "Uključi NFC"
             else -> "NFC je uključen"
         }
-        status.text = "$nfc\n${repository.get()?.state ?: "Proba nije započeta"}\n$notice"
+        status.text = "$nfc\n$notice"
     }
 }

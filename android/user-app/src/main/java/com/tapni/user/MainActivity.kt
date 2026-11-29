@@ -32,13 +32,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.tapni.client.ClientRecord
-import com.tapni.client.ClientRepository
+import androidx.compose.runtime.DisposableEffect
+import com.tapni.nfc.HceSlot
+import com.tapni.protocol.ReadyResponse
 import com.tapni.catalog.CatalogGroup
 import com.tapni.catalog.ProfileCatalog
 import com.tapni.nfc.NfcAvailability
 import com.tapni.storage.DatabaseProvider
-import com.tapni.util.ModeStore
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -53,21 +54,18 @@ private enum class Section(val title: String, val symbol: String) {
 }
 
 class MainActivity : ComponentActivity() {
-    private val store by lazy { ClientRepository(this) }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ModeStore.set(this, "CLIENT")
         setContent {
             MaterialTheme {
-                TapNiApp(store)
+                TapNiApp()
             }
         }
     }
 }
 
 @Composable
-private fun TapNiApp(store: ClientRepository) {
+private fun TapNiApp() {
     val context = LocalContext.current
     var storageReady: Boolean? by remember { mutableStateOf(null) }
     var selected by rememberSaveable { mutableStateOf(Section.PROFILE.name) }
@@ -77,7 +75,6 @@ private fun TapNiApp(store: ClientRepository) {
         storageReady = withContext(Dispatchers.IO) {
             runCatching {
                 DatabaseProvider.get(context).openHelper.writableDatabase
-                store.get() // Migrate the previous NFC demo file into the encrypted database.
                 true
             }.getOrDefault(false)
         }
@@ -111,7 +108,7 @@ private fun TapNiApp(store: ClientRepository) {
                 when (section) {
                     Section.PROFILE -> ProfileScreen()
                     Section.SCAN -> Text("Skeniranje procesa još nije dostupno.")
-                    Section.PREPARED -> PreparedScreen(store)
+                    Section.PREPARED -> PreparedScreen()
                     Section.HISTORY -> Text("Nema predatih odgovora.")
                 }
             }
@@ -151,18 +148,28 @@ private fun ProfileScreen() {
     }
 }
 
+
+/** Temporary one-tap probe until the "Prisloni telefon" screen (mvp-flow-a 8.4) offers real prepared responses. */
 @Composable
-private fun PreparedScreen(store: ClientRepository) {
+private fun PreparedScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var record: ClientRecord? by remember { mutableStateOf(null) }
+    var offered: UUID? by remember { mutableStateOf(HceSlot.slot.current()?.submissionId) }
+    var deliveredId: UUID? by remember { mutableStateOf(null) }
     var nfcStatus by remember { mutableStateOf("") }
 
-    LaunchedEffect(store) {
+    LaunchedEffect(Unit) {
         while (true) {
-            record = withContext(Dispatchers.IO) { store.get() }
             nfcStatus = NfcAvailability.from(context).message
-            delay(500)
+            delay(1_000)
+        }
+    }
+    // Offered only while this screen is open; leaving it withdraws the response.
+    DisposableEffect(Unit) {
+        HceSlot.slot.onDelivered = { id -> scope.launch { deliveredId = id; offered = null } }
+        onDispose {
+            HceSlot.slot.onDelivered = {}
+            HceSlot.slot.withdraw()
         }
     }
 
@@ -173,45 +180,49 @@ private fun PreparedScreen(store: ClientRepository) {
         Text(nfcStatus)
         Text(
             when {
-                record == null -> "Nema pripremljenih odgovora."
-                record?.responseText == null -> "Probni zahtev je primljen sa terminala."
-                else -> "Probni odgovor je spreman za predaju."
+                offered != null -> "Probni odgovor je spreman. Prislonite otključan telefon na terminal."
+                deliveredId != null -> "Predato terminalu. Ishod saopštava radnik."
+                else -> "Nema pripremljenih odgovora."
             }
         )
 
         Spacer(Modifier.height(8.dp))
-        Text("NFC proba iz zadatka 9.2", style = MaterialTheme.typography.titleMedium)
-        Text("Za probu sa terminalom telefon mora biti otključan.")
+        Text("NFC proba sa jednim prislanjanjem", style = MaterialTheme.typography.titleMedium)
+        Text("Šalje izmišljen odgovor iz contracts/examples/submission.json sa novim identifikatorom.")
         Button(
             onClick = {
-                record?.let { current -> scope.launch {
-                    record = withContext(Dispatchers.IO) {
-                        store.prepareResponse(
-                            current.requestId,
-                            JSONObject().put("message", "TapNi NFC test").toString()
-                        )
-                        store.get()
-                    }
-                } }
+                val id = UUID.randomUUID()
+                HceSlot.slot.offer(ReadyResponse(id, probeSubmission(id)))
+                offered = id
+                deliveredId = null
             },
-            enabled = record != null && record?.responseText == null,
+            enabled = offered == null,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Pripremi probni odgovor")
+            Text("Ponudi probni odgovor terminalu")
         }
         Button(
             onClick = {
-                record?.let { current -> scope.launch {
-                    record = withContext(Dispatchers.IO) {
-                        store.clear(current.requestId)
-                        store.get()
-                    }
-                } }
+                HceSlot.slot.withdraw()
+                offered = null
             },
-            enabled = record != null,
+            enabled = offered != null,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Obriši probni odgovor")
+            Text("Povuci probni odgovor")
         }
     }
 }
+
+private fun probeSubmission(id: UUID): String = JSONObject()
+    .put("v", 1)
+    .put("submission_id", id.toString())
+    .put("process_id", "0193f2a4-8a00-7c10-9e00-112233445566")
+    .put(
+        "values",
+        JSONObject()
+            .put("personal.first_name", "Đorđe")
+            .put("personal.last_name", "Šćepanović")
+            .put("contact.email", "djordje.simulacija@example.com")
+    )
+    .toString()

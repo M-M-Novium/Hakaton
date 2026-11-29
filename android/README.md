@@ -1,6 +1,6 @@
 # Android moduli
 
-`nfc-core` sadrži preneti APDU protokol; `terminal-app` je NFC čitač, a `user-app` emulira karticu. Aplikacija korisnika ima četiri dela u Jetpack Compose-u: Profil, Skeniraj, Pripremljeno i Istorija. NFC proba je u delu Pripremljeno. Tok sa jednim prislanjanjem iz `TAPNI_SPEC.md` dolazi u `mvp-flow-a`.
+`nfc-core` sadrži APDU protokol i oba kraja toka sa jednim prislanjanjem; `terminal-app` je NFC čitač koji pročitan odgovor šalje serveru, a `user-app` emulira karticu. Aplikacija korisnika ima četiri dela u Jetpack Compose-u: Profil, Skeniraj, Pripremljeno i Istorija. NFC proba je u delu Pripremljeno.
 
 ## Preduslovi
 
@@ -36,26 +36,32 @@ Posle uspešnog build-a izlazni fajlovi su `android/terminal-app/build/outputs/a
 1. Pošaljite `terminal-app-debug.apk` na terminalski telefon, a `user-app-debug.apk` na korisnički telefon. Može prenos datoteke ili privatna poruka; za ovu probu nije potreban USB debugging.
 2. Na svakom telefonu otvorite primljeni APK i dozvolite instalaciju iz te aplikacije ako Android to zatraži. Instalirajte odgovarajući APK i otvorite aplikaciju.
 3. Pri sledećem build-u pošaljite novi APK na isti telefon i instalirajte ga preko postojeće debug aplikacije. Ako Android odbije ažuriranje zbog različitog potpisa, prvo proverite da li je u pitanju isti debug build; deinstaliranje briše lokalne podatke te aplikacije.
-4. Na korisničkom telefonu proverite delove **Profil**, **Skeniraj**, **Pripremljeno** i **Istorija**. Na terminalskom telefonu proverite da se vide podešavanja i dugme **Započni NFC probu**.
+4. Na korisničkom telefonu proverite delove **Profil**, **Skeniraj**, **Pripremljeno** i **Istorija**. Na terminalskom telefonu proverite da se vide podešavanja i deo **Predaja** sa porukom **Čekam telefon**.
 
 ## AID i NFC uloge
 
 AID TapNi HCE aplikacije je `F0010203040506` (sedam bajtova `F0 01 02 03 04 05 06`, kategorija `other`). Čitač u `terminal-app` bira taj AID komandom SELECT, a `user-app` ga registruje u `res/xml/apduservice.xml`. Ista vrednost je u `nfc-core` (`ApduProtocol.AID`); pri promeni AID-a moraju se uskladiti sva tri mesta. Detalji APDU komandi su u `contracts/nfc-apdu.md`.
 
-Trenutna proba koristi dva prislanjanja: prvo prenosi probni zahtev, drugo pripremljeni odgovor. Tok predaje jednim prislanjanjem je zadatak `mvp-flow-a` 9.1–9.5.
+Predaja ide jednim prislanjanjem (`mvp-flow-a` 9.1–9.2): telefon korisnika nudi jedan spreman odgovor (`ReadyResponseSlot`, `CardResponder` u `nfc-core`), a terminal ga samo čita (`SubmissionReader`), trajno sačuva, potvrdi telefonu i pošalje serveru (`POST /api/terminal/submissions`). Komande za slanje zahteva sa terminala na telefon (`BEGIN_REQUEST`, `WRITE_CHUNK`, `COMMIT_REQUEST`) telefon odbija sa `6D00`.
+
+## Terminal i server (9.2)
+
+Pročitan odgovor terminal upisuje u `noBackupFilesDir/outbox/` (jedan fajl po `submission_id`) pre potvrde telefonu. Zatim ga šalje serveru sa `X-Desk-Key` i briše čim server da presudu: prihvaćen (`200`) ili odbijen (`400 invalid_request`, `404 process_not_found`, `409 submission_closed`, `422 invalid_submission`). Bez presude (mreža, istek roka od 10 s, `5xx`, nepoznat odgovor ili `404` bez koda iz ugovora, npr. pogrešna adresa) odgovor ostaje i šalje se ponovo posle 1, 2, 4, 8, pa na svakih 15 s, kao i odmah posle čuvanja podešavanja i pri pokretanju aplikacije. `401` (pogrešan ključ) takođe zadržava odgovor dok se podešavanja ne isprave: telefon ga je već predao, pa bi brisanje značilo gubitak. Ponovljeno slanje je bezbedno jer server isti `submission_id` prima kao duplikat. Sadržaj odgovora se ne prikazuje i ne upisuje u logove.
+
+`./gradlew :terminal-app:testDebugUnitTest` pokreće `SubmissionOutboxTest` sa lažnim HTTP serverom: prihvatanje, odbijanje (422) i ostali kodovi, nedostupan server pa povratak (jedan uspešan zahtev, odgovor obrisan), nastavak slanja posle ponovnog pokretanja i čuvanje pri `401`.
 
 ## Proba na dva telefona
 
-Oba telefona moraju imati uključen NFC, a telefon korisnika mora biti otključan. Instalirati `terminal-app` na jedan, `user-app` na drugi telefon.
+Oba telefona moraju imati uključen NFC, a telefon korisnika mora biti otključan. Instalirati `terminal-app` na jedan, `user-app` na drugi telefon. Na terminalu podesiti adresu servera i ključ šaltera (vidi 9.6 i 9.7).
 
-1. Otvoriti obe aplikacije, na korisničkom telefonu deo **Pripremljeno**, a na terminalu pritisnuti **Započni NFC probu**.
-2. Prisloniti telefone. Terminal prikazuje da je zahtev predat; telefon korisnika prikazuje da je zahtev primljen.
-3. Na telefonu korisnika pritisnuti **Pripremi probni odgovor**.
-4. Ponovo prisloniti telefone. Terminal treba da prikaže **NFC proba je uspela**.
+1. Na korisničkom telefonu otvoriti deo **Pripremljeno** i pritisnuti **Ponudi probni odgovor terminalu**.
+2. Prisloniti telefone. Telefon korisnika prikazuje **Predato terminalu**, a terminal **Pročitano, šaljem serveru…**, pa ishod servera.
+3. Probni odgovor je izmišljen (`contracts/examples/submission.json` sa novim `submission_id`) i upućuje na proces koji ne postoji, pa server odgovara `404 process_not_found` i terminal prikazuje **Ovaj proces se ne obrađuje na ovom šalteru**. To potvrđuje ceo put telefon → NFC → terminal → server. Pravi odgovori dolaze sa ekranom „Prisloni telefon“ (8.4).
+4. Bez pokrenutog servera terminal prikazuje da odgovor čeka i šalje ga sam kad server proradi.
 
-Ova proba koristi izmišljeni JSON i ne zahteva server. Dva prislanjanja potvrđuju da preneti protokol radi kao u izvornoj NFC grani; produkcijski TapNi tok će koristiti jedno prislanjanje.
+Izlazak iz dela **Pripremljeno** povlači ponuđen odgovor; prislanjanje tada daje **Nema pripremljenog odgovora**.
 
-Fizičku probu na dva telefona potvrdio je član tima 28.11.2026; automatski testovi protokola i HCE servisa i build oba APK-a prošli su na razvojnom računaru.
+Probu sa dva prislanjanja iz izvorne NFC grane potvrdio je član tima 28.11.2026; tok sa jednim prislanjanjem još nije proban na telefonima (`mvp-flow-a` 9.4).
 
 ## Provera navigacije aplikacije korisnika
 
