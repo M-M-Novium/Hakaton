@@ -247,9 +247,11 @@ class MainActivity : Activity() {
         LinearLayout.LayoutParams.WRAP_CONTENT,
     ).apply { topMargin = dp(16) }
 
+    // Same card as the WebApp: 16 dp corners and a 1 dp border in the border token.
     private fun rounded(color: Int) = GradientDrawable().apply {
-        cornerRadius = dp(20).toFloat()
+        cornerRadius = dp(16).toFloat()
         setColor(color)
+        setStroke(dp(1), getColor(R.color.border))
     }
 
     private fun toneColor(tone: Tone): Int = getColor(

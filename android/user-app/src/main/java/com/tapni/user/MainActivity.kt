@@ -54,7 +54,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         CrashLog.install(this)
         setContent {
-            MaterialTheme {
+            TapNiTheme {
                 TapNiApp(gate)
                 LastCrashDialog()
             }

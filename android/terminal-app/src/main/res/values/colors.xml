@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#FFF7F7F8</color>
-    <color name="foreground">#FF1B1B1F</color>
-    <color name="muted">#FF5F6068</color>
-    <color name="tone_neutral">#FFE8EAF2</color>
-    <color name="tone_progress">#FFDCE7FF</color>
-    <color name="tone_success">#FFD6F2DD</color>
-    <color name="tone_warning">#FFFFEFC7</color>
-    <color name="tone_error">#FFFFDAD6</color>
-    <color name="on_tone">#FF1B1B1F</color>
+    <!-- WebApp tokens (webapp/src/index.css): background, foreground, muted-foreground, primary. -->
+    <color name="background">#FFF8FAF9</color>
+    <color name="foreground">#FF202D29</color>
+    <color name="muted">#FF56635D</color>
+    <color name="primary">#FF245544</color>
+    <!-- Status surfaces: card, accent-surface, a success tint, warning-surface, destructive tint. -->
+    <color name="tone_neutral">#FFFFFFFF</color>
+    <color name="tone_progress">#FFEEF4EF</color>
+    <color name="tone_success">#FFE4F1E8</color>
+    <color name="tone_warning">#FFF8F3E9</color>
+    <color name="tone_error">#FFF6E9E8</color>
+    <color name="on_tone">#FF202D29</color>
+    <color name="border">#FFDBE4DE</color>
 </resources>
