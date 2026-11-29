@@ -117,7 +117,7 @@ podatke, poziva analizator i čuva dokumente; analizator upisuje vrednosti u obr
 - [ ] 11.3 Proći tok B (odgovor pripremljen unapred, aplikacija zatvorena pa otvorena, telefon bez mreže pri prislanjanju) i odbijanje (ručno pokvaren odgovor preko simulatora, radnik vidi sporna polja); provera: zabeležen ishod
 - [ ] 11.4 Proći tok C sa novim PDF-om: otpremanje, ispravka mapiranja, potvrda, nov proces, štampa QR koda, pa tok A za taj proces; provera: zabeležen ishod
 - [ ] 11.5 Proveriti brisanje: posle „Odštampano“ baza nema vrednosti ni dokumente, a logovi API-ja i terminala ne sadrže vrednosti polja; provera: upit nad bazom i pretraga logova za demo JMBG
-- [ ] 11.6 Pokrenuti `openspec validate mvp-flow-a --strict`; provera: bez grešaka
+- [x] 11.6 Pokrenuti `openspec validate mvp-flow-a --strict`; provera: bez grešaka (29.11.2026.)
 
 ## Workflow follow-up
 

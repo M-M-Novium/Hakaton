@@ -111,3 +111,23 @@ terminal, kako bi se server i WebApp mogli razvijati i proveravati bez telefona 
 #### Scenario: Simulator sa pogrešnim ključem
 - **WHEN** se simulator pokrene sa nepoznatim ključem šaltera
 - **THEN** ispisuje da je ključ odbijen i završava sa greškom
+
+### Requirement: Dokumentacija i spisak licenci trećih lica
+Repozitorijum SHALL u korenu sadržati korisničku i tehničku dokumentaciju (`README.md`: pokretanje, uputstvo za
+korisnike, podešavanja, održavanje i dalji razvoj) i spisak svih biblioteka, zavisnosti, Docker slika, fontova i
+drugih materijala trećih lica sa licencama (`LICENCE-TRECIH-LICA.md`). Spisak MUST obuhvatiti i posredne
+zavisnosti i za svaku navesti da li se isporučuje ili služi samo za build i testove.
+
+#### Scenario: Brzi start iz README-ja
+- **GIVEN** svež klon repoa, `.env` napravljen od `.env.example` i računar sa Docker-om
+- **WHEN** se izvrše komande iz odeljka o pokretanju u `README.md`
+- **THEN** sistem radi, a brza provera API-ja daje odgovore opisane u README-ju
+
+#### Scenario: Nova zavisnost
+- **WHEN** se u neku komponentu doda nova biblioteka
+- **THEN** isti PR je upisuje u `LICENCE-TRECIH-LICA.md`, sa verzijom i licencom
+
+#### Scenario: Copyleft licenca
+- **GIVEN** zavisnost pod licencom GPL, AGPL, LGPL, MPL ili EPL
+- **WHEN** se pročita spisak licenci
+- **THEN** spisak navodi gde se ta zavisnost koristi, da li se isporučuje i šta licenca znači za upotrebu

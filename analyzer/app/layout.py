@@ -687,14 +687,14 @@ def read_page(page: pymupdf.Page) -> PageLayout:
         blanks = []
         phs, pvs = _pixel_segments(page)
         # potezi slova nisu linije: crta unutar okvira prepoznatog teksta se odbacuje
-        boxes = [p.rect for p in phrases if any(ch.isalnum() for ch in p.text)]
+        text_rects = [p.rect for p in phrases if any(ch.isalnum() for ch in p.text)]
         hs += [
             (y, a, b) for y, a, b in phs
-            if not any(r[1] + 1 < y < r[3] - 0.5 and overlap_x((a, 0, b, 0), r) > 0.5 * (b - a) for r in boxes)
+            if not any(r[1] + 1 < y < r[3] - 0.5 and overlap_x((a, 0, b, 0), r) > 0.5 * (b - a) for r in text_rects)
         ]
         vs += [
             (x, a, b) for x, a, b in pvs
-            if not any(r[0] - 0.5 <= x <= r[2] + 0.5 and overlap_y((0, a, 0, b), r) > 0.5 * (b - a) for r in boxes)
+            if not any(r[0] - 0.5 <= x <= r[2] + 0.5 and overlap_y((0, a, 0, b), r) > 0.5 * (b - a) for r in text_rects)
         ]
     combs, hs_rest = _combs(hs, vs)
     hs_merged = _merge(hs_rest)
