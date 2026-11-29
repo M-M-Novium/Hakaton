@@ -24,6 +24,7 @@ builder.Services
     .AddRealtime()
     .AddAnalyzerClient()
     .AddPdf()
+    .AddProcesses()
     .AddSubmissions();
 
 var app = builder.Build();

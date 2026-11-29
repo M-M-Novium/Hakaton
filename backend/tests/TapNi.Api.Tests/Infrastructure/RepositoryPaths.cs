@@ -11,6 +11,10 @@ public static class RepositoryPaths
     /// <summary><c>contracts/</c> je pored <c>catalog/</c> (i u repou i u slici <c>backend-tests</c>).</summary>
     public static string ContractsDirectory { get; } = FindContractsDirectory();
 
+    /// <summary><c>samples/</c> (demo obrasci) je pored <c>catalog/</c>.</summary>
+    public static string SamplesDirectory { get; } =
+        Path.Combine(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(CatalogDirectory))!, "samples");
+
     private static string FindCatalogDirectory()
     {
         if (Environment.GetEnvironmentVariable(CatalogVariable) is { Length: > 0 } configured)

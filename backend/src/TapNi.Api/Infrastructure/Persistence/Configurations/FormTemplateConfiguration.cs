@@ -14,6 +14,7 @@ internal sealed class FormTemplateConfiguration : IEntityTypeConfiguration<FormT
         builder.Property(x => x.Mapping).HasColumnType("jsonb");
         builder.Property(x => x.AnalyzerVersion).HasMaxLength(64);
         builder.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+        builder.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
         builder.HasOne(x => x.Institution)
             .WithMany()
             .HasForeignKey(x => x.InstitutionId)

@@ -15,7 +15,7 @@ Ne čeka se arhiviranje te promene. Ugovori u `contracts/` su već zaključani, 
 
 - **Obrasci:** radnik otprema PDF sa poljima; analizator izvuče polja i po pravilima predloži standardne ključeve; radnik ispravi i potvrdi mapiranje, koje se čuva uz PDF. Puni CRUD.
 - **Procesi:** radnik pravi procese od potvrđenih obrazaca (više-prema-više, bar jedan obrazac). Proces ima listu polja, javno dostupnu, i stalan QR kod koji WebApp prikazuje za štampu. Puni CRUD.
-- **Demo podaci:** procesi „Upis na master“ (dva obrasca) i „Zahtev za potvrdu o studiranju“ postoje posle pokretanja, sa potvrđenim mapiranjima.
+- **Demo podaci:** procesi „Prijava teme završnog rada“, „Odbrana završnog rada“ i „Upis u školsku 2026/2027. godinu“ (po jedan obrazac iz `samples/`) postoje posle pokretanja, sa potvrđenim mapiranjima.
 - **Aplikacija korisnika:** profil po ključevima iz kataloga u šifrovanoj bazi, otključavanje biometrijom, skeniranje QR koda procesa, preuzimanje polja, popunjavanje iz profila i dopuna, potvrda, lista pripremljenih odgovora (priprema unapred), predaja terminalu, istorija.
 - **Predaja:** terminal jednim prislanjanjem pročita odgovor sa telefona (NFC) i pošalje ga serveru jednim HTTP zahtevom uz ključ šaltera; čuva ga samo dok server ne odgovori.
 - **Server:** verifikuje odgovor prema poljima procesa; ispravan popuni u PDF-ove procesa (latinica sa dijakriticima i ćirilica) i javi WebApp-u šaltera; od odbijenog čuva samo spisak spornih polja. Prijem je idempotentan po identifikatoru sa telefona.

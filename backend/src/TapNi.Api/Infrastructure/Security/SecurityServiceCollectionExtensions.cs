@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using TapNi.Api.Infrastructure.Persistence;
@@ -60,6 +61,29 @@ public static class SecurityServiceCollectionExtensions
                         }
 
                         return Task.CompletedTask;
+                    },
+
+                    // Potpis i rok nisu dovoljni: posle brisanja baze (docker compose down -v) stari token bi nosio
+                    // ustanovu i šalter kojih više nema. Radnik iz tokena mora postojati sa istom ustanovom i šalterom;
+                    // token bez šaltera ovde prolazi, a odbija ga politika radnika (403).
+                    OnTokenValidated = async context =>
+                    {
+                        var principal = context.Principal!;
+                        if (principal.GetUserId() is not { } userId)
+                        {
+                            return;
+                        }
+
+                        var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                        var institutionId = principal.GetInstitutionId();
+                        var deskId = principal.GetDeskId();
+                        var exists = await db.Users.AnyAsync(
+                            x => x.Id == userId && x.InstitutionId == institutionId && (deskId == null || x.DeskId == deskId),
+                            context.HttpContext.RequestAborted);
+                        if (!exists)
+                        {
+                            context.Fail("Nalog iz tokena više ne postoji; potrebna je nova prijava.");
+                        }
                     },
                 };
             });

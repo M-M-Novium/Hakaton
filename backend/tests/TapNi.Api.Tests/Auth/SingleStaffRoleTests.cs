@@ -7,14 +7,14 @@ namespace TapNi.Api.Tests.Auth;
 
 /// <summary>
 /// Task 4.10: jedna uloga osoblja – šalterski radnik vezan za šalter (spec staff-auth, TAPNI_SPEC.md 4.4).
-/// Da radnik prolazi proveru pristupa na rutama obrazaca, procesa i podnesaka (501, ne 401/403) proverava
-/// <see cref="NotImplementedRoutesTests.Worker_gets_501_on_every_staff_route"/>.
+/// Da radnik prolazi proveru pristupa na rutama obrazaca, procesa i podnesaka (ne 401/403) proverava
+/// <see cref="RouteAccessTests.No_staff_route_answers_not_implemented"/>.
 /// </summary>
 public sealed class SingleStaffRoleTests(PostgresServer server)
 {
     /// <summary>Sve službene rute: tok A i C, plus rute koje već rade.</summary>
     private static IEnumerable<(string Method, string Path)> WorkerRoutes() =>
-        NotImplementedRoutesTests.StaffRoutes.Concat(NotImplementedRoutesTests.DeliveredStaffRoutes).Concat(
+        RouteAccessTests.StaffRoutes.Concat(
         [
             ("GET", "/api/auth/me"),
             ("POST", "/api/realtime/ping"),

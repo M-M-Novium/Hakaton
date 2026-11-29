@@ -15,8 +15,8 @@ docker compose ps                          # db i api treba da budu healthy
 ```
 
 API sluša na `http://localhost:8080` (port je `API_PORT` iz `.env`). Pri pokretanju primenjuje EF migracije i dodaje
-demo podatke (ustanova, „Šalter 1“, nalog `sluzbenik`), ako ih nema. Brza provera je u [`README.md`](../README.md)
-u korenu.
+demo podatke (ustanova, „Šalter 1“, nalog `sluzbenik` i demo obrasci i procesi iz `samples/`), ako ih nema. Brza
+provera je u [`README.md`](../README.md) u korenu.
 
 ## Pokretanje lokalno (.NET 11 SDK)
 
@@ -45,10 +45,13 @@ Pomoćni delovi u `tests/TapNi.Api.Tests/Infrastructure/`: `RunningApi` (API + b
 (test podešavanja), `FakeAnalyzerHandler` (lažni analizator), `TestTokens` (ručno sastavljen JWT), `TempCatalog`
 (namerno pokvaren katalog), `DeskConnection` (SignalR veza kroz TestServer; beleži `Ping` i događaje podnesaka),
 `FakeAnalyzerHandler.Filling(...)` i `FillCall` (lažni `/fill` koji pamti delove `file` i `request`),
-`ContractExamples` (primeri iz `contracts/examples/`), `TestData` (proces sa potvrđenim obrascem, drugi šalter i
-druga ustanova upisani direktno u bazu), `Terminal` i `Staff` (zahtevi terminala i radnika) i `CapturedLogs`
-(hvatanje logova API-ja). `RunningApi.StartAsync(..., configureServices: ...)` menja servise za jedan test, na
-primer lažni sat (`FakeTimeProvider`).
+`FakeAnalyzerHandler.Analyzing(...)` (lažni `/analyze`, pamti otpremljene fajlove), `TestPdfs` (pravi AcroForm PDF
+sa zadatim poljima ili običan PDF zadatih stranica), `ContractExamples` (primeri iz `contracts/examples/`),
+`TestData` (obrasci, proces sa potvrđenim obrascima, drugi šalter i druga ustanova upisani direktno u bazu),
+`Terminal` i `Staff` (zahtevi terminala i radnika, uključujući otpremanje obrasca) i `CapturedLogs` (hvatanje logova
+API-ja). `RunningApi.StartAsync(..., configureServices: ...)` menja servise za jedan test, na primer lažni sat
+(`FakeTimeProvider`), a `overrides` podešavanja (npr. `PublicApi:ProcessRequestsPerMinute`). Testovi počinju bez
+demo obrazaca (`Seed:DemoForms=false`); seed demo obrazaca proverava `DemoFormsSeederTests`.
 
 `ContractsTests` poredi rute, hubove i događaje iz koda sa tabelama u `contracts/*.md`: nova ruta bez ugovora ili
 ruta iz ugovora koje nema u kodu obara test.
@@ -71,9 +74,10 @@ namespace foldera iznad njih.
 
 | Uloga | Slice-ovi i delovi |
 | --- | --- |
-| 1 – backend: jezgro i podnesci | `Auth`, `Health`, `Realtime`, `Terminal`, `Submissions`, `Catalog`; `Infrastructure/`, `Program.cs`, EF migracije, `docker-compose.yml` |
-| 2 – obrasci, procesi i analizator | `Templates`, `Processes`, `FormAnalysis` |
+| 1 – backend: jezgro, podnesci, obrasci i procesi | `Auth`, `Health`, `Realtime`, `Terminal`, `Submissions`, `Catalog`, `Templates`, `Processes`; `Infrastructure/`, `Program.cs`, EF migracije, `docker-compose.yml`, `samples/` |
+| 2 – analizator | `FormAnalysis`, `analyzer/` (analiza i popunjavanje, `contracts/analyzer-api.md`) |
 
+`Templates` i `Processes` (mvp-flow-a grupa 3) radi uloga 1 po dogovoru tima od 29.11.2026.
 `Infrastructure/`, `Program.cs` i migracije menja samo uloga 1; uloga 2 javlja šta joj treba
 (`openspec/changes/bootstrap-architecture/tasks.md`, „Pravila da se uloge ne sudaraju“).
 
@@ -85,7 +89,8 @@ namespace foldera iznad njih.
 3. Svaka ruta izričito navodi pristup: `RequireAuthorization(AuthPolicies.Clerk)` za radnika,
    `AuthPolicies.Terminal` za terminal ili `AllowAnonymous()` za javno. Bez toga važi podrazumevana politika
    (prijavljen radnik).
-4. Ruta koja još nije isporučena: `MapNotImplemented(...)` vraća `501 not_implemented` (ProblemDetails).
+4. Greške su ProblemDetails sa poljem `code` iz ugovora (npr. `TemplateErrors`, `ProcessErrors`); telo zahteva se
+   čita bez izuzetaka sa sadržajem (`Infrastructure/Http/JsonBody`).
 5. Poziv `app.Map<Ime>Endpoints()` u `Program.cs` i testovi u `tests/TapNi.Api.Tests/<Ime>/`.
 
 ## Migracije (uloga 1)
@@ -96,6 +101,66 @@ dotnet ef migrations add <Ime> --project backend/src/TapNi.Api --output-dir Infr
 ```
 
 Nikad se ne menja postojeća migracija; izmena oblika ide novom migracijom. API ih primenjuje sam pri pokretanju.
+
+## Obrasci i procesi (tok C)
+
+Radnik otprema prazan PDF obrazac, analizator predlaže mapiranje, radnik ga ispravlja i potvrđuje, pa od potvrđenih
+obrazaca pravi procese. Oblik poruka je u `contracts/staff-api.md` („Obrasci“, „Procesi“) i
+`contracts/phone-api.md`; kod je u `Features/Templates/` i `Features/Processes/`.
+
+| Metod | Ruta | Ko | Šta radi |
+| --- | --- | --- | --- |
+| `GET` | `/api/templates` | radnik | obrasci ustanove, najnoviji prvi, bez mapiranja |
+| `POST` | `/api/templates` | radnik | otpremanje PDF-a (`multipart/form-data`: `file`, `name`); analiza i nacrt (`201`) |
+| `GET` | `/api/templates/{id}` | radnik | obrazac sa mapiranjem |
+| `GET` | `/api/templates/{id}/file` | radnik | originalni prazan PDF (`inline`) |
+| `PUT` | `/api/templates/{id}` | radnik | naziv i potvrđeno mapiranje; obrazac postaje `confirmed` |
+| `POST` | `/api/templates/{id}/reanalyze` | radnik | ponovna analiza; obrazac je ponovo nacrt (`409` ako je u procesu) |
+| `DELETE` | `/api/templates/{id}` | radnik | brisanje; `409 template_in_use` ako bi proces ostao prazan |
+| `GET` | `/api/processes` | radnik | procesi ustanove po nazivu, sa obrascima, brojem polja i `qr_text` |
+| `POST` | `/api/processes` | radnik | nov proces (`{name, template_ids}`, `201`) |
+| `GET` | `/api/processes/{id}` | radnik | proces sa poljima (`fields`) |
+| `PUT` | `/api/processes/{id}` | radnik | naziv i obrasci; `qr_text` se ne menja |
+| `DELETE` | `/api/processes/{id}` | radnik | brisanje; obrasci ostaju |
+| `GET` | `/api/public/processes/{process_id}` | javno | polja procesa za aplikaciju korisnika; najviše 60 zahteva u minutu po adresi |
+
+- **Otpremanje** (`Staff/UploadTemplate.cs`): najviše 10 MB, PDF zaglavlje (`%PDF-`), pa `AnalyzerClient.AnalyzeAsync`
+  (rok `Analyzer:AnalyzeTimeoutSeconds`, 30 s). Greška fajla iz analizatora (`unsupported_file`, `file_too_large`,
+  `unreadable_file`) ide radniku istim kodom; sve ostalo je `503 analyzer_unavailable`. Ako analiza ne uspe, ništa
+  se ne čuva.
+- **Potvrda** (`Staff/SaveTemplate.cs`, `Mapping/MappingRules.cs`): pravila iz ugovora, a nazive AcroForm polja i
+  veličine stranica čita `Infrastructure/Pdf/PdfFormInspector` (iText) iz sačuvanog PDF-a. Svako sporno polje
+  dobija jedan razlog (`MappingReasons`) u `422 invalid_mapping`. Izmena obrasca koji je u procesu ne sme da
+  napravi isti ključ sa dva tipa (`409 field_conflict`).
+- **Polja procesa** se ne čuvaju, nego računaju pri svakom čitanju (`Fields/ProcessFields.Compute`): unija po
+  ključu, obavezno ako je obavezno u bar jednom obrascu, bez `ignored` i `auto`. Isti ključ sa dva tipa
+  (`ProcessFields.FindTypeConflicts`) odbija proces sa `409 field_conflict`.
+- **QR tekst** je `tapni://process?v=1&u=<PUBLIC_API_URL>&p=<id>` (`ProcessQrText`). Adresa je `PublicApi:Url`, u
+  Compose-u `PUBLIC_API_URL` iz `.env`; mora biti adresa koju telefon vidi u lokalnoj mreži, a API ne kreće sa
+  neispravnom adresom.
+- **Brisanje** ne uklanja red: obrisan obrazac ili proces dobija `deleted_at`, nestaje iz lista i ruta, a podnesci
+  koji već čekaju na šalteru zadržavaju proces i dokumente. QR kod obrisanog procesa daje `404 process_not_found`.
+
+### Demo obrasci (`samples/`)
+
+Pri pokretanju `Persistence/Seeding/DemoFormsSeeder` čita `samples/demo-processes.json` i za svaki proces pravi
+potvrđene obrasce iz `samples/<ime>.pdf` i `samples/<ime>.mapping.json`. Sada su to tri procesa sa po jednim
+obrascem: „Prijava teme završnog rada“, „Odbrana završnog rada“ i „Upis u školsku 2026/2027. godinu“ (ŠV-20).
+Seed je idempotentan po nazivu: obrazac ili proces sa istim nazivom se ne dodaje ponovo, ni kad ga je radnik
+obrisao. Isključuje se sa `Seed__DemoForms=false`, a folder je `Seed__DemoFormsPath` (podrazumevano `samples`).
+
+Kako se dodaje demo obrazac:
+
+1. Prazan PDF (bez ičijih podataka) u `samples/<ime>.pdf`.
+2. Predlog analizatora: `docker compose run --rm --no-deps -v "${PWD}/samples:/samples:ro" -v "${PWD}/contracts:/app/contracts:ro" --entrypoint python analyzer -m app.cli /samples/<ime>.pdf`
+   (sa `--preview` dobija se PDF sa iscrtanim mestima upisa).
+3. Predlog sačuvaj kao `samples/<ime>.mapping.json` i potvrdi ga: `required` za svako `profile` i `manual` polje,
+   kratak `field_slug` i čitljiva oznaka; `document_name` je naziv obrasca u sistemu.
+4. Dodaj `<ime>` u proces u `samples/demo-processes.json`.
+5. `DemoFormsSeederTests` proverava da mapiranje prolazi pravila potvrde za svoj PDF i da seed pravi procese.
+
+Obrazac dodat posle prvog pokretanja ulazi u bazu pri sledećem pokretanju; postojeći obrazac sa istim nazivom se ne
+menja (za izmenu: `docker compose down -v` briše bazu).
 
 ## Podnesci i terminal (uloga 1)
 
@@ -147,7 +212,7 @@ potvrđen obrazac procesa, redom kao u procesu, šalje prazan obrazac, potvrđen
 - neuspeh jednog dokumenta ne poništava prijem: dokument je `failed` sa kodom iz `contracts/staff-api.md`
   (`analyzer_unavailable` kad analizator ne radi ili još nema `/fill`), a radnik ga pravi ponovo rutom `retry`.
 
-iText ostaje u API-ju samo za čitanje PDF-a (npr. provera `pdf_field_name` u `mvp-flow-a` 3.3).
+iText ostaje u API-ju samo za čitanje PDF-a (`PdfFormInspector`, provera mesta upisa pri potvrdi mapiranja).
 
 **Završetak:** `printed` i `DELETE` brišu vrednosti, sporna polja i dokumente, a ostaje prazan zapis `closed`
 (identifikator, šalter, proces, vremena) do `delete_after`. Tako ponovljen zahtev terminala dobija `409` i ne vraća

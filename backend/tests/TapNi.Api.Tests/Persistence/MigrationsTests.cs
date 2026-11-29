@@ -14,7 +14,8 @@ namespace TapNi.Api.Tests.Persistence;
 
 /// <summary>
 /// Task 4.12: druga migracija dovodi šemu na model iz TAPNI_SPEC.md 5.2 – nad praznom bazom i nad bazom koja je
-/// na početnoj migraciji i ima podatke starog modela; seed i dalje radi.
+/// na početnoj migraciji i ima podatke starog modela; seed i dalje radi. Treća (mvp-flow-a grupa 3) dodaje vremena
+/// izmene i brisanje obrazaca i procesa bez uklanjanja reda.
 /// </summary>
 public sealed class MigrationsTests(PostgresServer server)
 {
@@ -22,7 +23,7 @@ public sealed class MigrationsTests(PostgresServer server)
     private static readonly string[] RemovedTables = ["sessions", "form_packages", "form_package_templates"];
 
     [Fact]
-    public async Task Empty_database_gets_both_migrations_and_matches_the_model()
+    public async Task Empty_database_gets_all_migrations_and_matches_the_model()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var api = await RunningApi.StartAsync(server, cancellationToken);
@@ -30,7 +31,7 @@ public sealed class MigrationsTests(PostgresServer server)
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         var all = db.Database.GetMigrations().ToList();
-        Assert.Equal(2, all.Count);
+        Assert.Equal(3, all.Count);
         Assert.Equal(all, await db.Database.GetAppliedMigrationsAsync(cancellationToken));
         Assert.False(db.Database.HasPendingModelChanges(), "Model i snapshot migracija se razlikuju; treba nova migracija.");
         await AssertTablesAsync(api.Database.ConnectionString, cancellationToken);

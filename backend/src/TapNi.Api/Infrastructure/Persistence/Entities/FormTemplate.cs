@@ -25,4 +25,12 @@ public sealed class FormTemplate
     public string? AnalyzerVersion { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Obrisan obrazac: nije u listi, ne može u proces i ne otvara se, ali red ostaje dok ga koriste dokumenti
+    /// podnesaka koji još čekaju (oni nose naziv obrasca).
+    /// </summary>
+    public DateTimeOffset? DeletedAt { get; set; }
 }
