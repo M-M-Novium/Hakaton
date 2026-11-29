@@ -1,8 +1,10 @@
 // Shapes from contracts/staff-api.md ("Obrasci") and contracts/schemas/analysis-result.schema.json.
 
-export type FieldSource = 'profile' | 'manual' | 'ignored'
+export type FieldSource = 'profile' | 'manual' | 'ignored' | 'auto'
 
-export type FieldOption = { value: string; label: string }
+export type PdfRect = [number, number, number, number]
+export type PdfPagePlacement = { page: number; rect: PdfRect; segments?: PdfRect[] }
+export type FieldOption = { value: string; label: string; rect?: PdfRect }
 
 export type MappingField = {
   id: string
@@ -12,8 +14,9 @@ export type MappingField = {
   profile_key: string | null
   field_slug?: string | null
   required: boolean | null
+  auto_value?: 'current_date' | null
   options?: FieldOption[] | null
-  placement: { pdf_field_name: string } | Record<string, unknown>
+  placement: { pdf_field_name: string } | PdfPagePlacement
 }
 
 export type Mapping = {
