@@ -23,10 +23,6 @@ services:
     build:
       context: .
       dockerfile: analyzer/Dockerfile
-    environment:
-      TAPNI_EMBEDDING_URL: ${TAPNI_EMBEDDING_URL:-}
-      TAPNI_EMBEDDING_MODEL: ${TAPNI_EMBEDDING_MODEL:-}
-      TAPNI_EMBEDDING_API_KEY: ${TAPNI_EMBEDDING_API_KEY:-}
     ports:
       - "127.0.0.1:${ANALYZER_PORT:-8000}:8000"
     healthcheck:
@@ -53,6 +49,9 @@ services:
       Seed__ClerkPassword: ${Seed__ClerkPassword:?Podesi Seed__ClerkPassword u .env}
       Seed__DeskKey: ${Seed__DeskKey:?Podesi Seed__DeskKey u .env}
       Analyzer__BaseUrl: ${Analyzer__BaseUrl:-http://analyzer:8000}
+      SemanticMatching__Url: ${SemanticMatching__Url:-}
+      SemanticMatching__Model: ${SemanticMatching__Model:-}
+      SemanticMatching__ApiKey: ${SemanticMatching__ApiKey:-}
     ports:
       - "${API_PORT:-8080}:8080"
     healthcheck:

@@ -19,6 +19,14 @@ Opšta pravila (`TAPNI_SPEC.md` 4.3, 4.4):
 | `GET` | `/api/auth/me` | radnik | `{id, username, display_name, role, institution: {id, slug, name}, desk: {id, name}}` |
 | `POST` | `/api/realtime/ping` | radnik | probni signal (`realtime-events.md`) |
 | `GET` | `/api/form-analysis/status` | radnik | `{available, version, catalog_keys}` |
+| `POST` | `/api/form-analysis/analyze` | radnik | multipart `file`; predlog mapiranja praznog PDF obrasca |
+
+`POST /api/form-analysis/analyze` vraća [rezultat analize](schemas/analysis-result.schema.json).
+Backend opciono poredi neprepoznate oznake sa katalogom preko embedding endpointa podešenog promenljivama
+`SemanticMatching__Url`, `SemanticMatching__Model` i opcionim `SemanticMatching__ApiKey`.
+Predlog za polje bez ponuđenih opcija prolazi kada je sličnost iznad 0,80, razlika od drugog kandidata
+najmanje 0,05 i tip polja odgovara.
+Bez pouzdanog predloga ili dostupnog modela polje ostaje za ručni unos.
 
 Rute u nastavku isporučuje `mvp-flow-a`; do tada vraćaju `501 not_implemented`. Rute podnesaka rade. Dokumente
 pravi analizator (`analyzer-api.md`, `POST /fill`); dok on ne isporuči popunjavanje, svaki dokument je `failed`

@@ -27,8 +27,8 @@ WORDS = 1
 @dataclass(frozen=True)
 class Match:
     key: str
-    quality: int  # EXACT, WORDS ili 0 za semantičko poređenje
-    length: int  # broj reči sinonima; 0 za semantičko poređenje
+    quality: int  # EXACT ili WORDS
+    length: int  # broj reči sinonima; duže poklapanje je pouzdanije
 
 
 def _phrase_regex(phrase: str, prefix: bool) -> re.Pattern[str]:

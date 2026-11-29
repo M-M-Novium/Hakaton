@@ -26,6 +26,9 @@ builder.Services
     .AddPdf()
     .AddSubmissions();
 
+builder.Services.AddOptions<SemanticMatchingOptions>().BindConfiguration("SemanticMatching");
+builder.Services.AddSingleton<SemanticFieldMatcher>();
+
 var app = builder.Build();
 
 app.UseApiDefaults();

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 
 namespace TapNi.Api.Infrastructure.Analyzer;
@@ -25,13 +26,45 @@ public sealed record AnalyzerStatus(bool Available, string? Version, int? Catalo
     public static AnalyzerStatus Unavailable { get; } = new(false, null, null);
 }
 
+public sealed record AnalyzerAnalysisResponse(int StatusCode, JsonObject Body, IReadOnlySet<string> SemanticCandidates);
+
 /// <summary>
-/// Tipizovan klijent analizatora obrazaca (contracts/analyzer-api.md): provera zdravlja (<c>GET /health</c>) i
-/// popunjavanje dokumenta (<c>POST /fill</c>). Telo zahteva za popunjavanje nosi lične podatke, pa se ne loguje.
+/// Klijent za proveru zdravlja, analizu praznih obrazaca i popunjavanje PDF-a (contracts/analyzer-api.md).
+/// Telo zahteva za popunjavanje nosi lične podatke, pa se ne loguje.
 /// </summary>
 public sealed class AnalyzerClient(HttpClient http, IOptions<AnalyzerOptions> options, ILogger<AnalyzerClient> logger)
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+
+    public async Task<AnalyzerAnalysisResponse?> AnalyzeAsync(Stream pdf, string filename, CancellationToken cancellationToken)
+    {
+        using var content = new MultipartFormDataContent();
+        var file = new StreamContent(pdf);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        content.Add(file, "file", filename);
+
+        try
+        {
+            using var response = await http.PostAsync("analyze", content, cancellationToken);
+            var body = await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken);
+            if (body is null || (response.IsSuccessStatusCode && body["fields"] is not JsonArray)
+                || (int)response.StatusCode >= 500)
+            {
+                return null;
+            }
+            var candidates = response.Headers.TryGetValues("X-TapNi-Semantic-Candidates", out var values)
+                ? values.SelectMany(value => value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    .ToHashSet(StringComparer.Ordinal)
+                : new HashSet<string>(StringComparer.Ordinal);
+            return new((int)response.StatusCode, body, candidates);
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested
+            && error is HttpRequestException or OperationCanceledException or JsonException or IOException)
+        {
+            logger.LogWarning("Analiza obrasca nije dostupna ({Reason}).", error.GetType().Name);
+            return null;
+        }
+    }
 
     public async Task<AnalyzerStatus> GetStatusAsync(CancellationToken cancellationToken)
     {

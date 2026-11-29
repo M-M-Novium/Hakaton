@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import numpy as np
 import pytest
 
 from app.analysis import build_fields
-from app.config import Settings
-from app.field_matching import SemanticFieldMatcher
 from app.fields import RawField
 from app.rules import KeyMatcher, Rules
 from app.text import normalize, stem, tidy_label
@@ -76,37 +73,6 @@ def test_acroform_name_is_used_when_label_is_generic(matcher):
 
 def _raw(label, **kw):
     return RawField(label=label, page=0, rect=(10, 10, 100, 20), kind=kw.pop("kind", "line"), **kw)
-
-
-def test_semantic_fallback_only_for_unresolved_fields(catalog, monkeypatch):
-    semantic = SemanticFieldMatcher(catalog, Settings.from_env())
-    keys = [key.key for key in semantic.keys]
-    vectors = np.eye(len(keys))
-    accepted = vectors[keys.index("contact.email")]
-    alternative = vectors[keys.index("contact.phone")]
-    borderline = 0.80 * accepted + 0.60 * alternative
-    calls = []
-
-    def embed(texts):
-        calls.append(texts)
-        if len(calls) == 1:
-            return vectors
-        return np.array([accepted, borderline])
-
-    monkeypatch.setattr(semantic, "_embed", embed)
-    fields = build_fields(
-        [_raw("Ime"), _raw("Elektronsko sanduče"), _raw("Dodatna napomena"), _raw("Potpis", signature=True)],
-        catalog, Rules.load(), semantic=semantic,
-    )
-
-    assert calls[1:] == [["elektronsko sanduce", "dodatna napomena"]]
-    assert [(field.source, field.profile_key) for field in fields] == [
-        ("profile", "personal.first_name"),
-        ("profile", "contact.email"),
-        ("manual", None),
-        ("ignored", None),
-    ]
-    assert fields[2].field_slug == "dodatna_napomena"
 
 
 def test_rules_for_sources_and_types(catalog):

@@ -54,6 +54,13 @@ public sealed class FakeAnalyzerHandler : HttpMessageHandler
     public static FakeAnalyzerHandler Healthy() => new(_ => Task.FromResult(
         Json(HttpStatusCode.OK, $$"""{"status":"ok","version":"{{Version}}","catalog_keys":{{CatalogKeys}}}""")));
 
+    public static FakeAnalyzerHandler Analyzing(string body, string candidates) => new(_ =>
+    {
+        var response = Json(HttpStatusCode.OK, body);
+        response.Headers.Add("X-TapNi-Semantic-Candidates", candidates);
+        return Task.FromResult(response);
+    });
+
     /// <summary>Analizator odgovara, ali greškom.</summary>
     public static FakeAnalyzerHandler Failing(HttpStatusCode status = HttpStatusCode.InternalServerError) =>
         new(_ => Task.FromResult(Json(status, """{"detail":"greska"}""")));

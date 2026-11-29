@@ -6,7 +6,7 @@ Rute:
 
 Greške su application/problem+json sa poljem `code` (`unsupported_file`, `file_too_large`, `unreadable_file`,
 `invalid_request`), isti kodovi koje API vraća WebApp-u (contracts/staff-api.md). Servis ne zove spoljne
-servise kada je semantičko mapiranje isključeno. Prima samo prazne obrasce.
+servise i ne prima podatke korisnika, samo prazne obrasce.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, UploadFile
+from fastapi import FastAPI, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
@@ -22,7 +22,6 @@ from starlette.concurrency import run_in_threadpool
 from .analysis import analyze
 from .catalog import Catalog, load_catalog
 from .config import ANALYZER_VERSION, Settings
-from .field_matching import SemanticFieldMatcher
 from .models import AnalysisResult, HealthResponse
 from .pdf_input import InputError, check_pdf_bytes, file_too_large, open_pdf
 
@@ -42,7 +41,6 @@ def create_app(settings: Settings | None = None, catalog: Catalog | None = None)
     settings = settings or Settings.from_env()
     # Neispravan katalog zaustavlja pokretanje uz poruku koja imenuje sporni ključ.
     catalog = catalog or load_catalog(settings.catalog_dir)
-    semantic = SemanticFieldMatcher(catalog, settings) if settings.embedding_url and settings.embedding_model else None
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -71,21 +69,26 @@ def create_app(settings: Settings | None = None, catalog: Catalog | None = None)
         return HealthResponse(status="healthy", version=ANALYZER_VERSION, catalog_keys=len(catalog.profile_keys))
 
     @app.post("/analyze", response_model=AnalysisResult, response_model_exclude_unset=True)
-    async def analyze_form(file: UploadFile):
+    async def analyze_form(file: UploadFile, response: Response):
         limit = settings.max_upload_bytes
         if file.size is not None and file.size > limit:
             raise file_too_large(limit)
         data = await file.read(limit + 1)
         check_pdf_bytes(data, limit)
 
+        candidates: list[str] = []
+
         def work() -> AnalysisResult:
             pdf = open_pdf(data)
             try:
-                return analyze(pdf, catalog, file.filename, semantic=semantic)
+                return analyze(pdf, catalog, file.filename, semantic_candidates=candidates)
             finally:
                 pdf.close()
 
-        return await run_in_threadpool(work)
+        result = await run_in_threadpool(work)
+        if candidates:
+            response.headers["X-TapNi-Semantic-Candidates"] = ",".join(candidates)
+        return result
 
     return app
 

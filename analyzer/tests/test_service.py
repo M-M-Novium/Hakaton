@@ -23,6 +23,7 @@ def test_valid_pdf_returns_result_of_contract_shape(client, analysis_schema):
     assert body["analyzer_version"] == ANALYZER_VERSION == client.get("/health").json()["version"]
     assert body["document_name"] == "zahtev za potvrdu"
     assert [f["label"] for f in body["fields"]] == ["Ime", "Svrha zahteva"]
+    assert res.headers["x-tapni-semantic-candidates"] == body["fields"][1]["id"]
 
 
 def test_pdf_without_fields_is_rejected(client):

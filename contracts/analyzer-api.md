@@ -25,6 +25,9 @@ API tumači kao „analizator nije dostupan“.
 
 ### `POST /analyze`
 
+Zaglavlje odgovora `X-TapNi-Semantic-Candidates` opciono navodi ID-jeve neprepoznatih polja odvojene zarezom.
+Backend koristi tu listu za semantičko poređenje. Oblik JSON rezultata ostaje isti.
+
 `multipart/form-data` sa poljem `file` (PDF, najviše 10 MB). `200` sa rezultatom prema
 `schemas/analysis-result.schema.json`. Greške i pravila izvlačenja opisuje `analyzer/README.md`.
 
