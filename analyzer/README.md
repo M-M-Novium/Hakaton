@@ -1,7 +1,7 @@
 # TapNi analizator
 
 Servis koji iz praznog PDF obrasca izvlači polja za popunjavanje i za svako predlaže standardni ključ iz
-kataloga. Radi po pravilima, bez AI-ja i bez poziva ka spoljnim servisima (`TAPNI_SPEC.md` 7). Analiza radi samo
+kataloga. Prvo primenjuje pravila i sinonime iz kataloga, a opciono koristi semantičko poređenje. Analiza radi samo
 nad praznim obrascima. Popunjavanje dokumenta (`POST /fill`, `contracts/analyzer-api.md`) jedino dobija podatke
 korisnika, i to samo za trajanje zahteva: ne čuva ih i ne loguje. Poziva ga samo API; port je vezan za `127.0.0.1`.
 
@@ -12,7 +12,7 @@ i ne pretpostavlja obaveznost (`required: null`).
 
 | Metod | Ruta | Odgovor |
 | --- | --- | --- |
-| `GET` | `/health` | `{"status": "healthy", "version": "rules-4", "catalog_keys": 29}` |
+| `GET` | `/health` | `{"status": "healthy", "version": "rules-5", "catalog_keys": 29}` |
 | `POST` | `/analyze` | `multipart/form-data` sa poljem `file` (PDF, najviše 10 MB) → rezultat prema `contracts/schemas/analysis-result.schema.json` |
 | `POST` | `/fill` | `multipart/form-data` sa `file` (prazan obrazac) i `request` (`contracts/schemas/fill-request.schema.json`) → popunjen PDF; **još nije implementirano** (`mvp-flow-a` 2.1, 2.5), oblik je u `contracts/analyzer-api.md` |
 
@@ -110,6 +110,14 @@ katalog, 2 fajl je odbijen (problem na stderr). U kontejneru:
 | --- | --- | --- |
 | `TAPNI_CATALOG_DIR` | `../catalog` (u kontejneru `/app/catalog`) | folder sa `profile-keys.json`, `field-types.json` i `catalog.schema.json` |
 | `TAPNI_MAX_UPLOAD_BYTES` | `10485760` | najveća veličina fajla |
+| `TAPNI_EMBEDDING_URL` | prazno | puna adresa kompatibilnog embedding endpointa, npr. `http://host.docker.internal:11434/v1/embeddings` |
+| `TAPNI_EMBEDDING_MODEL` | prazno | naziv višejezičnog modela na endpointu |
+| `TAPNI_EMBEDDING_API_KEY` | prazno | opcioni Bearer token za endpoint |
+
+Kada su adresa i model podešeni, analizator šalje oznake i interne nazive neprepoznatih polja grupno.
+Vektore kataloga računa pri prvom takvom zahtevu i čuva ih u procesu. Semantički predlog prolazi kada je
+kosinusna sličnost veća od 0,80, drugi kandidat zaostaje najmanje 0,05 i tip polja odgovara. Polja bez
+predloga ostaju ručni unos, uključujući slučaj kada embedding servis nije dostupan.
 
 Neispravan katalog zaustavlja pokretanje uz poruku koja imenuje sporni ključ.
 

@@ -6,7 +6,7 @@ Rute:
 
 Greške su application/problem+json sa poljem `code` (`unsupported_file`, `file_too_large`, `unreadable_file`,
 `invalid_request`), isti kodovi koje API vraća WebApp-u (contracts/staff-api.md). Servis ne zove spoljne
-servise i ne prima podatke korisnika, samo prazne obrasce.
+servise kada je semantičko mapiranje isključeno. Prima samo prazne obrasce.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from starlette.concurrency import run_in_threadpool
 from .analysis import analyze
 from .catalog import Catalog, load_catalog
 from .config import ANALYZER_VERSION, Settings
+from .field_matching import SemanticFieldMatcher
 from .models import AnalysisResult, HealthResponse
 from .pdf_input import InputError, check_pdf_bytes, file_too_large, open_pdf
 
@@ -41,6 +42,7 @@ def create_app(settings: Settings | None = None, catalog: Catalog | None = None)
     settings = settings or Settings.from_env()
     # Neispravan katalog zaustavlja pokretanje uz poruku koja imenuje sporni ključ.
     catalog = catalog or load_catalog(settings.catalog_dir)
+    semantic = SemanticFieldMatcher(catalog, settings) if settings.embedding_url and settings.embedding_model else None
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -79,7 +81,7 @@ def create_app(settings: Settings | None = None, catalog: Catalog | None = None)
         def work() -> AnalysisResult:
             pdf = open_pdf(data)
             try:
-                return analyze(pdf, catalog, file.filename)
+                return analyze(pdf, catalog, file.filename, semantic=semantic)
             finally:
                 pdf.close()
 

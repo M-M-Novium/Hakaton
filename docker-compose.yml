@@ -23,6 +23,10 @@ services:
     build:
       context: .
       dockerfile: analyzer/Dockerfile
+    environment:
+      TAPNI_EMBEDDING_URL: ${TAPNI_EMBEDDING_URL:-}
+      TAPNI_EMBEDDING_MODEL: ${TAPNI_EMBEDDING_MODEL:-}
+      TAPNI_EMBEDDING_API_KEY: ${TAPNI_EMBEDDING_API_KEY:-}
     ports:
       - "127.0.0.1:${ANALYZER_PORT:-8000}:8000"
     healthcheck:

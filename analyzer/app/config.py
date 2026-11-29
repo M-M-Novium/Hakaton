@@ -12,7 +12,7 @@ from pathlib import Path
 # rules-2: datum u delovima (__.__.____) i datum popunjavanja kao `auto` (`current_date`); delovi kvadratića.
 # rules-3: lični podaci (polja sa ključem iz kataloga) u delu za službu ostaju iz profila.
 # rules-4: sken sa OCR tekstom (linije iz piksela), odeljci za službu i korisnika, izbor slovom, dopuna ДА/НЕ.
-ANALYZER_VERSION = "rules-4"
+ANALYZER_VERSION = "rules-5"
 
 DEFAULT_MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
@@ -26,6 +26,9 @@ def _default_catalog_dir() -> Path:
 class Settings:
     catalog_dir: Path
     max_upload_bytes: int = DEFAULT_MAX_UPLOAD_BYTES
+    embedding_url: str = ""
+    embedding_model: str = ""
+    embedding_api_key: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -34,4 +37,7 @@ class Settings:
         return cls(
             catalog_dir=Path(catalog_dir) if catalog_dir else _default_catalog_dir(),
             max_upload_bytes=int(max_bytes) if max_bytes else DEFAULT_MAX_UPLOAD_BYTES,
+            embedding_url=os.environ.get("TAPNI_EMBEDDING_URL", ""),
+            embedding_model=os.environ.get("TAPNI_EMBEDDING_MODEL", ""),
+            embedding_api_key=os.environ.get("TAPNI_EMBEDDING_API_KEY", ""),
         )

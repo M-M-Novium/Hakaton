@@ -17,6 +17,7 @@ from statistics import median
 from .acroform import extract_acroform, has_acroform
 from .catalog import Catalog
 from .config import ANALYZER_VERSION
+from .field_matching import SemanticFieldMatcher
 from .fields import RawField, RawOption
 from .layout import Rect, is_scanned, read_page, rounded
 from .models import AnalysisResult, AnalyzedField, Option, PdfFieldPlacement, RectPlacement
@@ -37,7 +38,10 @@ def default_rules() -> Rules:
     return _RULES
 
 
-def analyze(pdf: OpenedPdf, catalog: Catalog, filename: str | None = None, rules: Rules | None = None) -> AnalysisResult:
+def analyze(
+    pdf: OpenedPdf, catalog: Catalog, filename: str | None = None, rules: Rules | None = None,
+    *, semantic: SemanticFieldMatcher | None = None,
+) -> AnalysisResult:
     rules = rules or default_rules()
     if has_acroform(pdf.doc):
         raw = extract_acroform(pdf.doc, rules)
@@ -51,7 +55,7 @@ def analyze(pdf: OpenedPdf, catalog: Catalog, filename: str | None = None, rules
             )
         raise unreadable_file("U obrascu nisu pronađena polja za popunjavanje.")
     name = document_name(pdf, filename, rules)
-    fields = build_fields(raw[:500], catalog, rules)
+    fields = build_fields(raw[:500], catalog, rules, semantic=semantic)
     return AnalysisResult(
         document_type=rules.document_type(name),
         document_name=name,
@@ -61,7 +65,9 @@ def analyze(pdf: OpenedPdf, catalog: Catalog, filename: str | None = None, rules
 
 
 # --------------------------------------------------------------------------------------------------
-def build_fields(raw: list[RawField], catalog: Catalog, rules: Rules) -> list[AnalyzedField]:
+def build_fields(
+    raw: list[RawField], catalog: Catalog, rules: Rules, *, semantic: SemanticFieldMatcher | None = None,
+) -> list[AnalyzedField]:
     matcher = KeyMatcher(catalog, rules)
     cyr_doc = is_cyrillic(" ".join(f.label for f in raw))
 
@@ -78,6 +84,17 @@ def build_fields(raw: list[RawField], catalog: Catalog, rules: Rules) -> list[An
         if f.service and match is None:
             ignored = True
         decisions.append([f, ignored, match])
+
+    if semantic is not None:
+        unresolved = [
+            i for i, (field, ignored, match) in enumerate(decisions)
+            if not ignored and match is None and not field.date_line
+            and normalize(field.label) not in rules.auto_today_labels
+        ]
+        for index, match in semantic.match([raw[i] for i in unresolved], rules).items():
+            i = unresolved[index]
+            if _shape_fits(raw[i], catalog.profile_keys[match.key].type):
+                decisions[i][2] = match
 
     # 2. isti ključ dobija samo jedno polje: tačno poklapanje pre poklapanja po rečima, pa prvo po redosledu
     best_for_key: dict[str, int] = {}
