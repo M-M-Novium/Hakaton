@@ -9,6 +9,7 @@ ovde, pa u kodu**, u istom PR-u ili u PR-u koji prethodi kodu.
 QR kod procesa ──skeniranje──► aplikacija korisnika ──HTTP GET──► API        (polja procesa)
 aplikacija korisnika ──NFC──► terminal ──HTTP POST──► API ──SignalR──► WebApp (odgovor korisnika)
 WebApp ◄──HTTP──► API ──HTTP──► analizator                                    (obrasci i procesi)
+API ──HTTP POST /fill──► analizator ──PDF──► API ──HTTP──► WebApp              (popunjen dokument)
 ```
 
 ## Šta je čije
@@ -20,6 +21,7 @@ WebApp ◄──HTTP──► API ──HTTP──► analizator                
 | `terminal-api.md` | terminal → API (predaja odgovora) | terminal, simulator, backend |
 | `realtime-events.md` | API → WebApp (SignalR) | WebApp, backend |
 | `nfc-apdu.md` | terminal ↔ telefon (NFC) | terminal, aplikacija korisnika |
+| `analyzer-api.md` | API → analizator (zdravlje, analiza, popunjavanje PDF-a) | backend, analizator |
 | `schemas/*.schema.json` | oblik JSON poruka (JSON Schema 2020-12) | svi |
 | `examples/` | po jedan ili više primera za svaku šemu | testovi svih komponenti |
 
@@ -34,10 +36,12 @@ WebApp ◄──HTTP──► API ──HTTP──► analizator                
 | `submission-receipt` | potvrda prijema | API → terminal |
 | `problem` | greška (`application/problem+json`) | API → svi klijenti |
 | `analysis-result` | rezultat analize i potvrđeno mapiranje obrasca | analizator → API → WebApp; čuva se uz obrazac |
+| `fill-request` | mapiranje i vrednosti jednog podneska za popunjavanje obrasca | API → analizator (`POST /fill`) |
 
 Opšta pravila za sve poruke: imena polja u `snake_case` obliku, vreme ISO 8601 u UTC-u, identifikatori UUID.
 Ključevi polja dolaze iz `catalog/` ili imaju prefiks `custom.<ustanova>.`. Vrednosti polja korisnika nose samo
-`submission` i odgovor `GET /api/submissions/{id}`; nikad logovi, greške ni događaji uživo.
+`submission`, odgovor `GET /api/submissions/{id}` i `fill-request` (API → analizator); nikad logovi, greške ni
+događaji uživo.
 
 U MVP-u odgovor korisnika putuje nešifrovan (`TAPNI_SPEC.md` 4.5).
 

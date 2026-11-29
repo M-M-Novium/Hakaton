@@ -25,6 +25,7 @@ public static class ReceiveSubmission
         FieldCatalog catalog,
         SubmissionValidator validator,
         SubmissionNotifier notifier,
+        SubmissionDocumentBuilder documents,
         TimeProvider timeProvider,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
@@ -62,10 +63,11 @@ public static class ReceiveSubmission
             DeleteAfter = receivedAt + SubmissionRetention.Period,
         };
 
+        var storedValues = SubmissionSnapshot.Values(process.Fields, submission.Values);
         if (problems.Count == 0)
         {
             row.Status = SubmissionStatus.Received;
-            row.Data = SubmissionSnapshot.Values(process.Fields, submission.Values).ToJsonString();
+            row.Data = storedValues.ToJsonString();
         }
         else
         {
@@ -87,9 +89,20 @@ public static class ReceiveSubmission
             return Repeat(winner);
         }
 
+        // Dokumenti prihvaćenog podneska (odluka 4, korak 5); neuspeh dokumenta ne poništava prijem.
+        IReadOnlyList<SubmissionDocument> built = problems.Count == 0
+            ? await documents.BuildAllAsync(row.Id, process.Id, storedValues, cancellationToken)
+            : [];
+
         // WebApp šaltera dobija stavku liste i za prihvaćen i za odbijen odgovor (odluka 4, korak 6).
         await notifier.ReceivedAsync(new SubmissionSummary(
-            row.Id, deskId, row.Status, new SubmissionProcess(process.Id, process.Name), receivedAt, DocumentCount: 0, FailedDocumentCount: 0));
+            row.Id,
+            deskId,
+            row.Status,
+            new SubmissionProcess(process.Id, process.Name),
+            receivedAt,
+            built.Count,
+            built.Count(document => document.Status == DocumentStatus.Failed)));
 
         var logger = loggerFactory.CreateLogger(LoggerName);
         if (problems.Count == 0)

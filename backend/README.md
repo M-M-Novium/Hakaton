@@ -44,6 +44,7 @@ Microsoft Testing Platform). U Compose načinu filter ide posle `--entrypoint`:
 Pomoćni delovi u `tests/TapNi.Api.Tests/Infrastructure/`: `RunningApi` (API + baza + klijent), `TapNiApiFactory`
 (test podešavanja), `FakeAnalyzerHandler` (lažni analizator), `TestTokens` (ručno sastavljen JWT), `TempCatalog`
 (namerno pokvaren katalog), `DeskConnection` (SignalR veza kroz TestServer; beleži `Ping` i događaje podnesaka),
+`FakeAnalyzerHandler.Filling(...)` i `FillCall` (lažni `/fill` koji pamti delove `file` i `request`),
 `ContractExamples` (primeri iz `contracts/examples/`), `TestData` (proces sa potvrđenim obrascem, drugi šalter i
 druga ustanova upisani direktno u bazu), `Terminal` i `Staff` (zahtevi terminala i radnika) i `CapturedLogs`
 (hvatanje logova API-ja). `RunningApi.StartAsync(..., configureServices: ...)` menja servise za jedan test, na
@@ -108,8 +109,8 @@ WebApp šaltera ga prikaže, odštampa i obriše. Oblik poruka je u `contracts/t
 | `POST` | `/api/terminal/submissions` | terminal (`X-Desk-Key`) | prijem i verifikacija odgovora korisnika | radi |
 | `GET` | `/api/submissions` | radnik | podnesci šaltera na čekanju, najstariji prvi, bez vrednosti | radi |
 | `GET` | `/api/submissions/{id}` | radnik | vrednosti sa oznakama (primljen) ili sporna polja (odbijen); `Cache-Control: no-store` | radi |
-| `GET` | `/api/submissions/{id}/documents/{template_id}` | radnik | popunjen PDF | `501`, čeka `mvp-flow-a` grupu 2 |
-| `POST` | `/api/submissions/{id}/documents/{template_id}/retry` | radnik | ponovno pravljenje neuspelog dokumenta | `501`, čeka `mvp-flow-a` grupu 2 |
+| `GET` | `/api/submissions/{id}/documents/{template_id}` | radnik | popunjen PDF (`inline`, `Cache-Control: no-store`) | radi |
+| `POST` | `/api/submissions/{id}/documents/{template_id}/retry` | radnik | ponovno pravljenje dokumenta iz sačuvanih vrednosti | radi |
 | `POST` | `/api/submissions/{id}/printed` | radnik | „Odštampano“: trajno brisanje podataka | radi |
 | `DELETE` | `/api/submissions/{id}` | radnik | odbacivanje bez štampe, isto brisanje | radi |
 
@@ -128,12 +129,25 @@ zatvoren ili istekao podnesak se ponaša kao nepostojeći (`404 submission_not_f
    `Features/Processes/Fields/ProcessFields.Compute` iz potvrđenih mapiranja obrazaca. Pravila formata za
    standardne ključeve su iz `catalog/`, a za prilagođena polja iz opisa polja.
 5. Uspeh: stanje `received`, a uz vrednosti se pamte i oznake i tipovi polja, u obliku odgovora `GET /api/submissions/{id}`
-   (`SubmissionSnapshot`). Neuspeh: stanje `rejected`, **bez ijedne vrednosti**, samo `{key, label, reason}` za
-   sporna polja, i `422 invalid_submission`.
+   (`SubmissionSnapshot`). Zatim se pravi po jedan dokument za svaki potvrđen obrazac procesa (vidi ispod).
+   Neuspeh: stanje `rejected`, **bez ijedne vrednosti**, samo `{key, label, reason}` za sporna polja, i
+   `422 invalid_submission`.
 6. Događaj `SubmissionReceived` ide u grupu šaltera, i za prihvaćen i za odbijen odgovor.
 
-Dokumenti se za sada ne prave: primljen podnesak ima `documents: []`, a `document_count` i `failed_document_count`
-su `0`, dok tim ne dogovori ko popunjava PDF.
+### Dokumenti (popunjava analizator)
+
+PDF popunjava analizator (`POST /fill`, `contracts/analyzer-api.md`; odluka tima 29.11.2026.). API za svaki
+potvrđen obrazac procesa, redom kao u procesu, šalje prazan obrazac, potvrđeno mapiranje i vrednosti vezane za
+`field_id` polja mapiranja, a vraćen PDF čuva uz podnesak (`Documents/SubmissionDocumentBuilder.cs`):
+
+- `DocumentValues` pravi `value` (iz odgovora) i `text` (ispis: `15.05.2002.`, „Da“, oznaka opcije, `8,75`);
+  polje `auto` dobija današnji datum po vremenu Srbije; polja `ignored` i polja bez vrednosti se ne šalju;
+- `Infrastructure/Pdf/AnalyzerPdfFormFiller` (iza `IPdfFormFiller`) i `AnalyzerClient.FillAsync` šalju
+  `multipart/form-data` (`file` + `request`); rok je `Analyzer:FillTimeoutSeconds` (podrazumevano 20 s);
+- neuspeh jednog dokumenta ne poništava prijem: dokument je `failed` sa kodom iz `contracts/staff-api.md`
+  (`analyzer_unavailable` kad analizator ne radi ili još nema `/fill`), a radnik ga pravi ponovo rutom `retry`.
+
+iText ostaje u API-ju samo za čitanje PDF-a (npr. provera `pdf_field_name` u `mvp-flow-a` 3.3).
 
 **Završetak:** `printed` i `DELETE` brišu vrednosti, sporna polja i dokumente, a ostaje prazan zapis `closed`
 (identifikator, šalter, proces, vremena) do `delete_after`. Tako ponovljen zahtev terminala dobija `409` i ne vraća
@@ -155,6 +169,8 @@ razmaku između dva čišćenja. Neuspelo čišćenje se loguje i ponavlja u sle
   `personal.jmbg (format)`, ali nikad vrednost.
 - Greške (`SubmissionErrors`), događaji kanala uživo i odbijanje terminalu nose samo ključeve, oznake, razloge i
   identifikatore.
+- Zahtev analizatoru za popunjavanje (`/fill`) nosi vrednosti, ali se ne loguje; log nosi samo obrazac, podnesak,
+  HTTP status i kod greške (`SubmissionDocumentsTests.Filling_never_writes_values_to_logs`).
 - EF ne loguje vrednosti parametara: `EnableSensitiveDataLogging` se ne uključuje.
 - Test `SubmissionReceiveTests.Logs_name_submission_and_field_keys_but_never_values` hvata sve logove API-ja i
   proverava da u njima nema nijedne vrednosti iz odgovora.

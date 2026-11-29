@@ -7,6 +7,7 @@ public static class SubmissionsServiceCollectionExtensions
         services.AddSingleton<SubmissionValidator>();
         services.AddSingleton<SubmissionNotifier>();
         services.AddSingleton<SubmissionCleaner>();
+        services.AddScoped<SubmissionDocumentBuilder>();
         services.AddHostedService<SubmissionCleanupService>();
         return services;
     }

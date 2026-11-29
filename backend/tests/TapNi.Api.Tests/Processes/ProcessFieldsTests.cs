@@ -17,7 +17,7 @@ public sealed class ProcessFieldsTests
     {
         var fields = ProcessFields.Compute("fpn", [ContractExamples.ReadText("analysis-result.json")], Catalog);
 
-        // f6 (ručni unos bez field_slug) i f7 (ignored) se ne traže od korisnika.
+        // f6 (ručni unos bez field_slug), f7 (ignored) i f8 (auto, današnji datum) se ne traže od korisnika.
         Assert.Equal(
             new[] { "personal.first_name", "personal.last_name", "personal.jmbg", "personal.date_of_birth", "custom.fpn.studijski_program" },
             fields.Select(field => field.Key));

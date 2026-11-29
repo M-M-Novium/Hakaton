@@ -56,8 +56,10 @@ public sealed class SubmissionStaffTests(PostgresServer server)
         Assert.Equal(ContractExamples.ProcessId.ToString(), (string?)first["process"]!["id"]);
         Assert.Equal("Upis na master", (string?)first["process"]!["name"]);
         Assert.Equal(clock.Start, DateTimeOffset.Parse((string)first["received_at"]!));
-        Assert.Equal(0, (int)first["document_count"]!);
-        Assert.Equal(0, (int)first["failed_document_count"]!);
+        // Analizator u testovima ne radi, pa je jedini dokument primljenog podneska neuspeo; odbijen nema dokumente.
+        Assert.Equal(1, (int)first["document_count"]!);
+        Assert.Equal(1, (int)first["failed_document_count"]!);
+        Assert.Equal(0, (int)items[1]!["document_count"]!);
         foreach (var value in ExampleValues)
         {
             Assert.DoesNotContain(value, text, StringComparison.Ordinal);
@@ -86,7 +88,10 @@ public sealed class SubmissionStaffTests(PostgresServer server)
         Assert.Equal("received", (string?)detail["status"]);
         Assert.Equal("Upis na master", (string?)detail["process"]!["name"]);
         Assert.Empty(detail["problems"]!.AsArray());
-        Assert.Empty(detail["documents"]!.AsArray());
+        var document = Assert.Single(detail["documents"]!.AsArray())!.AsObject();
+        Assert.Equal("Obrazac za Upis na master", (string?)document["name"]);
+        Assert.Equal("failed", (string?)document["status"]);
+        Assert.Equal("analyzer_unavailable", (string?)document["error_code"]);
 
         var values = detail["values"]!.AsArray().Select(value => value!.AsObject()).ToList();
         Assert.Equal(

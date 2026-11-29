@@ -89,14 +89,20 @@ Logovanje: na rutama podneska se ne loguje telo zahteva; poruke verifikacije nos
 
 ### 6. Popunjavanje PDF-a
 
-`ITextPdfFormFiller` iza `IPdfFormFiller` (uloga 1): otvara originalni PDF obrasca, za svako mapirano polje
-postavlja vrednost fontom ugrađenim u dokument, pa poravnava formu (flatten). Font: Noto Sans (OFL) u
-`backend/src/TapNi.Api/Assets/Fonts`, pokriva latinicu sa dijakriticima i ćirilicu. *Zašto flatten:* izgled ne
-zavisi od pregledača ni od fontova na računaru radnika. *Alternativa:* ostaviti polja i `NeedAppearances` –
-pregledači to tumače različito.
+Odluka tima 29.11.2026.: dokument pravi **analizator** (uloga 2, PyMuPDF), rutom `POST /fill`
+(`contracts/analyzer-api.md`). API (uloga 1) za svaki potvrđen obrazac procesa šalje prazan obrazac, potvrđeno
+mapiranje i vrednosti vezane za `field_id` polja mapiranja, a vraćeni PDF čuva uz podnesak. U API-ju je to
+`AnalyzerPdfFormFiller` iza `IPdfFormFiller`. *Zašto analizator:* on već čita raspored običnog PDF-a (`rect`,
+`segments`, `options[].rect`) i istom bibliotekom upisuje tekst na ta mesta. *Cena:* analizator dobija lične
+podatke, ali samo za trajanje zahteva, bez čuvanja i logovanja (`TAPNI_SPEC.md` 4.3).
 
-Oblik vrednosti: datum `dd.MM.yyyy.`; da/ne u potvrdno polje ili kao „Da“/„Ne“ u tekstualno; izbor kao oznaka
-opcije; višestruki izbor kao oznake razdvojene zarezom. Polja bez vrednosti i polja `ignored` ostaju prazna.
+Analizator popunjava fontom ugrađenim u dokument (Noto Sans ili drugi koji pokriva latinicu sa dijakriticima i
+ćirilicu) i poravnava formu (flatten). *Zašto flatten:* izgled ne zavisi od pregledača ni od fontova na računaru
+radnika.
+
+Oblik vrednosti pravi API: uz `value` iz odgovora šalje i `text` za ispis – datum `dd.MM.yyyy.`, „Da“/„Ne“, oznaka
+opcije, oznake višestrukog izbora razdvojene zarezom – isti kao `display_value` koji vidi radnik. Polje `auto`
+(`current_date`) dobija datum izrade dokumenta. Polja bez vrednosti i polja `ignored` se ne šalju i ostaju prazna.
 
 Popunjavanje se radi u istom zahtevu kao prijem: PDF-ovi su mali, a radnik dobija dokument odmah. Neuspeh jednog
 dokumenta se beleži po dokumentu (`failed` + kod greške) i ne poništava prijem; radnik može da ga ponovi.
@@ -207,7 +213,9 @@ PDF-a → provera teksta → „Odštampano“ → provera da je podnesak nestao
 - [NFC čitanje bez prethodnog zahteva ne proradi do roka] → server i WebApp su provereni simulatorom; demo se snima čim tok prvi put prođe na telefonima (`TAPNI_SPEC.md` 9).
 - [Odgovor putuje nešifrovan] → svesna odluka za MVP (`TAPNI_SPEC.md` 4.5); terminal ga ne čuva posle odgovora servera, a mreža demoa je lokalna.
 - [Otvoren podnesak i dokumenti u bazi do 24h] → kratak rok, brisanje posle štampe, baza nije izložena van računara.
-- [iText ne prikaže dijakritike ili ćirilicu u poravnatom polju] → test izdvajanja teksta je prvi task popunjavanja; rezerva je iscrtavanje teksta preko pravougaonika polja istim fontom.
+- [Analizator ne prikaže dijakritike ili ćirilicu u poravnatom polju] → test izdvajanja teksta je prvi task popunjavanja (2.1); rezerva je iscrtavanje teksta preko pravougaonika polja istim fontom.
+- [Analizator ne radi ili ne odgovori na `/fill`] → podnesak je ipak prihvaćen, dokument je `failed` sa `analyzer_unavailable`, a radnik ga pravi ponovo (`retry`) kad analizator proradi.
+- [Analizator dobija lične podatke za popunjavanje] → samo u memoriji tokom zahteva, bez logovanja i čuvanja; poziva ga samo API kroz internu mrežu Compose-a (`contracts/analyzer-api.md`).
 - [Pravila analizatora promaše na stvarnim obrascima] → radnik uvek ispravlja i potvrđuje; pravila su podaci i lako se dopunjuju; demo obrasci imaju seed-ovana mapiranja; testovi analizatora prolaze kroz sve primere iz `docs/`.
 - [Običan PDF se popunjava iscrtavanjem preko pravougaonika] → tekst se smanjuje da stane u `rect`; izbor se označava znakom „X“ u `options[].rect`; radnik vidi dokument pre štampe.
 - [Izmena obrasca posle pripreme odgovora] → server verifikuje prema trenutnim poljima; odgovor sa viškom ili manjkom polja se odbija, a korisnik ponovo skenira QR kod.

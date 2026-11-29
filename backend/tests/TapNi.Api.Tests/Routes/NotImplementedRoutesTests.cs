@@ -14,11 +14,9 @@ public sealed class NotImplementedRoutesTests(PostgresServer server)
     private const string Id = "0193f2a5-2c10-7b4d-8e53-6f7081920314";
     private const string TemplateId = "0193f2a4-8a00-7c10-9e00-112233445566";
 
-    /// <summary>Rute za radnika iz contracts/staff-api.md koje još nisu isporučene (dokumenti, obrasci, procesi).</summary>
+    /// <summary>Rute za radnika iz contracts/staff-api.md koje još nisu isporučene (obrasci, procesi).</summary>
     public static readonly (string Method, string Path)[] StaffRoutes =
     [
-        ("GET", $"/api/submissions/{Id}/documents/{TemplateId}"),
-        ("POST", $"/api/submissions/{Id}/documents/{TemplateId}/retry"),
         ("GET", "/api/templates"),
         ("POST", "/api/templates"),
         ("GET", $"/api/templates/{Id}"),
@@ -33,9 +31,11 @@ public sealed class NotImplementedRoutesTests(PostgresServer server)
         ("DELETE", $"/api/processes/{Id}"),
     ];
 
-    /// <summary>Rute podnesaka isporučene u mvp-flow-a 1.4 i 1.5; i one traže prijavu.</summary>
+    /// <summary>Rute podnesaka isporučene u mvp-flow-a 1.4, 1.5 i 2.3; i one traže prijavu.</summary>
     public static readonly (string Method, string Path)[] DeliveredStaffRoutes =
     [
+        ("GET", $"/api/submissions/{Id}/documents/{TemplateId}"),
+        ("POST", $"/api/submissions/{Id}/documents/{TemplateId}/retry"),
         ("GET", "/api/submissions"),
         ("GET", $"/api/submissions/{Id}"),
         ("POST", $"/api/submissions/{Id}/printed"),
