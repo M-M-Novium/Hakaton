@@ -1,16 +1,18 @@
 package com.tapni.user
 
-import android.nfc.NfcAdapter
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -30,6 +32,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.tapni.client.ClientRecord
 import com.tapni.client.ClientRepository
+import com.tapni.catalog.CatalogGroup
+import com.tapni.catalog.ProfileCatalog
+import com.tapni.nfc.NfcAvailability
 import com.tapni.storage.DatabaseProvider
 import com.tapni.util.ModeStore
 import kotlinx.coroutines.Dispatchers
@@ -100,11 +105,42 @@ private fun TapNiApp(store: ClientRepository) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(section.title, style = MaterialTheme.typography.headlineMedium)
-            when (section) {
-                Section.PROFILE -> Text("Profil je prazan.")
-                Section.SCAN -> Text("Skeniranje procesa još nije dostupno.")
-                Section.PREPARED -> PreparedScreen(store)
-                Section.HISTORY -> Text("Nema predatih odgovora.")
+            Box(Modifier.weight(1f)) {
+                when (section) {
+                    Section.PROFILE -> ProfileScreen()
+                    Section.SCAN -> Text("Skeniranje procesa još nije dostupno.")
+                    Section.PREPARED -> PreparedScreen(store)
+                    Section.HISTORY -> Text("Nema predatih odgovora.")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileScreen() {
+    val context = LocalContext.current
+    var groups: List<CatalogGroup>? by remember { mutableStateOf(null) }
+    var loadFailed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val result = withContext(Dispatchers.IO) { runCatching { ProfileCatalog.load(context) } }
+        groups = result.getOrNull()
+        loadFailed = result.isFailure
+    }
+
+    when {
+        loadFailed -> Text("Katalog polja nije dostupan.")
+        groups == null -> Text("Učitavanje kataloga…")
+        else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { Text("Polja profila po grupama. Unos podataka dolazi u narednom koraku.") }
+            groups.orEmpty().forEach { group ->
+                item(key = "group:${group.id}") {
+                    Text(group.label, style = MaterialTheme.typography.titleMedium)
+                }
+                items(group.fields, key = { it.key }) { field ->
+                    Text(field.label)
+                }
             }
         }
     }
@@ -120,12 +156,7 @@ private fun PreparedScreen(store: ClientRepository) {
     LaunchedEffect(store) {
         while (true) {
             record = withContext(Dispatchers.IO) { store.get() }
-            val adapter = NfcAdapter.getDefaultAdapter(context)
-            nfcStatus = when {
-                adapter == null -> "NFC nije podržan"
-                !adapter.isEnabled -> "Uključi NFC"
-                else -> "NFC je uključen"
-            }
+            nfcStatus = NfcAvailability.from(context).message
             delay(500)
         }
     }

@@ -51,3 +51,9 @@ Na telefonu otvoriti redom Profil, Skeniraj, Pripremljeno i Istorija. Svaki deo 
 Instrumentovani test `EncryptedDatabaseTest` proverava ponovno otvaranje baze, odsustvo probnog teksta u sirovom fajlu, odbijanje pogrešnog ključa i upis posle provere. Provera bez ključa radi nad privremenom kopijom: obični SQLite može šifrovanu bazu da prijavi kao oštećenu i ukloni fajl koji otvara. Test se pokreće na emulatoru ili povezanom telefonu komandom `./gradlew :user-app:connectedDebugAndroidTest`. Samo sastavljanje test APK-a ne znači da je taj test izvršen.
 
 Tabele za profil, pripremljene odgovore i istoriju postoje. Korisnički ekrani za unos profila i prikaz istorije dolaze u narednim zadacima, pa je istorija za sada i dalje prazna.
+
+## Katalog i NFC stanje (9.5)
+
+Gradle pakuje `catalog/*.json` iz korena repozitorijuma u `assets/catalog/` aplikacije korisnika. Na telefonu otvoriti **Profil**: treba da se vide grupe Lični podaci, Lični dokument, Adresa, Kontakt i Obrazovanje sa poljima iz kataloga. Unos vrednosti još nije deo ovog zadatka. U delu **Pripremljeno** treba da piše **NFC je spreman za razmenu** kada telefon podržava HCE i NFC je uključen; sa isključenim NFC-om piše **Uključi NFC u podešavanjima telefona**. Na telefonu bez HCE podrške prikazuje se poruka da emulacija kartice nije podržana.
+
+Test `ProfileCatalogTest` poredi ključeve i grupe koje aplikacija učitava sa izvornim `catalog/profile-keys.json`, a `NfcAvailabilityTest` proverava spremno, isključeno i nepodržano stanje. `./gradlew :user-app:testDebugUnitTest :user-app:assembleDebug` pokreće testove i pravi APK.

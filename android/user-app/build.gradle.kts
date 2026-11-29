@@ -5,6 +5,14 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val catalogAssets by tasks.registering(Copy::class) {
+    from(rootProject.file("../catalog")) {
+        include("*.json")
+        into("catalog")
+    }
+    into(layout.buildDirectory.dir("generated/catalog-assets"))
+}
+
 android {
     namespace = "com.tapni.user"
     compileSdk = 34
@@ -12,6 +20,8 @@ android {
     buildFeatures {
         compose = true
     }
+
+    sourceSets.getByName("main").assets.srcDir(catalogAssets)
 
     defaultConfig {
         applicationId = "com.tapni.user"
@@ -38,11 +48,22 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.room:room-runtime:2.6.1")
+    implementation("com.google.code.gson:gson:2.11.0")
     implementation("net.zetetic:sqlcipher-android:4.6.1@aar")
     ksp("androidx.room:room-compiler:2.6.1")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(catalogAssets)
+    systemProperty("tapni.catalog.source", rootProject.file("../catalog/profile-keys.json").absolutePath)
+    systemProperty("tapni.catalog.packaged", catalogAssets.get().destinationDir.resolve("catalog/profile-keys.json").absolutePath)
+}
+
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+    dependsOn(catalogAssets)
 }
 
 ksp {
