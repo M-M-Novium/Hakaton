@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -105,7 +107,7 @@ private fun TapNiApp(store: ClientRepository) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(section.title, style = MaterialTheme.typography.headlineMedium)
-            Box(Modifier.weight(1f)) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (section) {
                     Section.PROFILE -> ProfileScreen()
                     Section.SCAN -> Text("Skeniranje procesa još nije dostupno.")
@@ -132,7 +134,10 @@ private fun ProfileScreen() {
     when {
         loadFailed -> Text("Katalog polja nije dostupan.")
         groups == null -> Text("Učitavanje kataloga…")
-        else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        else -> LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             item { Text("Polja profila po grupama. Unos podataka dolazi u narednom koraku.") }
             groups.orEmpty().forEach { group ->
                 item(key = "group:${group.id}") {
@@ -161,48 +166,52 @@ private fun PreparedScreen(store: ClientRepository) {
         }
     }
 
-    Text(nfcStatus)
-    Text(
-        when {
-            record == null -> "Nema pripremljenih odgovora."
-            record?.responseText == null -> "Probni zahtev je primljen sa terminala."
-            else -> "Probni odgovor je spreman za predaju."
-        }
-    )
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(nfcStatus)
+        Text(
+            when {
+                record == null -> "Nema pripremljenih odgovora."
+                record?.responseText == null -> "Probni zahtev je primljen sa terminala."
+                else -> "Probni odgovor je spreman za predaju."
+            }
+        )
 
-    Spacer(Modifier.height(8.dp))
-    Text("NFC proba iz zadatka 9.2", style = MaterialTheme.typography.titleMedium)
-    Text("Za probu sa terminalom telefon mora biti otključan.")
-    Button(
-        onClick = {
-            record?.let { current -> scope.launch {
-                record = withContext(Dispatchers.IO) {
-                    store.prepareResponse(
-                        current.requestId,
-                        JSONObject().put("message", "TapNi NFC test").toString()
-                    )
-                    store.get()
-                }
-            }
-            }
-        },
-        enabled = record != null && record?.responseText == null,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text("Pripremi probni odgovor")
-    }
-    Button(
-        onClick = {
-            record?.let { current -> scope.launch {
-                record = withContext(Dispatchers.IO) {
-                    store.clear(current.requestId)
-                    store.get()
-                }
-            } }
-        },
-        enabled = record != null,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text("Obriši probni odgovor")
+        Spacer(Modifier.height(8.dp))
+        Text("NFC proba iz zadatka 9.2", style = MaterialTheme.typography.titleMedium)
+        Text("Za probu sa terminalom telefon mora biti otključan.")
+        Button(
+            onClick = {
+                record?.let { current -> scope.launch {
+                    record = withContext(Dispatchers.IO) {
+                        store.prepareResponse(
+                            current.requestId,
+                            JSONObject().put("message", "TapNi NFC test").toString()
+                        )
+                        store.get()
+                    }
+                } }
+            },
+            enabled = record != null && record?.responseText == null,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Pripremi probni odgovor")
+        }
+        Button(
+            onClick = {
+                record?.let { current -> scope.launch {
+                    record = withContext(Dispatchers.IO) {
+                        store.clear(current.requestId)
+                        store.get()
+                    }
+                } }
+            },
+            enabled = record != null,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Obriši probni odgovor")
+        }
     }
 }
