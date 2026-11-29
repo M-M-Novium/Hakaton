@@ -1,0 +1,33 @@
+[project]
+name = "tapni-analyzer"
+version = "0.1.0"
+description = "TapNi analizator obrazaca: iz praznog PDF obrasca izvlači polja i predlaže ključeve iz kataloga (pravila, bez AI-ja)."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165,<1",
+    "uvicorn>=0.55,<1",
+    "python-multipart>=0.0.34",
+    "pydantic>=2.14,<3",
+    "pypdf>=7.2,<8",
+    "pymupdf>=2.2,<3",
+    "numpy>=2.0,<3",
+    "jsonschema>=4.26,<5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.2,<10",
+    "httpx>=0.29,<1",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]

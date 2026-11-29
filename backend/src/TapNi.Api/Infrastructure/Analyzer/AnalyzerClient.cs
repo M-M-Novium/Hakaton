@@ -1,4 +1,7 @@
+using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 
@@ -12,6 +15,9 @@ public sealed class AnalyzerOptions
     public string BaseUrl { get; set; } = "http://localhost:8000";
 
     public int HealthTimeoutSeconds { get; set; } = 3;
+
+    /// <summary>Koliko API čeka popunjen dokument (<c>POST /fill</c>) pre nego što ga označi kao neuspeo.</summary>
+    public int FillTimeoutSeconds { get; set; } = 20;
 }
 
 public sealed record AnalyzerStatus(bool Available, string? Version, int? CatalogKeys)
@@ -20,8 +26,8 @@ public sealed record AnalyzerStatus(bool Available, string? Version, int? Catalo
 }
 
 /// <summary>
-/// Tipizovan klijent analizatora obrazaca (design.md, odluka 6). Analizatoru se šalju samo prazni obrasci;
-/// u ovoj promeni klijent zna samo za proveru zdravlja (<c>GET /health</c>).
+/// Tipizovan klijent analizatora obrazaca (contracts/analyzer-api.md): provera zdravlja (<c>GET /health</c>) i
+/// popunjavanje dokumenta (<c>POST /fill</c>). Telo zahteva za popunjavanje nosi lične podatke, pa se ne loguje.
 /// </summary>
 public sealed class AnalyzerClient(HttpClient http, IOptions<AnalyzerOptions> options, ILogger<AnalyzerClient> logger)
 {
@@ -49,6 +55,66 @@ public sealed class AnalyzerClient(HttpClient http, IOptions<AnalyzerOptions> op
         {
             logger.LogWarning("Analizator nije dostupan ({Reason}).", ex.GetType().Name);
             return AnalyzerStatus.Unavailable;
+        }
+    }
+
+    /// <summary>
+    /// <c>POST /fill</c>: prazan obrazac i zahtev (<c>contracts/schemas/fill-request.schema.json</c>) → popunjen PDF ili
+    /// kod greške. Nikad ne baca izuzetak zbog analizatora; nedostupan analizator je <c>analyzer_unavailable</c>.
+    /// </summary>
+    public async Task<AnalyzerFillResult> FillAsync(byte[] template, string requestJson, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(options.Value.FillTimeoutSeconds));
+
+        using var content = new MultipartFormDataContent();
+        var file = new ByteArrayContent(template);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        content.Add(file, "file", "obrazac.pdf");
+        content.Add(new StringContent(requestJson, Encoding.UTF8, "application/json"), "request");
+
+        try
+        {
+            using var response = await http.PostAsync("fill", content, timeout.Token);
+            var body = await response.Content.ReadAsByteArrayAsync(timeout.Token);
+            if (response.IsSuccessStatusCode && body.AsSpan().StartsWith("%PDF-"u8))
+            {
+                return AnalyzerFillResult.Filled(body);
+            }
+
+            var code = ReadProblemCode(response, body);
+            logger.LogWarning("Analizator nije popunio dokument: status {StatusCode}, kod {Code}.", (int)response.StatusCode, code);
+            return AnalyzerFillResult.Failed(code);
+        }
+        catch (Exception ex) when ((ex is HttpRequestException or OperationCanceledException)
+                                   && !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Analizator nije dostupan za popunjavanje ({Reason}).", ex.GetType().Name);
+            return AnalyzerFillResult.Failed(AnalyzerFillResult.AnalyzerUnavailable);
+        }
+    }
+
+    /// <summary>Kod iz problema analizatora; ruta koje nema (404, 405, 501) znači da popunjavanje još ne radi.</summary>
+    private static string ReadProblemCode(HttpResponseMessage response, byte[] body)
+    {
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed or HttpStatusCode.NotImplemented)
+        {
+            return AnalyzerFillResult.AnalyzerUnavailable;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                   && document.RootElement.TryGetProperty("code", out var code)
+                   && code.GetString() is { } value
+                   && AnalyzerFillResult.KnownCodes.Contains(value)
+                ? value
+                : AnalyzerFillResult.FillFailed;
+        }
+        catch (JsonException)
+        {
+            return AnalyzerFillResult.FillFailed;
         }
     }
 

@@ -20,7 +20,9 @@ Opšta pravila (`TAPNI_SPEC.md` 4.3, 4.4):
 | `POST` | `/api/realtime/ping` | radnik | probni signal (`realtime-events.md`) |
 | `GET` | `/api/form-analysis/status` | radnik | `{available, version, catalog_keys}` |
 
-Rute u nastavku isporučuje `mvp-flow-a`; do tada vraćaju `501 not_implemented`.
+Rute u nastavku isporučuje `mvp-flow-a`; do tada vraćaju `501 not_implemented`. Rute podnesaka rade. Dokumente
+pravi analizator (`analyzer-api.md`, `POST /fill`); dok on ne isporuči popunjavanje, svaki dokument je `failed`
+(kod iz tabele ispod), a radnik ga pravi ponovo rutom `retry`.
 
 ## Podnesci (tok A)
 
@@ -111,6 +113,16 @@ Odbijen podnesak (`status: "rejected"`) nema vrednosti ni dokumente, samo spisak
   `Content-Disposition: inline; filename="<naziv>.pdf"`, `Cache-Control: no-store`. `404 document_not_found`;
   `409 document_failed` ako dokument nije napravljen.
 - `POST .../retry` ponovo pravi dokument iz sačuvanog podneska; `200` sa stavkom `{template_id, name, status, error_code?}`.
+  `404 document_not_found` ako podnesak nema taj dokument (odbijen podnesak nema dokumente).
+- Dokument se pravi pri prijemu, po jedan za svaki potvrđen obrazac procesa, redom kao u procesu. Neuspeh jednog
+  dokumenta ne poništava prijem.
+
+| `error_code` | Kada |
+| --- | --- |
+| `analyzer_unavailable` | analizator ne radi ili nije odgovorio na vreme |
+| `field_missing_in_template` | mapiranje upućuje na polje kog nema u PDF-u (ili `rect` van stranice) |
+| `unreadable_file` | sačuvan obrazac analizator ne može da otvori |
+| `fill_failed` | svaka druga greška pri popunjavanju |
 
 ### Završetak
 
@@ -161,18 +173,21 @@ prosleđuje ga analizatoru i vraća `201` sa obrascem u stanju `draft` i predlog
 | --- | --- | --- |
 | `400` | `unsupported_file` | fajl nije PDF |
 | `400` | `file_too_large` | veći od 10 MB |
-| `422` | `unreadable_file` | PDF je oštećen ili nema AcroForm polja |
+| `422` | `unreadable_file` | PDF je oštećen, zaštićen lozinkom ili u njemu nisu pronađena polja za popunjavanje |
 | `503` | `analyzer_unavailable` | analizator ne radi; obrazac nije sačuvan |
 
 ### `PUT /api/templates/{id}`
 
 Telo: `{"name": "…", "mapping": { … }}`. Server proverava potvrđeno mapiranje i postavlja stanje `confirmed`:
 
-- svako polje ima `source` `profile`, `manual` ili `ignored`;
+- svako polje ima `source` `profile`, `manual`, `ignored` ili `auto`;
+- `auto` polje je tipa `date` i ima `auto_value` `current_date` (server upisuje datum izrade dokumenta); ostala
+  polja nemaju `auto_value`;
 - `profile` polje ima `profile_key` koji postoji u katalogu i tip jednak tipu tog ključa;
 - `manual` polje ima `field_slug` (jedinstven u obrascu) i tip podržan u MVP-u; za izborne tipove ima `options`;
-- `required` je `true` ili `false` za sva polja osim `ignored`;
-- svaki `placement.pdf_field_name` postoji u PDF-u i ne ponavlja se.
+- `required` je `true` ili `false` za sva polja osim `ignored` i `auto`;
+- svaki `placement.pdf_field_name` postoji u PDF-u i ne ponavlja se; svaki `placement` `{page, rect}` (običan PDF)
+  je unutar postojeće stranice, a `options[].rect` i `placement.segments` su unutar iste stranice.
 
 `422 invalid_mapping` sa listom `errors: [{field_id, reason}]` ako nešto ne važi. Izmena potvrđenog obrasca
 odmah menja polja svih procesa u kojima je.

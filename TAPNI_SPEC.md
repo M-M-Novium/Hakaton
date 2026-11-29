@@ -151,9 +151,9 @@ očita umesto skeniranja. Tag nema veze sa terminalom. Radi se samo ako ostane v
 | Aplikacija terminala | Android, Kotlin; NFC Reader Mode | čita odgovor sa telefona korisnika, šalje ga serveru, prikazuje ishod | `android/terminal-app/` |
 | NFC modul | Kotlin biblioteka (APDU protokol, deljenje na delove, kontrolni zbir) – `U IZRADI` | zajednički kod obe Android aplikacije | `android/nfc-core/` |
 | WebApp šaltera | React + Vite + TypeScript + Tailwind CSS, React Router, `@microsoft/signalr` | prijava; lista podnesaka uživo, pregled, štampa; obrasci i procesi (CRUD, mapiranje, QR procesa) | `webapp/` |
-| Backend API | .NET 11, Minimal API, Vertical Slices, EF Core + Npgsql, SignalR, JWT | obrasci, procesi, podnesci, katalog; verifikacija; popunjavanje PDF-a; obaveštenja uživo | `backend/` |
+| Backend API | .NET 11, Minimal API, Vertical Slices, EF Core + Npgsql, SignalR, JWT | obrasci, procesi, podnesci, katalog; verifikacija; priprema podataka za popunjavanje i čuvanje dokumenata; obaveštenja uživo | `backend/` |
 | Baza | PostgreSQL 17 (Docker) | ustanove, šalteri, radnici, obrasci, mapiranja, procesi, privremeni podnesci | `docker-compose.yml` |
-| Analizator obrazaca | Python 3.12, FastAPI, pypdf, PyMuPDF, Pydantic; **bez AI-ja** | izvlačenje polja iz praznog obrasca i predlog mapiranja po pravilima | `analyzer/` |
+| Analizator obrazaca | Python 3.12, FastAPI, pypdf, PyMuPDF, Pydantic; **bez AI-ja** | izvlačenje polja iz praznog obrasca i predlog mapiranja po pravilima; popunjavanje PDF-a za štampu (`contracts/analyzer-api.md`) | `analyzer/` |
 | Katalog polja | JSON fajlovi + JSON šema | jedini izvor `profile_key` vrednosti i tipova polja | `catalog/` |
 | Ugovori | JSON šeme + dokumenti protokola | oblik poruka između servera, terminala, telefona, WebApp-a i analizatora | `contracts/` |
 | Alati | Node skripte, Python skripta | provera ugovora, simulator terminala, generator primera obrazaca | `tools/`, `samples/` |
@@ -199,7 +199,7 @@ flowchart LR
 - **Terminal ne čuva odgovor** duže nego što prenos traži i ne upisuje ga u logove.
 - **Prijem je idempotentan:** odgovor nosi identifikator koji je dodelio telefon; isti odgovor poslat dva puta daje jedan podnesak.
 - **Backend je organizovan po feature-ima (Vertical Slices):** `Auth`, `Templates`, `Processes`, `Submissions`, `Terminal`, `Catalog`, `FormAnalysis`, `Realtime`, `Health`. Svaki slice sadrži svoj endpoint, validaciju, logiku i pristup podacima. Zajednička infrastruktura (baza, SignalR, PDF, klijent analizatora, bezbednost) je u `Infrastructure/`.
-- **Analizator ne dobija lične podatke.** Dobija samo prazne obrasce; popunjavanje dokumenta radi isključivo .NET API.
+- **Analizator dobija lične podatke samo da popuni dokument.** Analiza (`POST /analyze`) radi samo nad praznim obrascima. Popunjavanje (`POST /fill`, odluka tima 29.11.2026.) dobija vrednosti jednog podneska samo za trajanje zahteva: analizator ih ne čuva, ne loguje i ne šalje dalje, a poziva ga samo API (`contracts/analyzer-api.md`).
 - **Ključevi polja dolaze samo iz kataloga** (`catalog/`); nijedna komponenta ne definiše svoje.
 - **JSON između komponenti koristi imena polja u `snake_case` obliku** (REST, SignalR, `contracts/`); greške su `application/problem+json`.
 - **Oblik poruka se menja prvo u `contracts/`**, pa u kodu.
@@ -340,9 +340,10 @@ se razlikuju od kataloga, važi katalog.
 | Ulaz | Metod | Status |
 | --- | --- | --- |
 | Interaktivni PDF (AcroForm) | pypdf / PyMuPDF: polja, njihovi nazivi i tipovi | MVP |
-| Običan PDF | PyMuPDF: tekst, koordinate i raspored | kasnije |
+| Običan PDF | PyMuPDF: tekst, linije, ćelije i raspored (linije `____`, kvadratići, tabele, liste sa šiframa, „ДА / НЕ“) | MVP |
 | DOCX | python-docx | kasnije |
-| Skenirani PDF | OCR | kasnije |
+| Skenirani PDF koji je već prošao kroz OCR (npr. Adobe „Prepoznaj tekst“) | oznake iz OCR teksta, mesta za upis iz piksela slike (linije, kvadratići, tabele) | MVP |
+| Skenirani PDF bez teksta | OCR u analizatoru | kasnije; do tada se odbija uz uputstvo da se obrazac provuče kroz OCR |
 
 ### 7.2 Mapiranje i validacija (`ODLUČENO`: pravila, bez AI-ja)
 
@@ -369,7 +370,7 @@ se razlikuju od kataloga, važi katalog.
 }
 ```
 
-- `source`: `profile` = popunjava se iz profila; `manual` = korisnik unosi sam; `ignored` = ne traži se od korisnika i ostaje prazno (potpis, polja za službu).
+- `source`: `profile` = popunjava se iz profila; `manual` = korisnik unosi sam; `ignored` = ne traži se od korisnika i ostaje prazno (potpis, polja za službu); `auto` = ne traži se od korisnika, a server ga popunjava pri izradi dokumenta (`auto_value: "current_date"`: datum bez opisa, npr. „У Нишу, ____ године“, „Датум“).
 - `required: null` = analizator ne zna; u potvrđenom mapiranju obaveznost mora biti određena.
 - `field_slug` za `manual` polja daje ključ `custom.<ustanova>.<field_slug>`; određuje ga radnik pri potvrdi.
 - Šema: `contracts/schemas/analysis-result.schema.json`.
@@ -379,14 +380,23 @@ se razlikuju od kataloga, važi katalog.
 | Format | Primer `placement` | Status |
 | --- | --- | --- |
 | Interaktivni PDF | `{"pdf_field_name": "applicant_name"}` | MVP |
-| Običan PDF | `{"page": 0, "rect": [150, 210, 350, 230]}` | kasnije |
+| Običan PDF | `{"page": 0, "rect": [150, 210, 350, 230]}`; izborna polja i `options[].rect` | MVP |
 | DOCX šablon | `{"placeholder": "{{first_name}}"}` | kasnije |
+
+`rect` je `[x0, y0, x1, y1]` u PDF tačkama, sa početkom u gornjem levom uglu nerotirane stranice (kao PyMuPDF i
+pdf.js); iText računa od donjeg levog ugla (`y = visina stranice − y`). Za izborna polja običnog PDF-a svaka opcija
+ima i svoj `rect`: mesto šifre ili ćelije koju treba zaokružiti, odnosno označiti. Mesto može imati i `segments`
+(delove): za datum `__.__.____` dan, mesec i godinu, a za kvadratiće (JMBG) po jedan znak u svaki.
 
 ### 7.5 Popunjavanje dokumenta (`ODLUČENO`)
 
-Popunjavanje radi .NET API bibliotekom **iText**, iza interfejsa `IPdfFormFiller` da može da se zameni.
-iText je pod AGPL licencom: prihvatljivo za hakaton, a za komercijalnu verziju treba kupiti licencu ili zameniti
-implementaciju. Popunjen dokument mora ispravno da prikaže š, đ, č, ć, ž i ćirilicu.
+Popunjavanje radi **analizator** (PyMuPDF), rutom `POST /fill` (`contracts/analyzer-api.md`; odluka tima
+29.11.2026., ranije je bio predviđen iText u .NET API-ju). API mu za svaki obrazac procesa šalje prazan obrazac,
+potvrđeno mapiranje i vrednosti podneska vezane za polja mapiranja (`value` i `text` za ispis), čuva vraćeni PDF uz
+podnesak i daje ga radniku. U API-ju je to iza interfejsa `IPdfFormFiller`, da implementacija može da se zameni.
+Popunjen dokument mora ispravno da prikaže š, đ, č, ć, ž i ćirilicu. Obrazac bez AcroForm polja se popunjava
+iscrtavanjem teksta istim fontom u `rect`, a izbor oznakom „X“ u `rect` izabrane opcije. PyMuPDF je pod AGPL
+licencom: prihvatljivo za hakaton, a za komercijalnu verziju treba kupiti licencu ili zameniti implementaciju.
 
 ---
 
@@ -466,7 +476,7 @@ probni Node server i stranica u pregledaču se ne prenose, jer ih zamenjuju .NET
 | --- | --- | --- |
 | Analizator: Python servis ili .NET? | zaseban Python FastAPI servis, API ga zove preko HTTP-a | 4.1, 7 |
 | AI model i ključ za analizator | bez AI-ja u proizvodu; mapiranje po pravilima iz kataloga | 7.2, 9 |
-| Biblioteka za popunjavanje PDF-a | iText iza `IPdfFormFiller` (AGPL zabeležen kao rizik) | 7.5 |
+| Ko popunjava PDF | analizator (PyMuPDF), `POST /fill` iz `contracts/analyzer-api.md`; u API-ju iza `IPdfFormFiller` (odluka 29.11.2026., ranije iText u API-ju; AGPL zabeležen kao rizik) | 7.5 |
 | DOCX u MVP-u | ne; samo AcroForm PDF | 7.1, 10 |
 | Gde su `profile_key` vrednosti | `catalog/*.json` | 6.1 |
 | Verzija .NET-a | .NET 11 (11.0.0, SDK 11.0.100); .NET 9 je bez podrške od 10.11.2026. | 4.1, 11 |

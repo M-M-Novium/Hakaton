@@ -5,15 +5,11 @@
 Promena je usklađena sa `TAPNI_SPEC.md` 2.0 (stalan QR kod procesa, Kotlin aplikacije, bez sesija i šifrovanja u
 prenosu, jedna uloga). Taskovi koji su zbog toga izmenjeni ili dodati nose oznaku **(2.0)**.
 
-**Urađeno:** 1.1–1.3, 2.1–2.3, 3.1–3.3 i 4.1.
+**Urađeno:** 1.1–1.3, 2.1–2.3, 3.1–3.3 i 4.1–4.12.
 
-**Kod napisan, testovi nedostaju (4.2–4.8):** backend se bilda bez upozorenja i ručno je proveren nad praznom bazom
-(`dotnet run` + `curl`): migracija i seed, prijava, odgovori 401/501, katalog, `/health`, probni signal. Ti taskovi
-ostaju nečekirani dok ne postoje automatski testovi iz njihovih provera. Zajednička test infrastruktura je
-`WebApplicationFactory` + Testcontainers, uz režim `TAPNI_TEST_POSTGRES` za 6.1.
+**Testovi backend-a (4.2–4.12):** svaki task ima automatske testove iz svoje provere (`backend/tests`). Zajednička test infrastruktura je `WebApplicationFactory` + Testcontainers, uz režim `TAPNI_TEST_POSTGRES` za Compose (`docker compose --profile test run --build --rm backend-tests`).
 
-**Postojeći kod koji 2.0 menja:** uloga `admin`, hub terminala i stari model baze (taskovi 4.10–4.12). Uloga 1 ih
-radi prve, jer od njih zavise ostali.
+**Postojeći kod koji 2.0 menja:** urađeno u 4.10–4.12 (jedna uloga, bez huba terminala, druga migracija `ProcessModel` po modelu iz `TAPNI_SPEC.md` 5.2).
 
 **NFC kod** postoji na grani `feat/nfc-komunikacija-20261128` (folder `nfc komunikacija/`) i još nije u `main`-u;
 uloga 5 ga premešta u `android/` (9.1–9.2).
@@ -87,40 +83,41 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 ## 4. Backend API (uloga 1)
 
 - [x] 4.1 Napraviti `global.json` u korenu (SDK 11.0.100, Microsoft Testing Platform), `backend/TapNi.slnx`, `Directory.Build.props` (`net11.0`, nullable, upozorenja kao greške), `Directory.Packages.props` (verzije iz `design.md` odluke 3), `src/TapNi.Api` (Minimal API), `tests/TapNi.Api.Tests` (xUnit v3) i lokalni alat `dotnet-ef` 11.0.0; provera: `dotnet build backend` prolazi bez upozorenja tretiranih kao greške
-- [ ] 4.2 Dodati `Infrastructure/Persistence`: `AppDbContext`, entitete, početnu migraciju i `DbSeeder` (ustanova, šalter, radnik iz podešavanja); provera: test pokreće API nad praznom Postgres bazom (Testcontainers) i nalazi tačno jednu ustanovu, jedan šalter i jedan nalog, i posle drugog pokretanja isto
-- [ ] 4.3 Dodati `Infrastructure/Catalog` (učitavanje, validacija, provera ključa uključujući prefiks `custom.`) i slice `Catalog` sa `GET /api/catalog`; provera: testovi za ispravan katalog, dupliran ključ, nepoznat tip, `personal.shoe_size` (nevažeći) i `custom.fpn.broj_dosijea` (važeći)
-- [ ] 4.4 Dodati `Infrastructure/Security` (JWT, shema `DeskKey`, heširanje) i slice `Auth` sa `POST /api/auth/login` i `GET /api/auth/me`; provera: testovi za ispravnu prijavu, pogrešnu lozinku (ista poruka kao za nepostojeći nalog), poziv bez tokena (401) i ispravan/nepoznat ključ šaltera
-- [ ] 4.5 **(2.0)** Dodati slice-ove `Submissions`, `Templates` i `Processes` i rute `POST /api/terminal/submissions` i `GET /api/public/processes/{id}` koje vraćaju 501 ProblemDetails; provera: testovi da radnik na svakoj od ruta za radnika dobija 501, da ruta terminala bez ključa daje 401, a sa ključem 501
-- [ ] 4.6 Dodati `Infrastructure/Analyzer` (tipizovan klijent) i slice-ove `Health` (`GET /health`: API, baza, analizator odvojeno) i `FormAnalysis` (`GET /api/form-analysis/status`); provera: testovi sa lažnim analizatorom koji radi i koji ne radi
-- [ ] 4.7 **(2.0)** Dodati `Infrastructure/Realtime` (`DeskHub`, grupa po šalteru) i slice `Realtime` sa `POST /api/realtime/ping`; provera: test sa SignalR klijentima dva šaltera: klijent istog šaltera prima `Ping`, klijent drugog ne, a veza bez tokena se odbija
-- [ ] 4.8 Dodati `Infrastructure/Pdf` sa `IPdfFormFiller` i registrovanom iText implementacijom koja još ne popunjava; provera: projekat se bilda sa iText paketom i servis se razrešava iz kontejnera u testu
-- [ ] 4.9 Dodati `backend/Dockerfile` (višefazni: `dotnet/sdk:11.0` → `dotnet/aspnet:11.0`, neprivilegovan korisnik, build kontekst koren repoa, kopira `catalog/`), `backend/README.md` (pokretanje u kontejneru i lokalno, testovi na oba načina, kako se dodaje slice, podela slice-ova između uloga 1 i 2) i test `ContractsTests` koji poredi imena ruta i događaja u kodu sa `contracts/`; provera: `docker build -f backend/Dockerfile .` prolazi i `dotnet test backend` je zelen
-- [ ] 4.10 **(2.0)** Svesti osoblje na jednu ulogu: ukloniti ulogu `admin`, njen seed nalog i `Seed__AdminPassword` iz `.env.example`, i politike po ulozi; sve službene rute traže prijavljenog radnika sa šalterom; provera: testovi da radnik prolazi proveru pristupa na rutama obrazaca, procesa i podnesaka, i da ključ šaltera ne važi na rutama radnika
-- [ ] 4.11 **(2.0)** Ukloniti `TerminalHub`, praćenje povezanih terminala, događaj `TerminalStatusChanged` i polje `terminal_connected`; `DeskKey` važi samo na `/api/terminal/*`; provera: `/hubs/terminal` vraća 404, a odgovor na probni signal ima oblik iz `contracts/realtime-events.md`
-- [ ] 4.12 **(2.0)** Napraviti drugu migraciju prema `TAPNI_SPEC.md` 5.2: `form_packages` → `processes` i `process_templates`; stanje i potvrđeno mapiranje na `form_templates`; nov oblik `submissions` (identifikator sa telefona, `desk_id`, `process_id`, stanje, sporna polja) i `submission_documents`; ukloniti `sessions` i slice `Sessions`; provera: test primenjuje obe migracije nad praznom bazom i nad bazom sa početnom migracijom, a seed i dalje radi
+- [x] 4.2 Dodati `Infrastructure/Persistence`: `AppDbContext`, entitete, početnu migraciju i `DbSeeder` (ustanova, šalter, radnik iz podešavanja); provera: test pokreće API nad praznom Postgres bazom (Testcontainers) i nalazi tačno jednu ustanovu, jedan šalter i jedan nalog, i posle drugog pokretanja isto (seed nalog `admin` i `Seed__AdminPassword` su uklonjeni već ovde, da bi seed pravio tačno jedan nalog)
+- [x] 4.3 Dodati `Infrastructure/Catalog` (učitavanje, validacija, provera ključa uključujući prefiks `custom.`) i slice `Catalog` sa `GET /api/catalog`; provera: testovi za ispravan katalog, dupliran ključ, nepoznat tip, `personal.shoe_size` (nevažeći) i `custom.fpn.broj_dosijea` (važeći)
+- [x] 4.4 Dodati `Infrastructure/Security` (JWT, shema `DeskKey`, heširanje) i slice `Auth` sa `POST /api/auth/login` i `GET /api/auth/me`; provera: testovi za ispravnu prijavu, pogrešnu lozinku (ista poruka kao za nepostojeći nalog), poziv bez tokena (401) i ispravan/nepoznat ključ šaltera
+- [x] 4.5 **(2.0)** Dodati slice-ove `Submissions`, `Templates` i `Processes` i rute `POST /api/terminal/submissions` i `GET /api/public/processes/{id}` koje vraćaju 501 ProblemDetails; provera: testovi da radnik na svakoj od ruta za radnika dobija 501, da ruta terminala bez ključa daje 401, a sa ključem 501
+- [x] 4.6 Dodati `Infrastructure/Analyzer` (tipizovan klijent) i slice-ove `Health` (`GET /health`: API, baza, analizator odvojeno) i `FormAnalysis` (`GET /api/form-analysis/status`); provera: testovi sa lažnim analizatorom koji radi i koji ne radi
+- [x] 4.7 **(2.0)** Dodati `Infrastructure/Realtime` (`DeskHub`, grupa po šalteru) i slice `Realtime` sa `POST /api/realtime/ping`; provera: test sa SignalR klijentima dva šaltera: klijent istog šaltera prima `Ping`, klijent drugog ne, a veza bez tokena se odbija
+- [x] 4.8 Dodati `Infrastructure/Pdf` sa `IPdfFormFiller` i registrovanom iText implementacijom koja još ne popunjava; provera: projekat se bilda sa iText paketom i servis se razrešava iz kontejnera u testu
+  - **Rešeno 29.11.2026.:** tim je odlučio da PDF popunjava analizator (`POST /fill`, `contracts/analyzer-api.md`). `TAPNI_SPEC.md` 4.1, 4.3 i 7.5, spec `form-analysis` i `mvp-flow-a` (odluka 6, grupa 2) su usklađeni. `IPdfFormFiller` ostaje, a implementacija je `AnalyzerPdfFormFiller`; iText paket ostaje u API-ju za čitanje PDF-a (npr. provera `pdf_field_name` u 3.3).
+- [x] 4.9 Dodati `backend/Dockerfile` (višefazni: `dotnet/sdk:11.0` → `dotnet/aspnet:11.0`, neprivilegovan korisnik, build kontekst koren repoa, kopira `catalog/`), `backend/README.md` (pokretanje u kontejneru i lokalno, testovi na oba načina, kako se dodaje slice, podela slice-ova između uloga 1 i 2) i test `ContractsTests` koji poredi imena ruta i događaja u kodu sa `contracts/`; provera: `docker build -f backend/Dockerfile .` prolazi i `dotnet test backend` je zelen
+- [x] 4.10 **(2.0)** Svesti osoblje na jednu ulogu: ukloniti ulogu `admin`, njen seed nalog i `Seed__AdminPassword` iz `.env.example`, i politike po ulozi; sve službene rute traže prijavljenog radnika sa šalterom; provera: testovi da radnik prolazi proveru pristupa na rutama obrazaca, procesa i podnesaka, i da ključ šaltera ne važi na rutama radnika (seed nalog i `Seed__AdminPassword` uklonjeni u 4.2, rute prebačene na radnika u 4.5; u 4.10 uklonjeni uloga `admin` iz koda i politike `Staff`/`Admin`, a jedina politika `Clerk` traži ulogu `clerk` i šalter i važi i kao podrazumevana)
+- [x] 4.11 **(2.0)** Ukloniti `TerminalHub`, praćenje povezanih terminala, događaj `TerminalStatusChanged` i polje `terminal_connected`; `DeskKey` važi samo na `/api/terminal/*`; provera: `/hubs/terminal` vraća 404, a odgovor na probni signal ima oblik iz `contracts/realtime-events.md`
+- [x] 4.12 **(2.0)** Napraviti drugu migraciju prema `TAPNI_SPEC.md` 5.2: `form_packages` → `processes` i `process_templates`; stanje i potvrđeno mapiranje na `form_templates`; nov oblik `submissions` (identifikator sa telefona, `desk_id`, `process_id`, stanje, sporna polja) i `submission_documents`; ukloniti `sessions` i slice `Sessions`; suziti `ck_users_role` na `clerk` i učiniti `users.desk_id` obaveznim (ostalo iz 4.10); provera: test primenjuje obe migracije nad praznom bazom i nad bazom sa početnom migracijom, a seed i dalje radi
 
 ## 5. Analizator (uloga 2)
 
-- [ ] 5.1 Napraviti `analyzer/` (FastAPI, `pyproject.toml`, struktura `app/`) sa učitavanjem kataloga iz `TAPNI_CATALOG_DIR`; provera: `python -m pytest` pokreće bar jedan test i prolazi
-- [ ] 5.2 Dodati Pydantic modele rezultata analize (uključujući izvor `ignored` i `field_slug`) i `GET /health` (verzija, broj ključeva); provera: test da zdravlje vraća broj ključeva jednak broju u katalogu
-- [ ] 5.3 Dodati `POST /analyze` (provera tipa, veličine i čitljivosti PDF-a; rezultat sa praznom listom polja); provera: testovi za ispravan PDF, fajl koji nije PDF, prevelik fajl i oštećen PDF
-- [ ] 5.4 Dodati testove kataloga (validacija prema `catalog.schema.json`, jedinstvenost ključeva, tipovi postoje) i test da model rezultata prihvata `contracts/examples/analysis-result.json` i odgovara `contracts/schemas/analysis-result.schema.json`; provera: `python -m pytest` zelen
-- [ ] 5.5 Dodati `analyzer/Dockerfile` (`python:3.12-slim`, neprivilegovan korisnik) i `analyzer/README.md`; provera: `docker build -f analyzer/Dockerfile .` prolazi i kontejner odgovara na `/health`
+- [x] 5.1 Napraviti `analyzer/` (FastAPI, `pyproject.toml`, struktura `app/`) sa učitavanjem kataloga iz `TAPNI_CATALOG_DIR`; provera: `python -m pytest` pokreće bar jedan test i prolazi
+- [x] 5.2 Dodati Pydantic modele rezultata analize (uključujući izvor `ignored` i `field_slug`) i `GET /health` (verzija, broj ključeva); provera: test da zdravlje vraća broj ključeva jednak broju u katalogu
+- [x] 5.3 Dodati `POST /analyze` (provera tipa, veličine i čitljivosti PDF-a; rezultat sa praznom listom polja); provera: testovi za ispravan PDF, fajl koji nije PDF, prevelik fajl i oštećen PDF
+- [x] 5.4 Dodati testove kataloga (validacija prema `catalog.schema.json`, jedinstvenost ključeva, tipovi postoje) i test da model rezultata prihvata `contracts/examples/analysis-result.json` i odgovara `contracts/schemas/analysis-result.schema.json`; provera: `python -m pytest` zelen
+- [x] 5.5 Dodati `analyzer/Dockerfile` (`python:3.12-slim`, neprivilegovan korisnik) i `analyzer/README.md`; provera: `docker build -f analyzer/Dockerfile .` prolazi i kontejner odgovara na `/health`
 
 ## 6. Docker Compose
 
-- [ ] 6.1 (uloga 1) Napisati `docker-compose.yml` sa servisima `db` i `api` (healthcheck-ovi, redosled pokretanja, imenovan volumen, baza vezana samo za `127.0.0.1`) i servisom `backend-tests` u profilu `test`; provera: `docker compose up -d --build db api` dovodi oba servisa u stanje `healthy`, a `docker compose --profile test run --rm backend-tests` je zelen bez lokalnog SDK-a i ne menja podatke u bazi sistema
-- [ ] 6.2 (uloga 2) Dodati servis `analyzer` u Compose (port vezan samo za `127.0.0.1`); provera: `docker compose up -d --build` dovodi `db`, `analyzer` i `api` u stanje `healthy`, a `GET /health` navodi analizator kao dostupan
+- [x] 6.1 (uloga 1) Napisati `docker-compose.yml` sa servisima `db` i `api` (healthcheck-ovi, redosled pokretanja, imenovan volumen, baza vezana samo za `127.0.0.1`) i servisom `backend-tests` u profilu `test`; provera: `docker compose up -d --build db api` dovodi oba servisa u stanje `healthy`, a `docker compose --profile test run --rm backend-tests` je zelen bez lokalnog SDK-a i ne menja podatke u bazi sistema
+- [x] 6.2 (uloga 2; uradila uloga 1 po dogovoru 29.11.2026.) Dodati servis `analyzer` u Compose (port vezan samo za `127.0.0.1`); provera: `docker compose up -d --build` dovodi `db`, `analyzer` i `api` u stanje `healthy`, a `GET /health` navodi analizator kao dostupan
 - [ ] 6.3 (uloga 1) Proveriti spoj na živom sistemu: `GET /health` navodi bazu i analizator kao dostupne, `GET /api/catalog` vraća ključeve, prijava demo radnika vraća token; provera: tri `curl` poziva sa očekivanim odgovorima, zabeležena u `README.md` kao brza provera
 
 ## 7. WebApp (uloga 3)
 
-- [ ] 7.1 Napraviti `webapp/` (Vite + React + TS + Tailwind, React Router, TanStack Query) sa proxy-jem ka API-ju; provera: `npm run build` prolazi
-- [ ] 7.2 **(2.0)** Dodati prijavu, čuvanje tokena, zaštitu ruta i odjavu (jedna uloga); provera: testovi (Vitest + Testing Library) da neprijavljen posetilac završava na prijavi i da posle odjave zaštićene stranice nisu dostupne
-- [ ] 7.3 **(2.0)** Dodati vezu uživo (`/hubs/desk`) sa prikazom stanja veze i automatskim ponovnim povezivanjem; provera: test komponente stanja sa lažnom vezom (povezano / prekinuto / ponovo povezano)
-- [ ] 7.4 **(2.0)** Dodati stranice Šalter (probni signal, mesto za listu podnesaka), Obrasci, Procesi (mesta za tok C) i Stanje sistema (API, baza, analizator); provera: uz pokrenut sistem, prijava demo radnika i klik na probni signal prikazuju primljeni signal
-- [ ] 7.5 Dodati `webapp/Dockerfile` (bild `node:22-alpine` → `nginx:1.30-alpine`; nginx servira statiku, za nepoznate putanje vraća `index.html` i prosleđuje `/api`, `/health` i `/hubs` sa WebSocket nadogradnjom) i servis `webapp` u Compose-u (čeka zdrav `api`); provera: posle `docker compose up -d --build` sva četiri servisa su `healthy`, a na adresi WebApp-a iz kontejnera prijava demo radnika radi i probni signal stiže
-- [ ] 7.6 Napisati `webapp/README.md` (pokretanje lokalno i u kontejneru, podešavanje adrese API-ja, demo nalog); provera: komande iz README-ja rade kako su napisane
+- [x] 7.1 Napraviti `webapp/` (Vite + React + TS + Tailwind, React Router, TanStack Query) sa proxy-jem ka API-ju; provera: `npm run build` prolazi
+- [x] 7.2 **(2.0)** Dodati prijavu, čuvanje tokena, zaštitu ruta i odjavu (jedna uloga); provera: testovi (Vitest + Testing Library) da neprijavljen posetilac završava na prijavi i da posle odjave zaštićene stranice nisu dostupne
+- [x] 7.3 **(2.0)** Dodati vezu uživo (`/hubs/desk`) sa prikazom stanja veze i automatskim ponovnim povezivanjem; provera: test komponente stanja sa lažnom vezom (povezano / prekinuto / ponovo povezano)
+- [x] 7.4 **(2.0)** Dodati stranice Šalter (probni signal, mesto za listu podnesaka), Obrasci, Procesi (mesta za tok C) i Stanje sistema (API, baza, analizator); provera: uz pokrenut sistem, prijava demo radnika i klik na probni signal prikazuju primljeni signal
+- [x] 7.5 Dodati `webapp/Dockerfile` (bild `node:22-alpine` → `nginx:1.30-alpine`; nginx servira statiku, za nepoznate putanje vraća `index.html` i prosleđuje `/api`, `/health` i `/hubs` sa WebSocket nadogradnjom) i servis `webapp` u Compose-u (čeka zdrav `api`); provera: posle `docker compose up -d --build` sva četiri servisa su `healthy`, a na adresi WebApp-a iz kontejnera prijava demo radnika radi i probni signal stiže
+- [x] 7.6 Napisati `webapp/README.md` (pokretanje lokalno i u kontejneru, podešavanje adrese API-ja, demo nalog); provera: komande iz README-ja rade kako su napisane
 
 ## 8. Simulator terminala i primeri obrazaca
 

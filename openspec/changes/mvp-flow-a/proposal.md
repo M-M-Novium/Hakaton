@@ -47,8 +47,8 @@ propisani u `submissions`.
 
 ## Impact
 
-- **Backend:** slice-ovi `Templates`, `Processes`, `Submissions`, `Terminal` i javna ruta; popunjavanje PDF-a (iText + ugrađen font); pozadinsko čišćenje; seed demo obrazaca i procesa. Šema baze je već pripremljena u `bootstrap-architecture` (task 4.12).
-- **Analizator:** stvarno izvlačenje AcroForm polja i pravila mapiranja prema sinonimima iz kataloga.
+- **Backend:** slice-ovi `Templates`, `Processes`, `Submissions`, `Terminal` i javna ruta; pravljenje dokumenata (API šalje podatke analizatoru i čuva vraćen PDF); pozadinsko čišćenje; seed demo obrazaca i procesa. Šema baze je već pripremljena u `bootstrap-architecture` (task 4.12).
+- **Analizator:** stvarno izvlačenje AcroForm polja i pravila mapiranja prema sinonimima iz kataloga; popunjavanje PDF-a (`POST /fill`, odluka tima 29.11.2026.).
 - **WebApp:** stranica Šalter postaje radni prostor; stranice Obrasci i Procesi dobijaju otpremanje, ekran mapiranja, CRUD i QR kod.
 - **Android:** aplikacija korisnika dobija ceo tok; NFC modul dobija čitanje bez prethodnog zahteva; terminal dobija prosleđivanje serveru.
 - **Ugovori:** već napisani u `contracts/`; izmene idu po pravilu „prvo ugovor“.

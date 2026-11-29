@@ -17,7 +17,7 @@ serverom i ništa od njega ne prima osim odgovora na svoje zahteve. Oblik se men
 | Metod | Ruta | Stanje | Svrha |
 | --- | --- | --- | --- |
 | `GET` | `/api/terminal/me` | radi | provera ključa i identitet šaltera (pri pokretanju i u podešavanjima) |
-| `POST` | `/api/terminal/submissions` | oblik zaključan; isporučuje `mvp-flow-a` | predaja odgovora korisnika |
+| `POST` | `/api/terminal/submissions` | radi | predaja odgovora korisnika |
 
 ### `GET /api/terminal/me`
 
@@ -95,7 +95,7 @@ stranci (`TAPNI_SPEC.md` 3.1). Terminal ne prikazuje spisak polja.
 # ključ je Seed__DeskKey iz .env
 curl -s -H "X-Desk-Key: $Seed__DeskKey" http://localhost:8080/api/terminal/me
 
-# predaja primera odgovora (kad mvp-flow-a isporuči rutu); process_id u primeru treba zameniti stvarnim
+# predaja primera odgovora; process_id u primeru treba zameniti stvarnim
 curl -s -X POST -H "X-Desk-Key: $Seed__DeskKey" -H "Content-Type: application/json" \
   --data @contracts/examples/submission.json http://localhost:8080/api/terminal/submissions
 ```
@@ -107,5 +107,5 @@ Simulator terminala (`tools/terminal-sim`) radi isto uz odgovor sastavljen prema
 - **Kod terminala** na grani `feat/nfc-komunikacija-20261128` sa serverom priča sopstvenim WebSocket protokolom prema
   probnom Node serveru. Po ovom ugovoru to se zamenjuje jednim HTTP pozivom; šta se tačno menja navodi
   `nfc-apdu.md`, odeljak „Tačke za usklađivanje“.
-- **Backend** trenutno ima hub `/hubs/terminal` i događaj `TerminalStatusChanged`. Pošto terminal više ne drži
-  vezu sa serverom, oni se uklanjaju (`realtime-events.md`).
+- **Backend** više nema hub `/hubs/terminal` ni događaj `TerminalStatusChanged` (uklonjeni u task-u 4.11), a ključ
+  šaltera važi samo na rutama `/api/terminal/*`.

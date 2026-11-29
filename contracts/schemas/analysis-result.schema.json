@@ -64,11 +64,12 @@
           "pattern": "^[a-z][a-z_]*$"
         },
         "source": {
-          "description": "profile = popunjava se iz profila; manual = korisnik unosi sam; ignored = ne traži se od korisnika i ostaje prazno (potpis, polja za službu).",
+          "description": "profile = popunjava se iz profila; manual = korisnik unosi sam; ignored = ne traži se od korisnika i ostaje prazno (potpis, polja za službu); auto = ne traži se od korisnika, a server ga popunjava pri izradi dokumenta vrednošću iz auto_value.",
           "enum": [
             "profile",
             "manual",
-            "ignored"
+            "ignored",
+            "auto"
           ]
         },
         "profile_key": {
@@ -94,6 +95,17 @@
             "null"
           ]
         },
+        "auto_value": {
+          "description": "Samo uz source auto: šta server upisuje. current_date = datum izrade dokumenta (npr. „У Нишу, ____ године“, polje „Datum“ bez opisa).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "current_date",
+            null
+          ]
+        },
         "options": {
           "type": [
             "array",
@@ -113,13 +125,22 @@
               "label": {
                 "type": "string",
                 "minLength": 1
+              },
+              "rect": {
+                "description": "Samo za običan PDF: gde je ta opcija na stranici polja (placement.page), da je server označi pri popunjavanju. Isti koordinatni sistem kao placement.rect.",
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "number"
+                }
               }
             },
             "additionalProperties": false
           }
         },
         "placement": {
-          "description": "Gde se vrednost upisuje. U MVP-u samo pdf_field_name (AcroForm).",
+          "description": "Gde se vrednost upisuje. Interaktivni PDF: pdf_field_name (AcroForm polje). Običan PDF: page (od 0) i rect [x0, y0, x1, y1] u PDF tačkama, početak u gornjem levom uglu nerotirane stranice, y raste naniže (kao PyMuPDF i pdf.js); iText koristi početak dole levo, pa je y_itext = visina_stranice - y. placeholder je za DOCX šablone (kasnije).",
           "oneOf": [
             {
               "type": "object",
@@ -151,6 +172,20 @@
                   "maxItems": 4,
                   "items": {
                     "type": "number"
+                  }
+                },
+                "segments": {
+                  "description": "Delovi mesta upisa, istim koordinatama kao rect: za datum __.__.____ dan, mesec i godina; za kvadratiće po jedan znak u svaki.",
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 64,
+                  "items": {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "items": {
+                      "type": "number"
+                    }
                   }
                 }
               },
@@ -192,6 +227,35 @@
           "else": {
             "properties": {
               "profile_key": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "auto"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "auto_value"
+            ],
+            "properties": {
+              "auto_value": {
+                "type": "string"
+              },
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "auto_value": {
                 "type": "null"
               }
             }

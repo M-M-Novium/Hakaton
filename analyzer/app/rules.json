@@ -1,0 +1,53 @@
+{
+  "_opis": "Pravila analizatora kao podaci. Sve reči su u normalizovanom obliku (latinica, mala slova, bez dijakritika; đ -> dj). Prefiks znači da reč počinje tim nizom. Posle svake izmene povećaj ANALYZER_VERSION u app/config.py.",
+
+  "stopwords": ["i", "ili", "za", "u", "na", "od", "do", "sa", "se", "je", "the", "of", "and"],
+
+  "other_person_prefixes": [
+    "otac", "oca", "ocu", "majk", "roditelj", "staratelj", "starateljk", "supruz", "suprug", "zastupnik",
+    "punomocnik", "punomocnic", "mentor", "svedok", "svedoc", "deteta", "clan porodic", "brat", "sestr",
+    "jemac", "jemc", "zakonsk", "nastavnik", "profesor", "sef", "dekan", "komisij", "father", "mother", "parent",
+    "guardian", "spouse"
+  ],
+  "keys_allowed_for_other_person": ["personal.parent_name"],
+
+  "ignored_phrases": [
+    "potpis", "pecat", "m p", "popunjava sluzba", "popunjava referent", "za sluzbenu upotrebu",
+    "broj predmeta", "datum prijema", "broj prijave", "zavodni broj", "delovodni broj", "overa", "signature",
+    "stamp", "official use"
+  ],
+  "service_section_phrases": [
+    "sluzba za", "studentska sluzba", "popunjava sluzba", "popunjava sluzbeno lice", "popunjava referent", "za sluzbenu upotrebu", "katedra za",
+    "odluka o", "misljenje", "sef katedre", "komisija", "dekan", "official use"
+  ],
+  "service_page_phrases": ["ovu stranu popunjava sluzben", "ovu stranu popunjava sluzba"],
+  "user_section_phrases": ["popunjava davalac", "popunjava podnosilac", "popunjava student", "popunjava kandidat", "popunjava korisnik", "popunjava stranka", "popunjava pacijent", "popunjava roditelj"],
+  "answer_words": {"da": "da", "ne": "ne", "ne znam": "ne_znam", "yes": "yes", "no": "no"},
+  "signature_roles": [
+    "student", "studentkinja", "kandidat", "kandidatkinja", "podnosilac", "podnosilac zahteva", "mentor",
+    "sef katedre", "dekan", "prodekan", "referent", "sluzbenik", "autor", "autorka", "autor ke"
+  ],
+
+  "multiselect_hints": ["vise odgovora", "vise opcija", "jedan ili vise", "multiple answers"],
+  "selection_table_hints": ["zaokruz", "bira", "izabr", "oznac", "odabr"],
+  "yes_no_options": [["da", "ne"], ["yes", "no"]],
+  "auto_today_labels": ["datum", "dana", "date", "u nisu dana", "datum popunjavanja"],
+
+  "type_hints": [
+    {"type": "date", "words": ["datum", "date"]},
+    {"type": "email", "words": ["e mail", "email", "mejl", "imejl", "elektronska posta", "elektronske poste"]},
+    {"type": "tel", "words": ["telefon", "mobilni", "mobilnog", "tel", "phone"]},
+    {"type": "number", "words": ["espb", "bodova", "iznos", "prosek", "prosecna ocena", "broj bodova"]}
+  ],
+
+  "institution_words": ["univerzitet", "fakultet", "republika", "zavod", "ministarstvo", "akademija", "visoka skola", "skola", "strana", "sluzba", "institut", "bolnica", "klinika", "dom zdravlja", "opstina", "grad "],
+  "document_types": [
+    {"type": "request", "words": ["zahtev", "molba"]},
+    {"type": "statement", "words": ["izjava"]},
+    {"type": "application", "words": ["prijava", "prijavni", "prijavu"]},
+    {"type": "report", "words": ["izvestaj"]},
+    {"type": "certificate", "words": ["potvrda", "uverenje"]},
+    {"type": "selection", "words": ["izborni", "izbor"]},
+    {"type": "form", "words": ["obrazac"]}
+  ]
+}

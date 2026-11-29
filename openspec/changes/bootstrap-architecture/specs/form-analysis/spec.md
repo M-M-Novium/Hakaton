@@ -8,8 +8,10 @@ potvrđuje. Ova mogućnost obuhvata servis analizatora, oblik njegovog izlaza i 
 ## ADDED Requirements
 
 ### Requirement: Analizator je zaseban servis bez ličnih podataka
-Analizator SHALL biti zaseban servis kojem pristupa samo API. Analizator MUST primati isključivo prazne
-obrasce i nikad podatke korisnika, i MUST raditi bez poziva ka spoljnim AI servisima.
+Analizator SHALL biti zaseban servis kojem pristupa samo API. Analiza MUST raditi isključivo nad praznim
+obrascima. Podatke korisnika analizator MUST dobiti samo u zahtevu za popunjavanje dokumenta (`POST /fill`,
+`contracts/analyzer-api.md`) i MUST NOT ih čuvati, logovati ni slati dalje. Analizator MUST raditi bez poziva ka
+spoljnim AI servisima.
 
 #### Scenario: Rad bez interneta
 - **GIVEN** analizator pokrenut bez pristupa internetu
