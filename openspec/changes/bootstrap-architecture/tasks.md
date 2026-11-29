@@ -121,7 +121,7 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 
 ## 8. Simulator terminala i primeri obrazaca
 
-- [ ] 8.1 **(2.0)** (uloga 5) Napisati `tools/terminal-sim` (Node, bez dodatnih zavisnosti; adresa servera i ključ šaltera iz okruženja; komanda `me`); provera: uz pokrenut sistem ispisuje naziv šaltera i ustanove, a sa pogrešnim ključem izlazi sa kodom greške
+- [x] 8.1 **(2.0)** (uloga 5) Napisati `tools/terminal-sim` (Node, bez dodatnih zavisnosti; adresa servera i ključ šaltera iz okruženja; komanda `me`); provera: uz pokrenut sistem ispisuje naziv šaltera i ustanove, a sa pogrešnim ključem izlazi sa kodom greške
 - [ ] 8.2 **(2.0)** (uloga 5) Dodati u simulator komandu `submit <fajl>` koja šalje JSON na `POST /api/terminal/submissions` i ispisuje odgovor; provera: uz pokrenut sistem slanje `contracts/examples/submission.json` vraća 501 `not_implemented` (do `mvp-flow-a`), a sa pogrešnim ključem 401
 - [ ] 8.3 (uloga 2) Napisati `tools/sample-forms` i generisati tri izmišljena AcroForm PDF-a u `samples/` (prijava za upis na master, izjava uz upis, zahtev za potvrdu o studiranju) sa oznakom „SIMULACIJA“; provera: pypdf u svakom fajlu nalazi polja sa očekivanim nazivima
 - [ ] 8.4 (uloga 5) Dopuniti `tools/README.md` (simulator, redosled poziva terminala); provera: svaka komanda i putanja navedena u README-ju postoji
