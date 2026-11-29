@@ -5,7 +5,7 @@ import { errorMessages } from '@/api/error-messages'
 import { fakeApi, jsonResponse, problemResponse, renderApp } from '@/test/render-app'
 import { storeSignedInClerk } from '@/test/signed-in-clerk'
 import { confirmedSummary, draftTemplate, summaryOf, testCatalog } from './template-fixtures'
-import type { Mapping } from './template-types'
+import type { Mapping, MappingField } from './template-types'
 
 const templatePath = `/api/templates/${draftTemplate.id}`
 const pdfFile = () => new File(['%PDF-1.7'], 'prijava.pdf', { type: 'application/pdf' })
@@ -117,11 +117,11 @@ describe('template deletion', () => {
 })
 
 describe('mapping screen', () => {
-  function renderMapping(onPut: (mapping: Mapping) => Response) {
+  function renderMapping(onPut: (mapping: Mapping) => Response, template = draftTemplate) {
     return renderApp({
       path: `/obrasci/${draftTemplate.id}`,
       fetchFn: fakeApi({
-        [`GET ${templatePath}`]: () => jsonResponse(draftTemplate),
+        [`GET ${templatePath}`]: () => jsonResponse(template),
         [`GET ${templatePath}/file`]: () => new Response('%PDF-1.7', { headers: { 'Content-Type': 'application/pdf' } }),
         'GET /api/catalog': () => jsonResponse(testCatalog),
         [`PUT ${templatePath}`]: (init) => {
@@ -135,6 +135,50 @@ describe('mapping screen', () => {
   function fieldRow(label: string) {
     return screen.getByRole('listitem', { name: label })
   }
+
+  it('confirms the analyzer’s automatic date without asking for requiredness', async () => {
+    const field: MappingField = {
+      id: 'date', label: 'Datum', type: 'date', source: 'auto', auto_value: 'current_date',
+      profile_key: null, required: null, placement: { pdf_field_name: 'datum' },
+    }
+    const template = { ...draftTemplate, mapping: { ...draftTemplate.mapping, fields: [field] } }
+    const confirm = vi.fn((mapping: Mapping) => jsonResponse({ ...template, status: 'confirmed', mapping }))
+    renderMapping(confirm, template)
+    const row = within(await screen.findByRole('listitem', { name: 'Datum' }))
+    expect(row.getByLabelText('Izvor')).toHaveValue('auto')
+    expect(row.queryByRole('checkbox')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Potvrdi mapiranje' }))
+    expect(await screen.findByText(/Mapiranje je potvrđeno/)).toBeInTheDocument()
+    expect(confirm.mock.calls[0]?.[0].fields).toEqual([field])
+  })
+
+  it('enables the automatic source only for dates and clears it when leaving that source', async () => {
+    const confirm = vi.fn((mapping: Mapping) => jsonResponse({ ...draftTemplate, status: 'confirmed', mapping }))
+    renderMapping(confirm)
+    const user = userEvent.setup()
+    const row = within(await screen.findByRole('listitem', { name: 'Broj predmeta' }))
+    const source = row.getByLabelText('Izvor')
+    const automatic = row.getByRole('option', { name: 'Današnji datum' })
+    expect(automatic).toBeDisabled()
+    await user.selectOptions(source, automatic)
+    expect(source).toHaveValue('manual')
+    await user.selectOptions(row.getByLabelText('Tip'), 'date')
+    expect(automatic).toBeEnabled()
+    await user.selectOptions(source, automatic)
+    expect(source).toHaveValue('auto')
+    expect(row.queryByRole('checkbox')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Potvrdi mapiranje' }))
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
+    expect(confirm.mock.calls[0]?.[0].fields.find(({ id }) => id === 'f3')).toMatchObject({
+      source: 'auto', type: 'date', auto_value: 'current_date', required: null,
+    })
+    await user.selectOptions(source, 'manual')
+    await user.click(screen.getByRole('button', { name: 'Potvrdi mapiranje' }))
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2))
+    expect(confirm.mock.calls[1]?.[0].fields.find(({ id }) => id === 'f3')).toMatchObject({
+      source: 'manual', auto_value: null, required: false,
+    })
+  })
 
   it('offers only catalog keys and changes the key of a field', async () => {
     const sent: Mapping[] = []

@@ -201,6 +201,9 @@ Server nazive polja i veličine stranica čita iz sačuvanog PDF-a, ne od klijen
 sačuvanom mapiranju je verzija analizatora koja je dala predlog. Izmena potvrđenog obrasca odmah menja polja svih
 procesa u kojima je.
 
+Ekran mapiranja prikazuje izvor `auto` kao „Današnji datum“ za tip `date`. Oznake u PDF pregledu koriste
+postojeće koordinate `placement.segments` i `options[].rect` na stranici `placement.page`.
+
 | HTTP | `code` | Kada |
 | --- | --- | --- |
 | `200` | – | obrazac je `confirmed`; telo je obrazac |
