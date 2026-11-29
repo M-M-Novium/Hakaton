@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tapni:contracts:fill-request:v1",
+  "title": "Zahtev za popunjavanje obrasca",
+  "description": "Deo `request` zahteva POST /fill (contracts/analyzer-api.md): potvrđeno mapiranje jednog obrasca i vrednosti jednog podneska, vezane za polja mapiranja. Uz njega putuje deo `file` sa praznim obrascem. Nosi lične podatke: analizator ga ne čuva i ne loguje.",
+  "type": "object",
+  "required": ["v", "document_name", "mapping", "values"],
+  "properties": {
+    "v": { "const": 1 },
+    "document_name": {
+      "description": "Naziv obrasca (samo za log i poruke; ne upisuje se u dokument).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "mapping": {
+      "description": "Potvrđeno mapiranje obrasca, onakvo kakvo je sačuvano uz obrazac.",
+      "$ref": "urn:tapni:contracts:analysis-result:v1"
+    },
+    "values": {
+      "description": "Vrednosti za polja mapiranja. Polja ignored i polja bez vrednosti se izostavljaju. Svaki field_id se javlja najviše jednom.",
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "required": ["field_id", "value", "text"],
+        "properties": {
+          "field_id": {
+            "description": "fields[].id iz mapiranja.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "value": {
+            "description": "Vrednost u obliku iz odgovora korisnika: tekst, broj, true/false, datum YYYY-MM-DD, value opcije ili niz value-a.",
+            "oneOf": [
+              { "type": "string", "minLength": 1, "maxLength": 4000 },
+              { "type": "number" },
+              { "type": "boolean" },
+              { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 100 } }
+            ]
+          },
+          "text": {
+            "description": "Vrednost za ispis kao tekst (datum dd.MM.yyyy., Da/Ne, oznaka opcije, oznake razdvojene zarezom).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

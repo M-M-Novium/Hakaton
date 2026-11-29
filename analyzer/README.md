@@ -1,8 +1,9 @@
 # TapNi analizator
 
 Servis koji iz praznog PDF obrasca izvlači polja za popunjavanje i za svako predlaže standardni ključ iz
-kataloga. Radi po pravilima, bez AI-ja i bez poziva ka spoljnim servisima (`TAPNI_SPEC.md` 7). Prima samo
-prazne obrasce, nikad podatke korisnika. Poziva ga samo API; port je vezan za `127.0.0.1`.
+kataloga. Radi po pravilima, bez AI-ja i bez poziva ka spoljnim servisima (`TAPNI_SPEC.md` 7). Analiza radi samo
+nad praznim obrascima. Popunjavanje dokumenta (`POST /fill`, `contracts/analyzer-api.md`) jedino dobija podatke
+korisnika, i to samo za trajanje zahteva: ne čuva ih i ne loguje. Poziva ga samo API; port je vezan za `127.0.0.1`.
 
 Radnik uvek proverava i potvrđuje predlog; analizator ne nagađa (polje bez pouzdanog poklapanja je ručni unos)
 i ne pretpostavlja obaveznost (`required: null`).
@@ -13,6 +14,7 @@ i ne pretpostavlja obaveznost (`required: null`).
 | --- | --- | --- |
 | `GET` | `/health` | `{"status": "healthy", "version": "rules-4", "catalog_keys": 29}` |
 | `POST` | `/analyze` | `multipart/form-data` sa poljem `file` (PDF, najviše 10 MB) → rezultat prema `contracts/schemas/analysis-result.schema.json` |
+| `POST` | `/fill` | `multipart/form-data` sa `file` (prazan obrazac) i `request` (`contracts/schemas/fill-request.schema.json`) → popunjen PDF; **još nije implementirano** (`mvp-flow-a` 2.1, 2.5), oblik je u `contracts/analyzer-api.md` |
 
 Greške su `application/problem+json` sa poljem `code`, isti kodovi koje API prosleđuje WebApp-u
 (`contracts/staff-api.md`):
@@ -172,5 +174,5 @@ tests/
 
 ## Licence
 
-PyMuPDF je pod AGPL licencom, kao i iText u API-ju (`TAPNI_SPEC.md` 7.5): prihvatljivo za hakaton, a za
+PyMuPDF je pod AGPL licencom (`TAPNI_SPEC.md` 7.5): prihvatljivo za hakaton, a za
 komercijalnu verziju treba kupiti licencu ili ga zameniti.

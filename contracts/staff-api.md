@@ -20,9 +20,9 @@ Opšta pravila (`TAPNI_SPEC.md` 4.3, 4.4):
 | `POST` | `/api/realtime/ping` | radnik | probni signal (`realtime-events.md`) |
 | `GET` | `/api/form-analysis/status` | radnik | `{available, version, catalog_keys}` |
 
-Rute u nastavku isporučuje `mvp-flow-a`; do tada vraćaju `501 not_implemented`. Rute podnesaka rade, osim
-ruta dokumenata (`GET .../documents/{template_id}` i `retry`), koje čekaju popunjavanje PDF-a (`mvp-flow-a` grupa 2).
-Do tada primljen podnesak ima `documents: []`, a `document_count` i `failed_document_count` su `0`.
+Rute u nastavku isporučuje `mvp-flow-a`; do tada vraćaju `501 not_implemented`. Rute podnesaka rade. Dokumente
+pravi analizator (`analyzer-api.md`, `POST /fill`); dok on ne isporuči popunjavanje, svaki dokument je `failed`
+(kod iz tabele ispod), a radnik ga pravi ponovo rutom `retry`.
 
 ## Podnesci (tok A)
 
@@ -113,6 +113,16 @@ Odbijen podnesak (`status: "rejected"`) nema vrednosti ni dokumente, samo spisak
   `Content-Disposition: inline; filename="<naziv>.pdf"`, `Cache-Control: no-store`. `404 document_not_found`;
   `409 document_failed` ako dokument nije napravljen.
 - `POST .../retry` ponovo pravi dokument iz sačuvanog podneska; `200` sa stavkom `{template_id, name, status, error_code?}`.
+  `404 document_not_found` ako podnesak nema taj dokument (odbijen podnesak nema dokumente).
+- Dokument se pravi pri prijemu, po jedan za svaki potvrđen obrazac procesa, redom kao u procesu. Neuspeh jednog
+  dokumenta ne poništava prijem.
+
+| `error_code` | Kada |
+| --- | --- |
+| `analyzer_unavailable` | analizator ne radi ili nije odgovorio na vreme |
+| `field_missing_in_template` | mapiranje upućuje na polje kog nema u PDF-u (ili `rect` van stranice) |
+| `unreadable_file` | sačuvan obrazac analizator ne može da otvori |
+| `fill_failed` | svaka druga greška pri popunjavanju |
 
 ### Završetak
 

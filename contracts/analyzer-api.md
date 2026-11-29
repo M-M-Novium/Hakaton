@@ -1,0 +1,95 @@
+# API analizatora obrazaca (API → analizator)
+
+Ugovor između .NET API-ja i Python servisa `analyzer/`. Analizator poziva **samo API**, preko interne mreže
+Compose-a (`http://analyzer:8000`); port na računaru je vezan za `127.0.0.1`. Oblik se menja prvo ovde, pa u
+kodu obe strane.
+
+Analizator radi dve stvari:
+
+- **analiza:** iz praznog obrasca predlaže mapiranje polja (`POST /analyze`);
+- **popunjavanje:** od praznog obrasca, potvrđenog mapiranja i vrednosti jednog podneska pravi PDF za štampu
+  (`POST /fill`). Tim je 29.11.2026. odlučio da popunjavanje radi analizator (PyMuPDF), a ne .NET API.
+
+## Rute
+
+| Metod | Ruta | Ko zove | Svrha | Stanje |
+| --- | --- | --- | --- | --- |
+| `GET` | `/health` | API (`GET /health`, `GET /api/form-analysis/status`) | verzija pravila i broj ključeva kataloga | radi |
+| `POST` | `/analyze` | API (`POST /api/templates`, `reanalyze`) | predlog mapiranja praznog obrasca | radi |
+| `POST` | `/fill` | API (prijem podneska, `retry` dokumenta) | popunjen PDF jednog obrasca za jedan podnesak | oblik zaključan; isporučuje uloga 2 |
+
+### `GET /health`
+
+`200` sa `{"status": "healthy", "version": "rules-4", "catalog_keys": 29}`. Svaki drugi odgovor ili prekid veze
+API tumači kao „analizator nije dostupan“.
+
+### `POST /analyze`
+
+`multipart/form-data` sa poljem `file` (PDF, najviše 10 MB). `200` sa rezultatom prema
+`schemas/analysis-result.schema.json`. Greške i pravila izvlačenja opisuje `analyzer/README.md`.
+
+### `POST /fill`
+
+`multipart/form-data` sa dva dela:
+
+| Deo | `Content-Type` | Sadržaj |
+| --- | --- | --- |
+| `file` | `application/pdf` | originalni prazan obrazac, tačno onaj koji je analiziran i potvrđen |
+| `request` | `application/json` | zahtev prema `schemas/fill-request.schema.json` (primer `examples/fill-request.json`) |
+
+```json
+{
+  "v": 1,
+  "document_name": "Prijava za upis na master akademske studije",
+  "mapping": { "…": "potvrđeno mapiranje obrasca, schemas/analysis-result.schema.json" },
+  "values": [
+    { "field_id": "f1", "value": "Đorđe", "text": "Đorđe" },
+    { "field_id": "f4", "value": "2002-05-15", "text": "15.05.2002." },
+    { "field_id": "f5", "value": "softversko_inzenjerstvo", "text": "Softversko inženjerstvo" },
+    { "field_id": "f8", "value": "2026-11-29", "text": "29.11.2026." }
+  ]
+}
+```
+
+- `values` vezuje vrednost za **polje mapiranja** (`field_id` = `fields[].id`), pa analizatoru ne trebaju ključevi
+  profila, katalog ni oznaka ustanove.
+- `value` je vrednost u obliku iz odgovora korisnika (`phone-api.md`): tekst, broj, `true`/`false`, datum
+  `YYYY-MM-DD`, `value` opcije ili niz `value`-a za višestruki izbor. Koristi se za potvrdna i izborna AcroForm
+  polja, za oznaku „X“ u `options[].rect` i za podelu datuma po `placement.segments` (dan, mesec, godina).
+- `text` je ono što se piše kao tekst: datum `dd.MM.yyyy.`, „Da“/„Ne“, oznaka opcije, oznake višestrukog izbora
+  razdvojene zarezom, broj sa decimalnim zarezom. Pravi ga API, isto kao `display_value` koji vidi radnik.
+- Polje `auto` (`auto_value: current_date`) API šalje kao i ostala: `value` je datum izrade dokumenta
+  (`YYYY-MM-DD`, vreme Srbije), a `text` isti datum u obliku `dd.MM.yyyy.`.
+- Polja `ignored` i polja bez vrednosti (neobavezno polje koje korisnik nije popunio) **nisu** u `values` i
+  ostaju prazna u dokumentu.
+
+**Uspeh** je `200`, `Content-Type: application/pdf`, telo je popunjen PDF:
+
+- poravnat (flatten): vrednosti su deo stranice i ne menjaju se klikom;
+- font ugrađen u dokument, ispravno prikazuje š, đ, č, ć, ž i ćirilicu (`TAPNI_SPEC.md` 7.5);
+- AcroForm polje: vrednost u polje iz `placement.pdf_field_name`; običan PDF: tekst u `placement.rect`
+  (smanjen da stane, `textarea` u više redova), deo po deo u `placement.segments`, a izbor kao „X“ u `rect`
+  izabrane opcije.
+
+**Greške** su `application/problem+json` sa poljem `code`. API ga upisuje uz dokument kao `error_code`
+(`staff-api.md`, „Dokumenti“), pa ga WebApp prikazuje radniku:
+
+| HTTP | `code` | Kada |
+| --- | --- | --- |
+| `400` | `invalid_request` | nema dela `file` ili `request`, ili `request` ne prolazi šemu |
+| `422` | `unreadable_file` | obrazac je oštećen ili zaštićen lozinkom |
+| `422` | `field_missing_in_template` | `placement.pdf_field_name` ne postoji u PDF-u ili je `rect` van stranice; telo nosi i `field_id` |
+| `500` | `fill_failed` | bilo koja druga greška pri popunjavanju |
+
+API sam dodaje `analyzer_unavailable` kad analizator ne odgovori (ugašen, prekid veze, istekao rok od
+`Analyzer:FillTimeoutSeconds`, podrazumevano 20 s) ili još nema rutu `/fill` (`404`, `405`, `501`), a
+`fill_failed` za odgovor koji nije ni PDF ni problem sa poznatim kodom.
+
+### Pravila za `/fill` (lični podaci)
+
+`/fill` je jedina ruta na kojoj analizator dobija podatke korisnika (`TAPNI_SPEC.md` 4.3, 8):
+
+- vrednosti i popunjen PDF postoje samo u memoriji dok traje zahtev; ništa se ne upisuje na disk ni u bazu;
+- telo zahteva, vrednosti i tekst iz dokumenta se ne upisuju u logove; log sme da nosi samo `document_name`,
+  broj polja, trajanje i kod greške (i `field_id`);
+- analizator i dalje ne zove spoljne servise.
