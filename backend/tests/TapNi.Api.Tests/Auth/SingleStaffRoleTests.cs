@@ -14,7 +14,7 @@ public sealed class SingleStaffRoleTests(PostgresServer server)
 {
     /// <summary>Sve službene rute: tok A i C, plus rute koje već rade.</summary>
     private static IEnumerable<(string Method, string Path)> WorkerRoutes() =>
-        NotImplementedRoutesTests.StaffRoutes.Concat(
+        NotImplementedRoutesTests.StaffRoutes.Concat(NotImplementedRoutesTests.DeliveredStaffRoutes).Concat(
         [
             ("GET", "/api/auth/me"),
             ("POST", "/api/realtime/ping"),

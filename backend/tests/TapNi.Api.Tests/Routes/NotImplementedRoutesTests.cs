@@ -14,15 +14,11 @@ public sealed class NotImplementedRoutesTests(PostgresServer server)
     private const string Id = "0193f2a5-2c10-7b4d-8e53-6f7081920314";
     private const string TemplateId = "0193f2a4-8a00-7c10-9e00-112233445566";
 
-    /// <summary>Rute za radnika iz contracts/staff-api.md (podnesci, obrasci, procesi).</summary>
+    /// <summary>Rute za radnika iz contracts/staff-api.md koje još nisu isporučene (dokumenti, obrasci, procesi).</summary>
     public static readonly (string Method, string Path)[] StaffRoutes =
     [
-        ("GET", "/api/submissions"),
-        ("GET", $"/api/submissions/{Id}"),
         ("GET", $"/api/submissions/{Id}/documents/{TemplateId}"),
         ("POST", $"/api/submissions/{Id}/documents/{TemplateId}/retry"),
-        ("POST", $"/api/submissions/{Id}/printed"),
-        ("DELETE", $"/api/submissions/{Id}"),
         ("GET", "/api/templates"),
         ("POST", "/api/templates"),
         ("GET", $"/api/templates/{Id}"),
@@ -35,6 +31,15 @@ public sealed class NotImplementedRoutesTests(PostgresServer server)
         ("GET", $"/api/processes/{Id}"),
         ("PUT", $"/api/processes/{Id}"),
         ("DELETE", $"/api/processes/{Id}"),
+    ];
+
+    /// <summary>Rute podnesaka isporučene u mvp-flow-a 1.4 i 1.5; i one traže prijavu.</summary>
+    public static readonly (string Method, string Path)[] DeliveredStaffRoutes =
+    [
+        ("GET", "/api/submissions"),
+        ("GET", $"/api/submissions/{Id}"),
+        ("POST", $"/api/submissions/{Id}/printed"),
+        ("DELETE", $"/api/submissions/{Id}"),
     ];
 
     private const string TerminalSubmissions = "/api/terminal/submissions";
@@ -64,7 +69,7 @@ public sealed class NotImplementedRoutesTests(PostgresServer server)
         await using var api = await RunningApi.StartAsync(server, cancellationToken);
 
         var mismatches = new List<string>();
-        foreach (var (method, path) in StaffRoutes)
+        foreach (var (method, path) in StaffRoutes.Concat(DeliveredStaffRoutes))
         {
             using var response = await SendAsync(api.Client, method, path);
             if (response.StatusCode != HttpStatusCode.Unauthorized)

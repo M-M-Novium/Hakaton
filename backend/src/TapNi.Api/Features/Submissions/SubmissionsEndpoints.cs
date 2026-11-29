@@ -17,12 +17,14 @@ public static class SubmissionsEndpoints
         var staff = app.MapGroup("/api/submissions")
             .RequireAuthorization(AuthPolicies.Clerk)
             .WithTags("Submissions");
-        staff.MapNotImplemented("GET", string.Empty, Capability, PlannedChange);
-        staff.MapNotImplemented("GET", "/{id:guid}", Capability, PlannedChange);
+        staff.MapGet(string.Empty, StaffSubmissions.ListAsync);
+        staff.MapGet("/{id:guid}", StaffSubmissions.GetAsync);
+        staff.MapPost("/{id:guid}/printed", StaffSubmissions.MarkPrintedAsync);
+        staff.MapDelete("/{id:guid}", StaffSubmissions.DismissAsync);
+
+        // Popunjavanje dokumenata (mvp-flow-a grupa 2) čeka dogovor tima o tome ko pravi PDF.
         staff.MapNotImplemented("GET", "/{id:guid}/documents/{templateId:guid}", Capability, PlannedChange);
         staff.MapNotImplemented("POST", "/{id:guid}/documents/{templateId:guid}/retry", Capability, PlannedChange);
-        staff.MapNotImplemented("POST", "/{id:guid}/printed", Capability, PlannedChange);
-        staff.MapNotImplemented("DELETE", "/{id:guid}", Capability, PlannedChange);
 
         app.MapPost("/api/terminal/submissions", ReceiveSubmission.HandleAsync)
             .RequireAuthorization(AuthPolicies.Terminal)

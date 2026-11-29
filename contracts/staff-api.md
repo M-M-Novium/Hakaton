@@ -20,7 +20,9 @@ Opšta pravila (`TAPNI_SPEC.md` 4.3, 4.4):
 | `POST` | `/api/realtime/ping` | radnik | probni signal (`realtime-events.md`) |
 | `GET` | `/api/form-analysis/status` | radnik | `{available, version, catalog_keys}` |
 
-Rute u nastavku isporučuje `mvp-flow-a`; do tada vraćaju `501 not_implemented`.
+Rute u nastavku isporučuje `mvp-flow-a`; do tada vraćaju `501 not_implemented`. Rute podnesaka rade, osim
+ruta dokumenata (`GET .../documents/{template_id}` i `retry`), koje čekaju popunjavanje PDF-a (`mvp-flow-a` grupa 2).
+Do tada primljen podnesak ima `documents: []`, a `document_count` i `failed_document_count` su `0`.
 
 ## Podnesci (tok A)
 
