@@ -2,8 +2,11 @@ import { Link, Navigate, useParams } from 'react-router'
 import { describeError } from '@/api/describe-error'
 import { useCatalog } from '@/catalog'
 import { TemplatePdfPreview } from '@/templates/TemplatePdfPreview'
+import { focusElement, scrollToTop, toast } from '@/toast'
 import {
   MappingEditor,
+  mappingErrorsOf,
+  mappingFieldElementId,
   TemplateStatus,
   useReanalyzeTemplate,
   useSaveTemplate,
@@ -63,7 +66,27 @@ function TemplateMapping({ templateId }: { templateId: string }) {
           key={`${template.data.updated_at}-${template.data.analyzer_version}`}
           template={template.data}
           catalog={catalog.data}
-          onConfirm={(change) => save.mutate(change)}
+          onConfirm={(change) =>
+            save.mutate(change, {
+              onSuccess: (saved) => {
+                // The result is shown in the page header, so the clerk is taken back to the top.
+                scrollToTop()
+                toast.success('Mapiranje je sačuvano', { description: `„${saved.name}“ je spreman za procese.` })
+              },
+              onError: (error) => {
+                const fieldErrors = mappingErrorsOf(error)
+                const first = fieldErrors[0]
+                if (!first) {
+                  toast.error('Mapiranje nije sačuvano', { description: describeError(error) })
+                  return
+                }
+                toast.error(`Neispravnih polja: ${fieldErrors.length}`, {
+                  description: 'Mapiranje nije sačuvano. Ispravi označena polja.',
+                  action: { label: 'Idi na prvo polje', onClick: () => focusElement(mappingFieldElementId(first.field_id)) },
+                })
+              },
+            })
+          }
           isSaving={save.isPending}
           saveError={save.error}
           onReanalyze={() => {

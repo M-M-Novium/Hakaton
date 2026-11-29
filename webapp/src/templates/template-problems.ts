@@ -25,6 +25,11 @@ function isNamedItem(value: unknown): value is { id: string; name: string } {
   return typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'string' && 'name' in value && typeof value.name === 'string'
 }
 
+/** Id of a field's row in the mapping editor, for links from the list of errors and from a notice. */
+export function mappingFieldElementId(fieldId: string) {
+  return `mapping-field-${fieldId}`
+}
+
 /** Builds the stable slug a manual field is stored under (custom.<institution>.<slug>). */
 export function slugify(text: string) {
   const slug = text

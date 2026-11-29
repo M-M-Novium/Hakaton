@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from '@/toast'
 import { useAuth } from '@/auth'
 import type { Mapping, Template, TemplateSummary } from './template-types'
 
@@ -57,6 +58,7 @@ export function useUploadTemplate() {
     onSuccess: (template) => {
       queryClient.setQueryData(templateKeys.detail(template.id), template)
       void queryClient.invalidateQueries({ queryKey: templateKeys.list, exact: true })
+      toast.success('Obrazac je otpremljen', { description: `„${template.name}“: proveri predlog mapiranja i potvrdi ga.` })
     },
   })
 }
@@ -85,6 +87,7 @@ export function useReanalyzeTemplate(templateId: string) {
     onSuccess: (template) => {
       queryClient.setQueryData(templateKeys.detail(templateId), template)
       void queryClient.invalidateQueries({ queryKey: templateKeys.list, exact: true })
+      toast.info('Obrazac je ponovo analiziran', { description: 'Predlog mapiranja je zamenjen; obrazac treba ponovo potvrditi.' })
     },
   })
 }
@@ -99,6 +102,7 @@ export function useDeleteTemplate() {
       queryClient.removeQueries({ queryKey: templateKeys.detail(templateId) })
       void queryClient.invalidateQueries({ queryKey: templateKeys.list, exact: true })
       void queryClient.invalidateQueries({ queryKey: processesKey })
+      toast.success('Obrazac je obrisan')
     },
   })
 }

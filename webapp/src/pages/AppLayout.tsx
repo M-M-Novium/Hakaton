@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@/auth'
 import { ThemeToggle } from '@/app/ThemeToggle'
+import { clearToasts, Toaster } from '@/toast'
 
 import './Workspace.css'
 
@@ -47,7 +48,10 @@ export function AppLayout() {
           <ThemeToggle />
           <button
             type="button"
-            onClick={logout}
+            onClick={() => {
+              clearToasts()
+              logout()
+            }}
             className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:transition-colors"
           >
             Odjavi se
@@ -57,6 +61,7 @@ export function AppLayout() {
       <div className="mx-auto w-full max-w-[90rem] flex-1 p-4 sm:p-6">
         <Outlet />
       </div>
+      <Toaster />
     </div>
   )
 }
