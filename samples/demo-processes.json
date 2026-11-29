@@ -1,0 +1,22 @@
+{
+  "processes": [
+    {
+      "name": "Prijava teme završnog rada",
+      "templates": [
+        "zahtev-za-dodelu-teme-2024"
+      ]
+    },
+    {
+      "name": "Odbrana završnog rada",
+      "templates": [
+        "zahtev-za-odbranu-2025"
+      ]
+    },
+    {
+      "name": "Upis u školsku 2026/2027. godinu",
+      "templates": [
+        "obrazac-sv20-2026-2027"
+      ]
+    }
+  ]
+}

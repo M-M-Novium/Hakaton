@@ -6,8 +6,8 @@ using TapNi.Api.Infrastructure.Security;
 namespace TapNi.Api.Infrastructure.Persistence;
 
 /// <summary>
-/// Demo podaci: izmišljena ustanova, jedan šalter i jedan nalog šalterskog radnika (TAPNI_SPEC.md 4.4: jedna
-/// uloga osoblja). Nazivi su podrazumevani, a lozinka i ključ šaltera dolaze isključivo iz okruženja (Seed__*),
+/// Demo podaci: izmišljena ustanova, jedan šalter, jedan nalog šalterskog radnika (TAPNI_SPEC.md 4.4: jedna
+/// uloga osoblja) i demo obrasci i procesi iz <c>samples/</c> (<see cref="DemoFormsSeeder"/>). Nazivi su podrazumevani, a lozinka i ključ šaltera dolaze isključivo iz okruženja (Seed__*),
 /// nikad iz koda.
 /// </summary>
 public sealed class SeedOptions
@@ -27,6 +27,12 @@ public sealed class SeedOptions
     public string ClerkPassword { get; set; } = string.Empty;
 
     public string DeskKey { get; set; } = string.Empty;
+
+    /// <summary>Da li se pri pokretanju dodaju demo obrasci i procesi iz <see cref="DemoFormsPath"/>.</summary>
+    public bool DemoForms { get; set; } = true;
+
+    /// <summary>Folder sa PDF-ovima, mapiranjima i <c>demo-processes.json</c>, u odnosu na koren aplikacije.</summary>
+    public string DemoFormsPath { get; set; } = "samples";
 }
 
 /// <summary>Idempotentno: dodaje samo ono što nedostaje i nikad ne menja postojeće zapise.</summary>
@@ -34,6 +40,7 @@ public sealed class DbSeeder(
     AppDbContext db,
     IOptions<SeedOptions> options,
     IPasswordHasher<StaffUser> passwordHasher,
+    DemoFormsSeeder demoForms,
     ILogger<DbSeeder> logger)
 {
     public async Task SeedAsync(CancellationToken cancellationToken)
@@ -56,6 +63,7 @@ public sealed class DbSeeder(
         }
 
         await AddUserIfMissingAsync(seed.ClerkUsername, seed.ClerkDisplayName, StaffRole.Clerk, seed.ClerkPassword, institution, desk, cancellationToken);
+        await demoForms.AddMissingAsync(institution, cancellationToken);
 
         var added = db.ChangeTracker.Entries().Count(entry => entry.State == EntityState.Added);
         await db.SaveChangesAsync(cancellationToken);

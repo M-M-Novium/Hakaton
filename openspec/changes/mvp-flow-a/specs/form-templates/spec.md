@@ -95,7 +95,7 @@ Sistem MUST odbiti brisanje obrasca ako bi neki proces zbog toga ostao bez obraz
 Iz procesa koji imaju i druge obrasce obrisani obrazac se uklanja.
 
 #### Scenario: Jedini obrazac procesa
-- **GIVEN** obrazac koji je jedini u procesu „Zahtev za potvrdu o studiranju“
+- **GIVEN** obrazac koji je jedini u procesu „Odbrana završnog rada“
 - **WHEN** radnik pokuša da ga obriše
 - **THEN** brisanje se odbija i navodi taj proces
 
