@@ -34,6 +34,9 @@ __pycache__/
 .env.*
 !.env.example
 
+# Dokumentacija sa obrascima koja potencijalno sadrzi osetljive podatke, i ne treba da bude u repozitorijumu
+docs/
+
 # IDE / OS
 .idea/
 .DS_Store

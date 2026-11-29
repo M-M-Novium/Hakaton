@@ -340,9 +340,10 @@ se razlikuju od kataloga, važi katalog.
 | Ulaz | Metod | Status |
 | --- | --- | --- |
 | Interaktivni PDF (AcroForm) | pypdf / PyMuPDF: polja, njihovi nazivi i tipovi | MVP |
-| Običan PDF | PyMuPDF: tekst, koordinate i raspored | kasnije |
+| Običan PDF | PyMuPDF: tekst, linije, ćelije i raspored (linije `____`, kvadratići, tabele, liste sa šiframa, „ДА / НЕ“) | MVP |
 | DOCX | python-docx | kasnije |
-| Skenirani PDF | OCR | kasnije |
+| Skenirani PDF koji je već prošao kroz OCR (npr. Adobe „Prepoznaj tekst“) | oznake iz OCR teksta, mesta za upis iz piksela slike (linije, kvadratići, tabele) | MVP |
+| Skenirani PDF bez teksta | OCR u analizatoru | kasnije; do tada se odbija uz uputstvo da se obrazac provuče kroz OCR |
 
 ### 7.2 Mapiranje i validacija (`ODLUČENO`: pravila, bez AI-ja)
 
@@ -369,7 +370,7 @@ se razlikuju od kataloga, važi katalog.
 }
 ```
 
-- `source`: `profile` = popunjava se iz profila; `manual` = korisnik unosi sam; `ignored` = ne traži se od korisnika i ostaje prazno (potpis, polja za službu).
+- `source`: `profile` = popunjava se iz profila; `manual` = korisnik unosi sam; `ignored` = ne traži se od korisnika i ostaje prazno (potpis, polja za službu); `auto` = ne traži se od korisnika, a server ga popunjava pri izradi dokumenta (`auto_value: "current_date"`: datum bez opisa, npr. „У Нишу, ____ године“, „Датум“).
 - `required: null` = analizator ne zna; u potvrđenom mapiranju obaveznost mora biti određena.
 - `field_slug` za `manual` polja daje ključ `custom.<ustanova>.<field_slug>`; određuje ga radnik pri potvrdi.
 - Šema: `contracts/schemas/analysis-result.schema.json`.
@@ -379,14 +380,21 @@ se razlikuju od kataloga, važi katalog.
 | Format | Primer `placement` | Status |
 | --- | --- | --- |
 | Interaktivni PDF | `{"pdf_field_name": "applicant_name"}` | MVP |
-| Običan PDF | `{"page": 0, "rect": [150, 210, 350, 230]}` | kasnije |
+| Običan PDF | `{"page": 0, "rect": [150, 210, 350, 230]}`; izborna polja i `options[].rect` | MVP |
 | DOCX šablon | `{"placeholder": "{{first_name}}"}` | kasnije |
+
+`rect` je `[x0, y0, x1, y1]` u PDF tačkama, sa početkom u gornjem levom uglu nerotirane stranice (kao PyMuPDF i
+pdf.js); iText računa od donjeg levog ugla (`y = visina stranice − y`). Za izborna polja običnog PDF-a svaka opcija
+ima i svoj `rect`: mesto šifre ili ćelije koju treba zaokružiti, odnosno označiti. Mesto može imati i `segments`
+(delove): za datum `__.__.____` dan, mesec i godinu, a za kvadratiće (JMBG) po jedan znak u svaki.
 
 ### 7.5 Popunjavanje dokumenta (`ODLUČENO`)
 
 Popunjavanje radi .NET API bibliotekom **iText**, iza interfejsa `IPdfFormFiller` da može da se zameni.
 iText je pod AGPL licencom: prihvatljivo za hakaton, a za komercijalnu verziju treba kupiti licencu ili zameniti
-implementaciju. Popunjen dokument mora ispravno da prikaže š, đ, č, ć, ž i ćirilicu.
+implementaciju. Popunjen dokument mora ispravno da prikaže š, đ, č, ć, ž i ćirilicu. Obrazac bez AcroForm polja se
+popunjava iscrtavanjem teksta istim fontom u `rect`, a izbor oznakom „X“ u `rect` izabrane opcije. Analizator
+koristi PyMuPDF, takođe pod AGPL licencom (ista napomena).
 
 ---
 

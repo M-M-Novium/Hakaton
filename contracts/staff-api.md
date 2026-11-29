@@ -163,18 +163,21 @@ prosleđuje ga analizatoru i vraća `201` sa obrascem u stanju `draft` i predlog
 | --- | --- | --- |
 | `400` | `unsupported_file` | fajl nije PDF |
 | `400` | `file_too_large` | veći od 10 MB |
-| `422` | `unreadable_file` | PDF je oštećen ili nema AcroForm polja |
+| `422` | `unreadable_file` | PDF je oštećen, zaštićen lozinkom ili u njemu nisu pronađena polja za popunjavanje |
 | `503` | `analyzer_unavailable` | analizator ne radi; obrazac nije sačuvan |
 
 ### `PUT /api/templates/{id}`
 
 Telo: `{"name": "…", "mapping": { … }}`. Server proverava potvrđeno mapiranje i postavlja stanje `confirmed`:
 
-- svako polje ima `source` `profile`, `manual` ili `ignored`;
+- svako polje ima `source` `profile`, `manual`, `ignored` ili `auto`;
+- `auto` polje je tipa `date` i ima `auto_value` `current_date` (server upisuje datum izrade dokumenta); ostala
+  polja nemaju `auto_value`;
 - `profile` polje ima `profile_key` koji postoji u katalogu i tip jednak tipu tog ključa;
 - `manual` polje ima `field_slug` (jedinstven u obrascu) i tip podržan u MVP-u; za izborne tipove ima `options`;
-- `required` je `true` ili `false` za sva polja osim `ignored`;
-- svaki `placement.pdf_field_name` postoji u PDF-u i ne ponavlja se.
+- `required` je `true` ili `false` za sva polja osim `ignored` i `auto`;
+- svaki `placement.pdf_field_name` postoji u PDF-u i ne ponavlja se; svaki `placement` `{page, rect}` (običan PDF)
+  je unutar postojeće stranice, a `options[].rect` i `placement.segments` su unutar iste stranice.
 
 `422 invalid_mapping` sa listom `errors: [{field_id, reason}]` ako nešto ne važi. Izmena potvrđenog obrasca
 odmah menja polja svih procesa u kojima je.

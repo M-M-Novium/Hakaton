@@ -6,7 +6,8 @@
     { "id": "document", "labels": { "lat": "Lični dokument", "cyr": "Лични документ", "en": "Identity document" } },
     { "id": "address", "labels": { "lat": "Adresa", "cyr": "Адреса", "en": "Address" } },
     { "id": "contact", "labels": { "lat": "Kontakt", "cyr": "Контакт", "en": "Contact" } },
-    { "id": "education", "labels": { "lat": "Obrazovanje", "cyr": "Образовање", "en": "Education" } }
+    { "id": "education", "labels": { "lat": "Obrazovanje", "cyr": "Образовање", "en": "Education" } },
+    { "id": "employment", "labels": { "lat": "Zaposlenje", "cyr": "Запослење", "en": "Employment" } }
   ],
   "profile_keys": [
     {
@@ -48,7 +49,7 @@
       "key": "personal.date_of_birth",
       "type": "date",
       "labels": { "lat": "Datum rođenja", "cyr": "Датум рођења", "en": "Date of birth" },
-      "synonyms": ["datum rođenja", "datum rodjenja", "датум рођења", "date of birth", "birth date"]
+      "synonyms": ["datum rođenja", "datum rodjenja", "датум рођења", "datum i godina rođenja", "датум и година рођења", "date of birth", "birth date"]
     },
     {
       "key": "personal.place_of_birth",
@@ -141,7 +142,21 @@
       "key": "contact.phone",
       "type": "tel",
       "labels": { "lat": "Telefon", "cyr": "Телефон", "en": "Phone" },
-      "synonyms": ["telefon", "broj telefona", "kontakt telefon", "mobilni telefon", "mobilni", "телефон", "phone", "phone number", "mobile"],
+      "synonyms": ["telefon", "broj telefona", "kontakt telefon", "mobilni telefon", "mobilni", "mob tel", "моб тел", "телефон", "phone", "phone number", "mobile"],
+      "validation": { "pattern": "^\\+?[0-9][0-9 /-]{5,19}$", "message": "Broj telefona sme da sadrži cifre, razmake, / i -, uz + na početku." }
+    },
+    {
+      "key": "contact.phone_home",
+      "type": "tel",
+      "labels": { "lat": "Kućni telefon", "cyr": "Кућни телефон", "en": "Home phone" },
+      "synonyms": ["kućni telefon", "tel kuća", "telefon kuća", "fiksni telefon", "кућни телефон", "тел кућа", "home phone"],
+      "validation": { "pattern": "^\\+?[0-9][0-9 /-]{5,19}$", "message": "Broj telefona sme da sadrži cifre, razmake, / i -, uz + na početku." }
+    },
+    {
+      "key": "contact.phone_work",
+      "type": "tel",
+      "labels": { "lat": "Telefon na poslu", "cyr": "Телефон на послу", "en": "Work phone" },
+      "synonyms": ["telefon na poslu", "tel posao", "telefon posao", "službeni telefon", "телефон на послу", "тел посао", "work phone"],
       "validation": { "pattern": "^\\+?[0-9][0-9 /-]{5,19}$", "message": "Broj telefona sme da sadrži cifre, razmake, / i -, uz + na početku." }
     },
     {
@@ -162,7 +177,7 @@
       "key": "education.previous_institution",
       "type": "text",
       "labels": { "lat": "Prethodno završena visokoškolska ustanova", "cyr": "Претходно завршена високошколска установа", "en": "Previously completed higher education institution" },
-      "synonyms": ["prethodno završena ustanova", "završen fakultet", "završene osnovne studije", "претходно завршена установа", "previous institution"],
+      "synonyms": ["prethodno završena ustanova", "završen fakultet", "završene osnovne studije", "претходно завршена установа", "završena srednja škola", "завршена средња школа", "previous institution"],
       "validation": { "max_length": 150 }
     },
     {
@@ -176,7 +191,7 @@
       "key": "education.enrollment_year",
       "type": "number",
       "labels": { "lat": "Godina upisa", "cyr": "Година уписа", "en": "Year of enrollment" },
-      "synonyms": ["godina upisa", "školska godina upisa", "година уписа", "year of enrollment"],
+      "synonyms": ["godina upisa", "školska godina upisa", "година уписа", "godina prvog upisa", "година првог уписа", "year of enrollment"],
       "validation": { "min": 1950, "max": 2100 }
     },
     {
@@ -185,6 +200,20 @@
       "labels": { "lat": "Godina studija", "cyr": "Година студија", "en": "Year of study" },
       "synonyms": ["godina studija", "година студија", "year of study"],
       "validation": { "min": 1, "max": 6 }
+    },
+    {
+      "key": "employment.employer",
+      "type": "text",
+      "labels": { "lat": "Preduzeće (poslodavac)", "cyr": "Предузеће (послодавац)", "en": "Employer" },
+      "synonyms": ["preduzeće", "poslodavac", "naziv preduzeća", "naziv poslodavca", "firma", "предузеће", "послодавац", "employer", "company"],
+      "validation": { "max_length": 150 }
+    },
+    {
+      "key": "employment.occupation",
+      "type": "text",
+      "labels": { "lat": "Zanimanje", "cyr": "Занимање", "en": "Occupation" },
+      "synonyms": ["zanimanje", "profesija", "занимање", "occupation", "profession"],
+      "validation": { "max_length": 100 }
     }
   ]
 }
