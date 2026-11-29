@@ -1,7 +1,7 @@
 package com.tapni.catalog
 
 import android.content.Context
-import com.google.gson.JsonParser
+import org.json.JSONObject
 
 data class CatalogField(val key: String, val label: String, val type: String)
 data class CatalogGroup(val id: String, val label: String, val fields: List<CatalogField>)
@@ -14,20 +14,22 @@ object ProfileCatalog {
         }
 
     fun parse(json: String): List<CatalogGroup> {
-        val root = JsonParser.parseString(json).asJsonObject
-        val groups = root.getAsJsonArray("groups").map { group ->
-            val item = group.asJsonObject
-            val id = item.get("id").asString
-            CatalogGroup(id, item.getAsJsonObject("labels").get("lat").asString, emptyList())
+        val root = JSONObject(json)
+        val groupArray = root.getJSONArray("groups")
+        val groups = (0 until groupArray.length()).map { index ->
+            val item = groupArray.getJSONObject(index)
+            val id = item.getString("id")
+            CatalogGroup(id, item.getJSONObject("labels").getString("lat"), emptyList())
         }
         require(groups.map { it.id }.distinct().size == groups.size) { "Duplicate catalog group" }
 
-        val fields = root.getAsJsonArray("profile_keys").map { field ->
-            val item = field.asJsonObject
+        val fieldArray = root.getJSONArray("profile_keys")
+        val fields = (0 until fieldArray.length()).map { index ->
+            val item = fieldArray.getJSONObject(index)
             CatalogField(
-                key = item.get("key").asString,
-                label = item.getAsJsonObject("labels").get("lat").asString,
-                type = item.get("type").asString
+                key = item.getString("key"),
+                label = item.getJSONObject("labels").getString("lat"),
+                type = item.getString("type")
             )
         }
         require(fields.map { it.key }.distinct().size == fields.size) { "Duplicate profile key" }
