@@ -66,23 +66,25 @@ odbijeno ili greška. Terminal MUST NOT prikazati sadržaj odgovora.
 - **WHEN** server odgovori da proces ne postoji za ovaj šalter
 - **THEN** terminal prikazuje da se taj proces ne obrađuje na ovom šalteru
 
-### Requirement: Terminal ne gubi i ne zadržava odgovor
-Terminal SHALL pročitan odgovor sačuvati pre nego što telefonu potvrdi prijem, ponavljati slanje dok server
-ne odgovori, i MUST ga obrisati čim dobije odgovor servera. Terminal MUST NOT upisivati sadržaj u logove.
+### Requirement: Terminal ne zadržava odgovor
+Terminal SHALL pročitan odgovor poslati serveru jednom, dok je telefon još prislonjen, i telefonu potvrditi
+prijem tek kad server prihvati ili odbije odgovor. Terminal MUST NOT čuvati odgovor posle prislanjanja, ponavljati
+slanje ni upisivati sadržaj u logove. Ako server ne da presudu, odgovor ostaje spreman na telefonu, a korisnik
+ponovo prisloni telefon kasnije.
 
-#### Scenario: Server privremeno nedostupan
-- **GIVEN** odgovor pročitan sa telefona dok server ne radi
-- **WHEN** server ponovo postane dostupan
-- **THEN** terminal ga pošalje bez ponovnog prislanjanja, i nastaje jedan podnesak
+#### Scenario: Server nedostupan
+- **GIVEN** server ne radi
+- **WHEN** korisnik prisloni telefon sa spremnim odgovorom
+- **THEN** terminal prikazuje da server nije dostupan, telefon ne dobija potvrdu i odgovor na njemu ostaje spreman
 
 #### Scenario: Posle odgovora servera
 - **WHEN** terminal dobije potvrdu ili odbijanje od servera
-- **THEN** odgovor korisnika više nije sačuvan na terminalu
+- **THEN** telefon dobija potvrdu prijema, a odgovor korisnika ne postoji na terminalu
 
-#### Scenario: Ponovno pokretanje terminala
-- **GIVEN** odgovor pročitan sa telefona koji još nije poslat serveru
-- **WHEN** se aplikacija terminala ponovo pokrene
-- **THEN** terminal nastavlja slanje tog odgovora
+#### Scenario: Telefon odmaknut pre odgovora servera
+- **GIVEN** terminal je poslao odgovor, a telefon je odmaknut pre potvrde
+- **WHEN** korisnik ponovo prisloni telefon
+- **THEN** terminal šalje isti odgovor, a server ga prima kao duplikat i podnesak ostaje jedan
 
 ### Requirement: Stanje odgovora posle predaje
 Aplikacija korisnika SHALL kad terminal potvrdi prijem označiti odgovor kao predat, ukloniti ga iz

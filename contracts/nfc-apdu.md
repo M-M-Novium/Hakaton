@@ -83,16 +83,20 @@ SHA-256 u metapodacima otkriva samo slučajno oštećenje u prenosu.
 1. Na svaki dodir: `SELECT`, `GET_CAPABILITIES`, `GET_STATUS`.
 2. Stanje `0`: prikaže da telefon nema spreman odgovor. Stanje `2`: pročita metapodatke i sve delove, proveri
    dužinu i SHA-256, proveri da je sadržaj JSON objekat.
-3. **Trajno sačuva** pročitan JSON, pa pošalje `ACK_RESPONSE`.
-4. Pošalje JSON serveru (`terminal-api.md`) i obriše ga kad dobije odgovor.
+3. Dok je telefon još prislonjen, pošalje JSON serveru (`terminal-api.md`) jednom.
+4. Kad server prihvati ili odbije odgovor, pošalje `ACK_RESPONSE`. Bez presude servera ne potvrđuje ništa. JSON ne
+   čuva ni na disku ni posle prislanjanja.
 
 ## Ponovni pokušaj
 
+Terminal ništa ne ponavlja sam; ponovni pokušaj je novo prislanjanje.
+
 - Prekid tokom čitanja: sledeći dodir kreće od `GET_STATUS`; telefon i dalje ima spreman odgovor.
-- Izgubljen `ACK_RESPONSE`: telefon i dalje misli da odgovor nije predat, pa ga terminal može pročitati ponovo.
-  Server to podnosi jer je prijem idempotentan po `submission_id`.
-- Server ne radi: terminal zadržava pročitan JSON i ponavlja slanje; korisnik ne mora ponovo da prislanja.
-- Server odbije odgovor: korisnik ispravi podatke (nov `submission_id`) i ponovo prisloni.
+- Server ne radi ili ne odgovori na vreme: terminal ne šalje `ACK_RESPONSE`, pa odgovor ostaje spreman na telefonu;
+  korisnik prisloni ponovo kasnije.
+- Izgubljen `ACK_RESPONSE` (telefon odmaknut posle presude servera): telefon i dalje nudi odgovor, pa ga sledeće
+  prislanjanje šalje ponovo. Server to podnosi jer je prijem idempotentan po `submission_id`.
+- Server odbije odgovor: telefon dobija potvrdu, a korisnik ispravi podatke (nov `submission_id`) i ponovo prisloni.
 
 ## Tačke za usklađivanje sa postojećim kodom
 
@@ -105,8 +109,8 @@ Rešava ih autor NFC koda (uloga 5), u dogovoru sa ulogom 4 (aplikacija korisnik
    prvo stigao sa terminala. Aplikacija korisnika treba da može sama da postavi spreman odgovor (`requestId` +
    tekst) i da ga povuče ako korisnik odustane.
 3. **HTTP umesto WebSocket-a.** `GatewayWebSocketClient` i poruke `HELLO`/`REQUEST`/`RESPONSE` se zamenjuju jednim
-   pozivom `POST /api/terminal/submissions` uz `X-Desk-Key`. Trajno čuvanje pre `ACK_RESPONSE` i ponavljanje slanja
-   iz `GatewayCoordinator`-a ostaju.
+   pozivom `POST /api/terminal/submissions` uz `X-Desk-Key`, dok je telefon prislonjen. Trajno čuvanje i ponavljanje
+   slanja iz `GatewayCoordinator`-a se ne prenose; `ACK_RESPONSE` ide posle presude servera.
 4. **AID.** Kod koristi probni `F0010203040506`. Mora biti isti u `nfc-core` i u `apduservice.xml` aplikacije
    korisnika; ako se menja (npr. `F0 54 41 50 4E 49`, „TAPNI“), menja se na oba mesta odjednom.
 5. **Podela koda.** `protocol/` (`ApduProtocol`, `ApduCodec`, `Transfer`) ide u `android/nfc-core/`; čitač u

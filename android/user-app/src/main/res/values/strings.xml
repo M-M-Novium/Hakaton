@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">TapNi</string>
+    <string name="placeholder">Aplikacija korisnika je spremna za razvoj.</string>
+    <string name="hce_description">TapNi NFC razmena</string>
+</resources>

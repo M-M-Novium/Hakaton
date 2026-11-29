@@ -22,6 +22,7 @@ export const errorMessages = {
   process_needs_template: 'Proces mora imati bar jedan obrazac.',
   template_not_confirmed: 'Proces može da koristi samo obrasce sa potvrđenim mapiranjem.',
   field_conflict: 'Isti podatak se u izabranim obrascima traži u različitim oblicima.',
+  process_name_taken: 'Ustanova već ima proces sa tim nazivom. Izaberite drugi naziv.',
 } as const satisfies Record<string, string>
 
 export type ErrorCode = keyof typeof errorMessages
