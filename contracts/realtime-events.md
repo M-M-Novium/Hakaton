@@ -28,8 +28,8 @@ SignalR JSON protokol. Imena polja su u `snake_case` obliku, vremena su ISO 8601
 | Događaj | Stanje | Kada |
 | --- | --- | --- |
 | `Ping` | radi | radnik pošalje probni signal svom šalteru (`POST /api/realtime/ping`) |
-| `SubmissionReceived` | oblik zaključan; isporučuje `mvp-flow-a` | terminal šaltera preda odgovor, a server ga prihvati ili odbije |
-| `SubmissionRemoved` | oblik zaključan; isporučuje `mvp-flow-a` | podnesak šaltera je odštampan, odbačen ili obrisan posle 24h |
+| `SubmissionReceived` | radi | terminal šaltera preda odgovor, a server ga prihvati ili odbije |
+| `SubmissionRemoved` | radi | podnesak šaltera je odštampan, odbačen ili obrisan posle 24h |
 
 ### `Ping`
 

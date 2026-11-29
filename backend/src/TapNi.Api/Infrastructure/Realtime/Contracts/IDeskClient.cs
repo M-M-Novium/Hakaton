@@ -7,4 +7,10 @@ namespace TapNi.Api.Infrastructure.Realtime;
 public interface IDeskClient
 {
     Task Ping(PingEvent ping);
+
+    /// <summary>Terminal šaltera je predao odgovor, a server ga je prihvatio ili odbio.</summary>
+    Task SubmissionReceived(SubmissionSummary submission);
+
+    /// <summary>Podnesak šaltera je odštampan, odbačen ili obrisan posle 24h.</summary>
+    Task SubmissionRemoved(SubmissionRemovedEvent removed);
 }
