@@ -18,13 +18,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 
 /** Shows [content] only after the phone's lock was passed, or with a warning on a phone without any lock. */
 @Composable
 fun Unlocked(gate: UnlockGate, content: @Composable () -> Unit) {
     val state by gate.state.collectAsState()
-    LaunchedEffect(state) {
-        if (state == GateState.Locked) gate.unlock()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    // Ask only while the app is in front: BiometricPrompt silently refuses to start after onSaveInstanceState.
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            gate.state.collect { if (it == GateState.Locked) gate.unlock() }
+        }
     }
     when (val current = state) {
         GateState.Unlocked -> content()

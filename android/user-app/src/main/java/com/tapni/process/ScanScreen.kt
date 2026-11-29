@@ -31,10 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.tapni.prepared.PreparedResponse
 import com.tapni.prepared.PreparedServices
 import com.tapni.profile.FieldDraft
@@ -101,25 +100,17 @@ fun ScanScreen(onPrepared: (UUID) -> Unit) {
 @Composable
 private fun StartScan(onCode: (String) -> Unit) {
     var pasted by remember { mutableStateOf("") }
-    val scanner = rememberLauncherForActivityResult(ScanContract()) { result -> result.contents?.let(onCode) }
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    var cameraOpen by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         Text("Skenirajte QR kod usluge sa šaltera ili sajta ustanove. Aplikacija preuzima samo listu polja; vaši podaci ne napuštaju telefon dok ih ne predate terminalu.")
-        Button(
-            onClick = {
-                scanner.launch(
-                    ScanOptions()
-                        .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                        .setPrompt("Usmerite kameru na QR kod procesa")
-                        .setBeepEnabled(false)
-                        .setOrientationLocked(false),
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Skeniraj QR kod") }
-        Text(
-            "Kamera se koristi samo za čitanje QR koda; Android će prvi put tražiti dozvolu.",
-            style = MaterialTheme.typography.bodySmall,
-        )
+        if (cameraOpen) {
+            QrCamera(onCode = { cameraOpen = false; onCode(it) }, onClose = { cameraOpen = false })
+        } else {
+            Button(onClick = { cameraOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("Skeniraj QR kod") }
+        }
         HorizontalDivider()
         OutlinedTextField(
             value = pasted,

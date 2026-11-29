@@ -8,6 +8,7 @@ import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +16,9 @@ import kotlinx.coroutines.flow.asStateFlow
 sealed interface AuthResult {
     data object Success : AuthResult
     data object Cancelled : AuthResult
+
+    /** The prompt could not be shown right now (app not in front); the gate stays locked. */
+    data object NotShown : AuthResult
     data class Failed(val message: String) : AuthResult
 }
 
@@ -41,7 +45,8 @@ class UnlockGate(private val lock: DeviceLock) {
     val state: StateFlow<GateState> = mutableState.asStateFlow()
 
     fun unlock() {
-        if (mutableState.value == GateState.Unlocking || mutableState.value == GateState.Unlocked) return
+        // Unlocking is not a reason to ignore the button: a prompt that never answered must not block a new one.
+        if (mutableState.value == GateState.Unlocked) return
         if (!lock.isAvailable()) {
             mutableState.value = GateState.Unprotected
             return
@@ -51,6 +56,7 @@ class UnlockGate(private val lock: DeviceLock) {
             mutableState.value = when (result) {
                 AuthResult.Success -> GateState.Unlocked
                 AuthResult.Cancelled -> GateState.Refused("Otključavanje je otkazano.")
+                AuthResult.NotShown -> GateState.Locked
                 is AuthResult.Failed -> GateState.Refused(result.message)
             }
         }
@@ -72,6 +78,10 @@ class AndroidDeviceLock(private val activity: FragmentActivity) : DeviceLock {
     }
 
     override fun authenticate(onResult: (AuthResult) -> Unit) {
+        if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || activity.supportFragmentManager.isStateSaved) {
+            onResult(AuthResult.NotShown)
+            return
+        }
         val prompt = BiometricPrompt(
             activity,
             ContextCompat.getMainExecutor(activity),
