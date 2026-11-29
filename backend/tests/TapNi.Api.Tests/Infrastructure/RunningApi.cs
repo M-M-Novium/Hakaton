@@ -24,11 +24,13 @@ public sealed class RunningApi : IAsyncDisposable
         PostgresServer server,
         CancellationToken cancellationToken,
         FakeAnalyzerHandler? analyzer = null,
-        Action<IServiceCollection>? configureServices = null)
+        Action<IServiceCollection>? configureServices = null,
+        IReadOnlyDictionary<string, string?>? overrides = null)
     {
         var database = await server.CreateDatabaseAsync(cancellationToken);
         return new RunningApi(
-            database, new TapNiApiFactory(database.ConnectionString, analyzer: analyzer, configureServices: configureServices));
+            database,
+            new TapNiApiFactory(database.ConnectionString, overrides, analyzer, configureServices));
     }
 
     public async ValueTask DisposeAsync()

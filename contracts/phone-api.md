@@ -3,7 +3,7 @@
 Ugovor između servera i aplikacije korisnika (`android/user-app/`). Aplikacija sa servera samo **čita javnu
 listu polja procesa**; svoj odgovor ne šalje serveru, nego ga predaje terminalu preko NFC-a (`nfc-apdu.md`).
 
-Status: oblik je zaključan; rutu isporučuje promena `mvp-flow-a`. Oblik se menja prvo ovde, pa u kodu.
+Status: oblik je zaključan, ruta radi (`mvp-flow-a` 3.1). Oblik se menja prvo ovde, pa u kodu.
 
 ## QR kod procesa
 
@@ -42,7 +42,7 @@ ustanova, naziv procesa i lista polja. Svako polje ima ključ, tip, oznaku, obav
 | HTTP | `code` | Kada |
 | --- | --- | --- |
 | `404` | `process_not_found` | proces ne postoji ili je obrisan |
-| `429` | `rate_limited` | previše zahteva sa iste adrese |
+| `429` | `rate_limited` | previše zahteva sa iste adrese (podrazumevano 60 u minutu, `PublicApi:ProcessRequestsPerMinute`); `Retry-After: 60` |
 
 Lista polja je unija potvrđenih mapiranja svih obrazaca procesa: svaki ključ se javlja jednom, a polje je
 obavezno ako je obavezno u bar jednom obrascu. Polja označena kao `ignored` ili `auto` u mapiranju se ne javljaju

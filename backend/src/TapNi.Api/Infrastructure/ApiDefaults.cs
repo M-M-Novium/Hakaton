@@ -52,6 +52,9 @@ public static class ApiDefaults
         app.UseCors();
         app.UseAuthentication();
         app.UseAuthorization();
+
+        // Posle autorizacije, da ograničenje važi samo za rute koje ga traže (javna polja procesa).
+        app.UseRateLimiter();
         return app;
     }
 }

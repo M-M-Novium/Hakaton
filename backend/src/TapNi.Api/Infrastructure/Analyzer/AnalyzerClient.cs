@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 
 namespace TapNi.Api.Infrastructure.Analyzer;
@@ -16,6 +17,9 @@ public sealed class AnalyzerOptions
 
     public int HealthTimeoutSeconds { get; set; } = 3;
 
+    /// <summary>Koliko API čeka rezultat analize obrasca (<c>POST /analyze</c>) pre nego što javi da analizator ne radi.</summary>
+    public int AnalyzeTimeoutSeconds { get; set; } = 30;
+
     /// <summary>Koliko API čeka popunjen dokument (<c>POST /fill</c>) pre nego što ga označi kao neuspeo.</summary>
     public int FillTimeoutSeconds { get; set; } = 20;
 }
@@ -26,8 +30,8 @@ public sealed record AnalyzerStatus(bool Available, string? Version, int? Catalo
 }
 
 /// <summary>
-/// Tipizovan klijent analizatora obrazaca (contracts/analyzer-api.md): provera zdravlja (<c>GET /health</c>) i
-/// popunjavanje dokumenta (<c>POST /fill</c>). Telo zahteva za popunjavanje nosi lične podatke, pa se ne loguje.
+/// Tipizovan klijent analizatora obrazaca (contracts/analyzer-api.md): provera zdravlja (<c>GET /health</c>),
+/// analiza praznog obrasca (<c>POST /analyze</c>) i popunjavanje dokumenta (<c>POST /fill</c>). Telo zahteva za popunjavanje nosi lične podatke, pa se ne loguje.
 /// </summary>
 public sealed class AnalyzerClient(HttpClient http, IOptions<AnalyzerOptions> options, ILogger<AnalyzerClient> logger)
 {
@@ -55,6 +59,53 @@ public sealed class AnalyzerClient(HttpClient http, IOptions<AnalyzerOptions> op
         {
             logger.LogWarning("Analizator nije dostupan ({Reason}).", ex.GetType().Name);
             return AnalyzerStatus.Unavailable;
+        }
+    }
+
+    /// <summary>
+    /// <c>POST /analyze</c>: prazan obrazac → predlog mapiranja (<c>contracts/schemas/analysis-result.schema.json</c>)
+    /// ili kod greške analizatora (<c>unsupported_file</c>, <c>file_too_large</c>, <c>unreadable_file</c>). Sve
+    /// ostalo (nema odgovora, istekao rok, greška servera, odgovor koji nije rezultat) je <c>analyzer_unavailable</c>.
+    /// </summary>
+    public async Task<AnalyzerAnalysisResult> AnalyzeAsync(byte[] pdf, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(options.Value.AnalyzeTimeoutSeconds));
+
+        using var content = new MultipartFormDataContent();
+        var file = new ByteArrayContent(pdf);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        content.Add(file, "file", "obrazac.pdf");
+
+        try
+        {
+            using var response = await http.PostAsync("analyze", content, timeout.Token);
+            var body = await response.Content.ReadAsByteArrayAsync(timeout.Token);
+            if (response.IsSuccessStatusCode)
+            {
+                if (ParseObject(body) is { } result && result["fields"] is JsonArray)
+                {
+                    return AnalyzerAnalysisResult.Analyzed(result);
+                }
+
+                logger.LogWarning("Analizator je vratio rezultat analize koji nije u očekivanom obliku.");
+                return AnalyzerAnalysisResult.Failed(AnalyzerAnalysisResult.AnalyzerUnavailable);
+            }
+
+            var code = ParseObject(body)?["code"] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+            if ((int)response.StatusCode is >= 400 and < 500 && code is not null && AnalyzerAnalysisResult.FileCodes.Contains(code))
+            {
+                return AnalyzerAnalysisResult.Failed(code);
+            }
+
+            logger.LogWarning("Analizator nije analizirao obrazac: status {StatusCode}, kod {Code}.", (int)response.StatusCode, code);
+            return AnalyzerAnalysisResult.Failed(AnalyzerAnalysisResult.AnalyzerUnavailable);
+        }
+        catch (Exception ex) when ((ex is HttpRequestException or OperationCanceledException)
+                                   && !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Analizator nije dostupan za analizu ({Reason}).", ex.GetType().Name);
+            return AnalyzerAnalysisResult.Failed(AnalyzerAnalysisResult.AnalyzerUnavailable);
         }
     }
 
@@ -115,6 +166,18 @@ public sealed class AnalyzerClient(HttpClient http, IOptions<AnalyzerOptions> op
         catch (JsonException)
         {
             return AnalyzerFillResult.FillFailed;
+        }
+    }
+
+    private static JsonObject? ParseObject(byte[] body)
+    {
+        try
+        {
+            return JsonNode.Parse(body) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 

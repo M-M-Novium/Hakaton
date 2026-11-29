@@ -19,6 +19,14 @@ public sealed class FakeAnalyzerHandler : HttpMessageHandler
 
     private Func<FillCall, HttpResponseMessage>? Fill { get; init; }
 
+    private Func<byte[], HttpResponseMessage>? Analyze { get; init; }
+
+    /// <summary>Fajlovi koje je primio na <c>POST /analyze</c>.</summary>
+    public List<byte[]> AnalyzeCalls { get; } = [];
+
+    /// <summary>Menja odgovor na <c>/analyze</c> usred testa (npr. druga analiza daje drugi predlog).</summary>
+    public Func<byte[], HttpResponseMessage>? AnalyzeOverride { get; set; }
+
     public List<HttpRequestMessage> Requests { get; } = [];
 
     /// <summary>Pozivi <c>POST /fill</c> koje je primio, sa delovima <c>file</c> i <c>request</c>.</summary>
@@ -36,6 +44,19 @@ public sealed class FakeAnalyzerHandler : HttpMessageHandler
         {
             Fill = fill ?? (call => Pdf(FilledPdf(call))),
         };
+
+    /// <summary>
+    /// Analizator radi: <c>/health</c> je ispravan, a <c>/analyze</c> odgovara zadatom funkcijom (podrazumevano
+    /// rezultatom iz contracts/examples/analysis-result.json).
+    /// </summary>
+    public static FakeAnalyzerHandler Analyzing(Func<byte[], HttpResponseMessage>? analyze = null) =>
+        new(_ => Task.FromResult(HealthyResponse()))
+        {
+            Analyze = analyze ?? (_ => Analysis(ContractExamples.Read("analysis-result.json"))),
+        };
+
+    /// <summary>Odgovor <c>200</c> sa rezultatom analize.</summary>
+    public static HttpResponseMessage Analysis(JsonObject result) => Json(HttpStatusCode.OK, result.ToJsonString());
 
     /// <summary>Sadržaj lažnog popunjenog PDF-a za poziv: počinje sa <c>%PDF-</c> i nosi naziv dokumenta.</summary>
     public static byte[] FilledPdf(FillCall call) => Encoding.UTF8.GetBytes($"%PDF-1.7 popunjen: {(string?)call.Request["document_name"]}");
@@ -79,6 +100,18 @@ public sealed class FakeAnalyzerHandler : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Requests.Add(request);
+        var analyze = AnalyzeOverride ?? Analyze;
+        if (analyze is not null && request.RequestUri?.AbsolutePath == "/analyze")
+        {
+            var file = await AnalyzedFileAsync(request, cancellationToken);
+            lock (AnalyzeCalls)
+            {
+                AnalyzeCalls.Add(file);
+            }
+
+            return analyze(file);
+        }
+
         var fill = FillOverride ?? Fill;
         if (fill is not null && request.RequestUri?.AbsolutePath == "/fill")
         {
@@ -92,6 +125,16 @@ public sealed class FakeAnalyzerHandler : HttpMessageHandler
         }
 
         return await Respond(cancellationToken);
+    }
+
+    private static HttpResponseMessage HealthyResponse() =>
+        Json(HttpStatusCode.OK, $$"""{"status":"healthy","version":"{{Version}}","catalog_keys":{{CatalogKeys}}}""");
+
+    private static async Task<byte[]> AnalyzedFileAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var multipart = (MultipartFormDataContent)request.Content!;
+        var file = multipart.Single(part => part.Headers.ContentDisposition?.Name?.Trim('"') == "file");
+        return await file.ReadAsByteArrayAsync(cancellationToken);
     }
 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) =>

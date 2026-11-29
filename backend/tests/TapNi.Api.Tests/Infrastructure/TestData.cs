@@ -65,6 +65,27 @@ public static class TestData
         return (process.Id, created.Select(template => template.Id).ToList());
     }
 
+    /// <summary>Obrazac ustanove iz seed-a (ili zadate) upisan direktno u bazu; vraća njegov id.</summary>
+    public static async Task<Guid> AddTemplateAsync(
+        RunningApi api, string name, string mapping, TemplateStatus status = TemplateStatus.Confirmed, byte[]? file = null, Guid? institutionId = null)
+    {
+        await using var scope = api.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var institution = institutionId ?? (await db.Institutions.SingleAsync(x => x.Slug == "fpn", TestContext.Current.CancellationToken)).Id;
+        var template = new FormTemplate
+        {
+            InstitutionId = institution,
+            Name = name,
+            OriginalFile = file ?? TemplateFile(name),
+            Status = status,
+            Mapping = mapping,
+            AnalyzerVersion = "test",
+        };
+        db.Add(template);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        return template.Id;
+    }
+
     /// <summary>Lažan „prazan obrazac“: dovoljno da se vidi koji fajl je poslat analizatoru.</summary>
     public static byte[] TemplateFile(string templateName) => System.Text.Encoding.UTF8.GetBytes($"%PDF-1.7 prazan obrazac: {templateName}");
 

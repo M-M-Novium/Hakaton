@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128231403_ProcessModel";
+    public override string LastMigrationId => "20261129014449_TemplatesAndProcesses";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -81,6 +81,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("created_at")
                     .HasDefaultValueSql("now()");
 
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
                 b.Property<Guid>("InstitutionId")
                     .HasColumnType("uuid")
                     .HasColumnName("institution_id");
@@ -105,6 +109,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)")
                     .HasColumnName("status");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at")
+                    .HasDefaultValueSql("now()");
 
                 b.HasKey("Id")
                     .HasName("pk_form_templates");
@@ -154,6 +164,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
                 b.Property<Guid>("InstitutionId")
                     .HasColumnType("uuid")
                     .HasColumnName("institution_id");
@@ -164,12 +184,19 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(200)")
                     .HasColumnName("name");
 
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at")
+                    .HasDefaultValueSql("now()");
+
                 b.HasKey("Id")
                     .HasName("pk_processes");
 
                 b.HasIndex("InstitutionId", "Name")
                     .IsUnique()
-                    .HasDatabaseName("ix_processes_institution_id_name");
+                    .HasDatabaseName("ix_processes_institution_id_name")
+                    .HasFilter("deleted_at IS NULL");
 
                 b.ToTable("processes");
             });

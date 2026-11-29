@@ -70,7 +70,9 @@ public sealed class SubmissionDocumentBuilder(
         db.ProcessTemplates
             .AsNoTracking()
             .Where(x => x.ProcessId == processId)
-            .Where(x => templateId == null ? x.Template.Status == TemplateStatus.Confirmed : x.TemplateId == templateId)
+            .Where(x => templateId == null
+                ? x.Template.Status == TemplateStatus.Confirmed && x.Template.DeletedAt == null
+                : x.TemplateId == templateId)
             .OrderBy(x => x.Position)
             .Select(x => new TemplateToFill(
                 x.TemplateId, x.Template.Name, x.Template.Mapping, x.Template.OriginalFile, x.Process.Institution.Slug, x.Template.Status));
