@@ -1,7 +1,10 @@
 package com.tapni.user
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import com.tapni.unlock.AndroidDeviceLock
+import com.tapni.unlock.UnlockGate
+import com.tapni.unlock.Unlocked
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,19 +44,27 @@ private enum class Section(val title: String, val symbol: String) {
     HISTORY("Istorija", "I")
 }
 
-class MainActivity : ComponentActivity() {
+// FragmentActivity: BiometricPrompt hosts its prompt in a fragment.
+class MainActivity : FragmentActivity() {
+    private val gate by lazy { UnlockGate(AndroidDeviceLock(this)) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                TapNiApp()
+                TapNiApp(gate)
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        gate.onBackground()
     }
 }
 
 @Composable
-private fun TapNiApp() {
+private fun TapNiApp(gate: UnlockGate) {
     val context = LocalContext.current
     var storageReady: Boolean? by remember { mutableStateOf(null) }
     var selected by rememberSaveable { mutableStateOf(Section.PROFILE.name) }
@@ -94,9 +105,9 @@ private fun TapNiApp() {
             Text(section.title, style = MaterialTheme.typography.headlineMedium)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (section) {
-                    Section.PROFILE -> ProfileScreen()
+                    Section.PROFILE -> Unlocked(gate) { ProfileScreen() }
                     Section.SCAN -> Text("Skeniranje procesa još nije dostupno.")
-                    Section.PREPARED -> PreparedScreen()
+                    Section.PREPARED -> Unlocked(gate) { PreparedScreen() }
                     Section.HISTORY -> Text("Nema predatih odgovora.")
                 }
             }
