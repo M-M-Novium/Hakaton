@@ -142,7 +142,7 @@ fun ProfileScreen() {
         AlertDialog(
             onDismissRequest = { confirmErase = false },
             title = { Text("Obrisati sve podatke?") },
-            text = { Text("Sa telefona se brišu profil, pripremljeni odgovori i istorija. Ovo ne može da se poništi.") },
+            text = { Text("Sa telefona se brišu svi vaši podaci. Ovo ne može da se poništi.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmErase = false
