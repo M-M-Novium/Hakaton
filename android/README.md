@@ -56,14 +56,14 @@ Ekran terminala ima jedno veliko stanje u boji: **Prislonite telefon**, **Čitam
 
 Oba telefona moraju imati uključen NFC, a telefon korisnika mora biti otključan. Instalirati `terminal-app` na jedan, `user-app` na drugi telefon. Na terminalu podesiti adresu servera i ključ šaltera u delu **Podešavanja terminala** (vidi 9.6 i 9.7).
 
-1. Na korisničkom telefonu otvoriti deo **Pripremljeno** i pritisnuti **Ponudi probni odgovor terminalu**.
-2. Prisloniti telefone i držati ih dok terminal ne pokaže ishod. Terminal prikazuje **Čitam…**, **Šaljem šalteru…**, pa ishod servera; telefon korisnika posle presude prikazuje **Predato terminalu**.
-3. Probni odgovor je izmišljen (`contracts/examples/submission.json` sa novim `submission_id`) i upućuje na proces koji ne postoji, pa server odgovara `404 process_not_found` i terminal prikazuje **Ovaj proces se ne obrađuje na ovom šalteru**. To potvrđuje ceo put telefon → NFC → terminal → server. Pravi odgovori dolaze sa ekranom „Prisloni telefon“ (8.4).
-4. Bez pokrenutog servera terminal prikazuje **Server nije dostupan**, a telefon i dalje nudi probni odgovor; posle pokretanja servera dovoljno je prisloniti ponovo.
+1. Na korisničkom telefonu (debug build) otvoriti deo **Pripremljeno**, po želji upisati ID procesa iz WebApp-a (deo adrese `/procesi/<id>`) i pritisnuti **Dodaj probni odgovor**. U listi se pojavi **Probni odgovor**; pritisnuti **Prisloni telefon**.
+2. Prisloniti telefone i držati ih dok terminal ne pokaže ishod. Terminal prikazuje **Čitam…**, **Šaljem šalteru…**, pa ishod servera; telefon posle presude prikazuje **Predato terminalu**, a odgovor nestaje iz liste Pripremljeno.
+3. Probni odgovor je izmišljen (vrednosti iz `contracts/examples/submission.json`, nov `submission_id`). Bez ID-a procesa upućuje na proces koji ne postoji, pa server odgovara `404 process_not_found` i terminal prikazuje **Pogrešan šalter**. Sa ID-om stvarnog procesa server ga verifikuje: ako proces traži polja kojih u probi nema, nastaje odbijen podnesak (terminal: **Odgovor nije prihvaćen**), a radnik ga vidi u WebApp-u. Pravi odgovori dolaze sa skeniranjem i popunjavanjem (8.1–8.3).
+4. Bez pokrenutog servera terminal prikazuje **Server nije dostupan**, a odgovor ostaje u listi i ponuđen dok je ekran otvoren; posle pokretanja servera dovoljno je prisloniti ponovo.
 
-Izlazak iz dela **Pripremljeno** povlači ponuđen odgovor; prislanjanje tada daje **Nema pripremljenog odgovora**.
+Odgovor se nudi samo dok je ekran **Prisloni telefon** otvoren i aplikacija u prvom planu; **Odustani**, nazad ili prelazak u drugu aplikaciju ga povlače, pa prislanjanje tada daje **Nema pripremljenog odgovora**. Terminal uvek vidi samo odgovor izabran na tom ekranu.
 
-Probu sa dva prislanjanja iz izvorne NFC grane potvrdio je član tima 28.11.2026; tok sa jednim prislanjanjem još nije proban na telefonima (`mvp-flow-a` 9.4).
+Probu sa dva prislanjanja iz izvorne NFC grane potvrdio je član tima 28.11.2026. Član tima je 29.11.2026. na dva telefona sa pokrenutim sistemom potvrdio predaju jednim prislanjanjem: probni odgovor za stvarni proces server je odbio (`422`, nedostaju obavezna polja), terminal je prikazao **Odgovor nije prihvaćen**, a službenik je odbijen podnesak video u WebApp-u i odbacio ga. Za `mvp-flow-a` 9.4 preostaju režim rada u avionu, prekid usred čitanja i izgubljena potvrda (jedan podnesak na serveru).
 
 ## Provera navigacije aplikacije korisnika
 

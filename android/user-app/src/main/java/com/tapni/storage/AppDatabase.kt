@@ -59,6 +59,9 @@ interface ProfileDao {
 
 @Dao
 interface PreparedSubmissionDao {
+    @Query("SELECT * FROM prepared_submissions ORDER BY createdAtMillis DESC")
+    fun all(): List<PreparedSubmission>
+
     @Query("SELECT * FROM prepared_submissions WHERE submissionId = :id")
     fun get(id: String): PreparedSubmission?
 
