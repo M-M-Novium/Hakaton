@@ -43,3 +43,11 @@ Fizičku probu na dva telefona potvrdio je član tima 28.11.2026; automatski tes
 Na telefonu otvoriti redom Profil, Skeniraj, Pripremljeno i Istorija. Svaki deo treba da se otvori; Skeniraj prikazuje da mogućnost još nije dostupna. Ponoviti sa isključenim internetom (Wi-Fi i mobilni podaci). Profil, Pripremljeno i Istorija i tada treba da rade. Ova provera je deo zadatka 9.3 i mora se potvrditi na telefonu.
 
 Član tima je 29.11.2026. potvrdio da se sva četiri dela otvaraju i da aplikacija radi bez interneta. Istorija je u ovom koraku prazna; čuvanje i prikaz predaja dolaze u narednim zadacima.
+
+## Provera šifrovanog skladišta (9.4)
+
+Član tima je 29.11.2026. na telefonu dvaput potvrdio uspešnu proveru skladišta i zatim uspešnu NFC razmenu sa oba prislanjanja. Privremeno dugme i prikaz NFC dijagnostike uklonjeni su iz aplikacije nakon provere. Provera skladišta može se ponoviti instrumentovanim testom na povezanom uređaju; NFC proba iz prethodnog odeljka i dalje je dostupna. Internet nije potreban.
+
+Instrumentovani test `EncryptedDatabaseTest` proverava ponovno otvaranje baze, odsustvo probnog teksta u sirovom fajlu, odbijanje pogrešnog ključa i upis posle provere. Provera bez ključa radi nad privremenom kopijom: obični SQLite može šifrovanu bazu da prijavi kao oštećenu i ukloni fajl koji otvara. Test se pokreće na emulatoru ili povezanom telefonu komandom `./gradlew :user-app:connectedDebugAndroidTest`. Samo sastavljanje test APK-a ne znači da je taj test izvršen.
+
+Tabele za profil, pripremljene odgovore i istoriju postoje. Korisnički ekrani za unos profila i prikaz istorije dolaze u narednim zadacima, pa je istorija za sada i dalje prazna.

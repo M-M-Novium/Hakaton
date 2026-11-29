@@ -20,7 +20,7 @@ class HceProtocolHandler(private val store:ClientStore,private val validJsonObje
         if(cmd.cla!=ApduProtocol.CLA)return ApduCodec.response(status=ApduProtocol.UNSUPPORTED_CLA)
         if(!selected)return ApduCodec.response(status=ApduProtocol.CONDITIONS)
         if(cmd.p1!=0||cmd.p2!=0||cmd.le!=null)return ApduCodec.response(status=ApduProtocol.WRONG_PARAMS)
-        return try { dispatch(cmd) } catch(e:IllegalArgumentException){onEvent("APDU rejected: ${e.message}");ApduCodec.response(status=ApduProtocol.WRONG_PARAMS)} catch(e:IllegalStateException){onEvent("APDU rejected: ${e.message}");ApduCodec.response(status=ApduProtocol.CONDITIONS)} catch(e:Exception){onEvent("APDU internal error: ${e.message}");ApduCodec.response(status=ApduProtocol.INTERNAL_ERROR)}
+        return try { dispatch(cmd) } catch(e:IllegalArgumentException){onEvent("APDU rejected: ${e.message}");ApduCodec.response(status=ApduProtocol.WRONG_PARAMS)} catch(e:IllegalStateException){onEvent("APDU rejected: ${e.message}");ApduCodec.response(status=ApduProtocol.CONDITIONS)} catch(e:Exception){onEvent("APDU internal error: ${e.javaClass.simpleName}");ApduCodec.response(status=ApduProtocol.INTERNAL_ERROR)}
     }
     private fun dispatch(c:Command):ByteArray {
         fun empty(){require(c.data.isEmpty())}

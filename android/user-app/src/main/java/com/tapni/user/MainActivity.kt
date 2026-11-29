@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -29,8 +30,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.tapni.client.ClientRecord
 import com.tapni.client.ClientRepository
+import com.tapni.storage.DatabaseProvider
 import com.tapni.util.ModeStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 private enum class Section(val title: String, val symbol: String) {
@@ -56,8 +61,25 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun TapNiApp(store: ClientRepository) {
+    val context = LocalContext.current
+    var storageReady: Boolean? by remember { mutableStateOf(null) }
     var selected by rememberSaveable { mutableStateOf(Section.PROFILE.name) }
     val section = Section.entries.first { it.name == selected }
+
+    LaunchedEffect(Unit) {
+        storageReady = withContext(Dispatchers.IO) {
+            runCatching {
+                DatabaseProvider.get(context).openHelper.writableDatabase
+                store.get() // Migrate the previous NFC demo file into the encrypted database.
+                true
+            }.getOrDefault(false)
+        }
+    }
+
+    if (storageReady != true) {
+        Text(if (storageReady == null) "Otvaranje zaštićenog skladišta…" else "Zaštićeno skladište nije dostupno.")
+        return
+    }
 
     Scaffold(
         bottomBar = {
@@ -91,12 +113,13 @@ private fun TapNiApp(store: ClientRepository) {
 @Composable
 private fun PreparedScreen(store: ClientRepository) {
     val context = LocalContext.current
-    var record: ClientRecord? by remember { mutableStateOf(store.get()) }
+    val scope = rememberCoroutineScope()
+    var record: ClientRecord? by remember { mutableStateOf(null) }
     var nfcStatus by remember { mutableStateOf("") }
 
     LaunchedEffect(store) {
         while (true) {
-            record = store.get()
+            record = withContext(Dispatchers.IO) { store.get() }
             val adapter = NfcAdapter.getDefaultAdapter(context)
             nfcStatus = when {
                 adapter == null -> "NFC nije podržan"
@@ -121,12 +144,15 @@ private fun PreparedScreen(store: ClientRepository) {
     Text("Za probu sa terminalom telefon mora biti otključan.")
     Button(
         onClick = {
-            record?.let { current ->
-                store.prepareResponse(
-                    current.requestId,
-                    JSONObject().put("message", "TapNi NFC test").toString()
-                )
-                record = store.get()
+            record?.let { current -> scope.launch {
+                record = withContext(Dispatchers.IO) {
+                    store.prepareResponse(
+                        current.requestId,
+                        JSONObject().put("message", "TapNi NFC test").toString()
+                    )
+                    store.get()
+                }
+            }
             }
         },
         enabled = record != null && record?.responseText == null,
@@ -136,8 +162,12 @@ private fun PreparedScreen(store: ClientRepository) {
     }
     Button(
         onClick = {
-            record?.let { store.clear(it.requestId) }
-            record = store.get()
+            record?.let { current -> scope.launch {
+                record = withContext(Dispatchers.IO) {
+                    store.clear(current.requestId)
+                    store.get()
+                }
+            } }
         },
         enabled = record != null,
         modifier = Modifier.fillMaxWidth()
