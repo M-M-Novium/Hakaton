@@ -1,4 +1,3 @@
-using TapNi.Api.Infrastructure.Http;
 using TapNi.Api.Infrastructure.Security;
 
 namespace TapNi.Api.Features.Submissions;
@@ -9,9 +8,6 @@ namespace TapNi.Api.Features.Submissions;
 /// </summary>
 public static class SubmissionsEndpoints
 {
-    private const string Capability = "Podnesci";
-    private const string PlannedChange = "mvp-flow-a";
-
     public static IEndpointRouteBuilder MapSubmissionsEndpoints(this IEndpointRouteBuilder app)
     {
         var staff = app.MapGroup("/api/submissions")
@@ -22,9 +18,8 @@ public static class SubmissionsEndpoints
         staff.MapPost("/{id:guid}/printed", StaffSubmissions.MarkPrintedAsync);
         staff.MapDelete("/{id:guid}", StaffSubmissions.DismissAsync);
 
-        // Popunjavanje dokumenata (mvp-flow-a grupa 2) čeka dogovor tima o tome ko pravi PDF.
-        staff.MapNotImplemented("GET", "/{id:guid}/documents/{templateId:guid}", Capability, PlannedChange);
-        staff.MapNotImplemented("POST", "/{id:guid}/documents/{templateId:guid}/retry", Capability, PlannedChange);
+        staff.MapGet("/{id:guid}/documents/{templateId:guid}", SubmissionDocuments.GetAsync);
+        staff.MapPost("/{id:guid}/documents/{templateId:guid}/retry", SubmissionDocuments.RetryAsync);
 
         app.MapPost("/api/terminal/submissions", ReceiveSubmission.HandleAsync)
             .RequireAuthorization(AuthPolicies.Terminal)

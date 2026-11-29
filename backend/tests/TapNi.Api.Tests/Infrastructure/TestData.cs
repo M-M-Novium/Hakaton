@@ -23,7 +23,19 @@ public static class TestData
 
     /// <summary>Proces sa jednim potvrđenim obrascem čije mapiranje daje tačno zadata polja.</summary>
     public static async Task<Guid> SeedProcessAsync(
-        RunningApi api, IReadOnlyList<ProcessField> fields, Guid? processId = null, string name = "Proces", Guid? institutionId = null)
+        RunningApi api, IReadOnlyList<ProcessField> fields, Guid? processId = null, string name = "Proces", Guid? institutionId = null) =>
+        (await SeedProcessWithTemplatesAsync(api, [($"Obrazac za {name}", MappingFor(fields, name))], processId, name, institutionId)).ProcessId;
+
+    /// <summary>
+    /// Proces sa potvrđenim obrascima zadatim redom (naziv i mapiranje). Originalni PDF svakog obrasca je
+    /// <see cref="TemplateFile"/> sa nazivom obrasca.
+    /// </summary>
+    public static async Task<(Guid ProcessId, IReadOnlyList<Guid> TemplateIds)> SeedProcessWithTemplatesAsync(
+        RunningApi api,
+        IReadOnlyList<(string Name, string Mapping)> templates,
+        Guid? processId = null,
+        string name = "Proces",
+        Guid? institutionId = null)
     {
         await using var scope = api.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -31,21 +43,30 @@ public static class TestData
             ? await db.Institutions.SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken)
             : await db.Institutions.SingleAsync(x => x.Slug == "fpn", TestContext.Current.CancellationToken);
 
-        var template = new FormTemplate
-        {
-            Institution = institution,
-            Name = $"Obrazac za {name}",
-            OriginalFile = "%PDF-1.7 test"u8.ToArray(),
-            Status = TemplateStatus.Confirmed,
-            Mapping = MappingFor(fields, name),
-            AnalyzerVersion = "test",
-        };
         var process = new Process { Id = processId ?? Guid.CreateVersion7(), Institution = institution, Name = name };
-        process.Templates.Add(new ProcessTemplate { Template = template, Position = 0 });
+        var created = new List<FormTemplate>();
+        foreach (var (templateName, mapping) in templates)
+        {
+            var template = new FormTemplate
+            {
+                Institution = institution,
+                Name = templateName,
+                OriginalFile = TemplateFile(templateName),
+                Status = TemplateStatus.Confirmed,
+                Mapping = mapping,
+                AnalyzerVersion = "test",
+            };
+            created.Add(template);
+            process.Templates.Add(new ProcessTemplate { Template = template, Position = created.Count - 1 });
+        }
+
         db.Add(process);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        return process.Id;
+        return (process.Id, created.Select(template => template.Id).ToList());
     }
+
+    /// <summary>Lažan „prazan obrazac“: dovoljno da se vidi koji fajl je poslat analizatoru.</summary>
+    public static byte[] TemplateFile(string templateName) => System.Text.Encoding.UTF8.GetBytes($"%PDF-1.7 prazan obrazac: {templateName}");
 
     /// <summary>
     /// Potvrđeno mapiranje (contracts/schemas/analysis-result.schema.json) iz kog <see cref="ProcessFields.Compute"/>

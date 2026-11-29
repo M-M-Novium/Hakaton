@@ -33,6 +33,15 @@ public static class SubmissionErrors
         Problem(StatusCodes.Status409Conflict, "not_printable", "Podnesak se ne štampa",
             "Odbijen podnesak nema dokumente; odbacuje se bez štampe.");
 
+    public static ProblemHttpResult DocumentNotFound() =>
+        Problem(StatusCodes.Status404NotFound, "document_not_found", "Dokument nije pronađen",
+            "Podnesak nema taj dokument ili je već obrisan.");
+
+    public static ProblemHttpResult DocumentFailed(string? errorCode) =>
+        Problem(StatusCodes.Status409Conflict, "document_failed", "Dokument nije napravljen",
+            "Dokument nije napravljen; pokreni ponovno pravljenje.",
+            new Dictionary<string, object?> { ["error_code"] = errorCode });
+
     private static ProblemHttpResult Problem(
         int status, string code, string title, string detail, Dictionary<string, object?>? extensions = null)
     {

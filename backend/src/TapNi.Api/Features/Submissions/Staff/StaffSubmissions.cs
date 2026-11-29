@@ -60,8 +60,13 @@ public static class StaffSubmissions
                 x.DeleteAfter,
                 x.Data,
                 x.Problems,
+                // Redosled dokumenata je redosled obrazaca u procesu.
                 Documents = x.Documents
-                    .OrderBy(d => d.Template.CreatedAt)
+                    .OrderBy(d => db.ProcessTemplates
+                        .Where(t => t.ProcessId == x.ProcessId && t.TemplateId == d.TemplateId)
+                        .Select(t => (int?)t.Position)
+                        .FirstOrDefault() ?? int.MaxValue)
+                    .ThenBy(d => d.Template.CreatedAt)
                     .Select(d => new SubmissionDocumentSummary(d.TemplateId, d.Template.Name, d.Status, d.ErrorCode))
                     .ToList(),
             })
@@ -152,6 +157,6 @@ public static class StaffSubmissions
     }
 
     /// <summary>Podnesak šaltera koji čeka radnika: nije zatvoren i rok čuvanja nije prošao.</summary>
-    private static Expression<Func<Submission, bool>> Waiting(Guid deskId, DateTimeOffset now) =>
+    internal static Expression<Func<Submission, bool>> Waiting(Guid deskId, DateTimeOffset now) =>
         x => x.DeskId == deskId && x.Status != SubmissionStatus.Closed && x.DeleteAfter > now;
 }

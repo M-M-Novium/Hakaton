@@ -17,6 +17,21 @@ services:
       timeout: 3s
       retries: 12
 
+  # Analizator obrazaca (uloga 2): analiza praznih obrazaca i popunjavanje PDF-a (contracts/analyzer-api.md).
+  # Zove ga samo API kroz mrežu Compose-a; port na računaru je samo za proveru i vezan je za 127.0.0.1.
+  analyzer:
+    build:
+      context: .
+      dockerfile: analyzer/Dockerfile
+    ports:
+      - "127.0.0.1:${ANALYZER_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 10s
+
   api:
     build:
       context: .
@@ -24,6 +39,8 @@ services:
       target: api
     depends_on:
       db:
+        condition: service_healthy
+      analyzer:
         condition: service_healthy
     environment:
       ASPNETCORE_HTTP_PORTS: "8080"

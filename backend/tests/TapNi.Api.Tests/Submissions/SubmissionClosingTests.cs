@@ -28,7 +28,7 @@ public sealed class SubmissionClosingTests(PostgresServer server)
         }
 
         // Dokument kakav pravi popunjavanje (mvp-flow-a grupa 2), da se vidi da i on nestaje.
-        await AddReadyDocumentAsync(api, ContractExamples.SubmissionId);
+        await MakeDocumentReadyAsync(api, ContractExamples.SubmissionId);
         var path = $"/api/submissions/{ContractExamples.SubmissionId}";
 
         using var response = action == "printed"
@@ -108,21 +108,15 @@ public sealed class SubmissionClosingTests(PostgresServer server)
         Assert.Null(Assert.Single(await TestData.SubmissionsAsync(api)).Data);
     }
 
-    private static async Task AddReadyDocumentAsync(RunningApi api, Guid submissionId)
+    /// <summary>Analizator u testu ne radi, pa je dokument neuspeo; ovde postaje napravljen, sa PDF-om u bazi.</summary>
+    private static async Task MakeDocumentReadyAsync(RunningApi api, Guid submissionId)
     {
         await using var scope = api.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var templateId = await db.ProcessTemplates
-            .Where(x => x.ProcessId == ContractExamples.ProcessId)
-            .Select(x => x.TemplateId)
-            .FirstAsync(TestContext.Current.CancellationToken);
-        db.SubmissionDocuments.Add(new SubmissionDocument
-        {
-            SubmissionId = submissionId,
-            TemplateId = templateId,
-            Status = DocumentStatus.Ready,
-            File = "%PDF-1.7 popunjen Đorđe"u8.ToArray(),
-        });
+        var document = await db.SubmissionDocuments.SingleAsync(x => x.SubmissionId == submissionId, TestContext.Current.CancellationToken);
+        document.Status = DocumentStatus.Ready;
+        document.File = "%PDF-1.7 popunjen Đorđe"u8.ToArray();
+        document.ErrorCode = null;
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json.Nodes;
 
 namespace TapNi.Api.Tests.Infrastructure;
 
@@ -16,7 +17,38 @@ public sealed class FakeAnalyzerHandler : HttpMessageHandler
 
     private Func<CancellationToken, Task<HttpResponseMessage>> Respond { get; }
 
+    private Func<FillCall, HttpResponseMessage>? Fill { get; init; }
+
     public List<HttpRequestMessage> Requests { get; } = [];
+
+    /// <summary>Pozivi <c>POST /fill</c> koje je primio, sa delovima <c>file</c> i <c>request</c>.</summary>
+    public List<FillCall> FillCalls { get; } = [];
+
+    /// <summary>Menja odgovor na <c>/fill</c> usred testa (npr. analizator posle greške proradi).</summary>
+    public Func<FillCall, HttpResponseMessage>? FillOverride { get; set; }
+
+    /// <summary>
+    /// Analizator radi: <c>/health</c> je ispravan, a <c>/fill</c> odgovara zadatom funkcijom
+    /// (podrazumevano: PDF koji nosi naziv dokumenta, <see cref="FilledPdf"/>).
+    /// </summary>
+    public static FakeAnalyzerHandler Filling(Func<FillCall, HttpResponseMessage>? fill = null) =>
+        new(_ => Task.FromResult(Json(HttpStatusCode.OK, $$"""{"status":"healthy","version":"{{Version}}","catalog_keys":{{CatalogKeys}}}""")))
+        {
+            Fill = fill ?? (call => Pdf(FilledPdf(call))),
+        };
+
+    /// <summary>Sadržaj lažnog popunjenog PDF-a za poziv: počinje sa <c>%PDF-</c> i nosi naziv dokumenta.</summary>
+    public static byte[] FilledPdf(FillCall call) => Encoding.UTF8.GetBytes($"%PDF-1.7 popunjen: {(string?)call.Request["document_name"]}");
+
+    public static HttpResponseMessage Pdf(byte[] body) =>
+        new(HttpStatusCode.OK) { Content = new ByteArrayContent(body) { Headers = { ContentType = new("application/pdf") } } };
+
+    /// <summary>Problem analizatora (<c>application/problem+json</c>) sa zadatim kodom.</summary>
+    public static HttpResponseMessage Problem(HttpStatusCode status, string code) =>
+        new(status)
+        {
+            Content = new StringContent($$"""{"title":"Greška","status":{{(int)status}},"code":"{{code}}"}""", Encoding.UTF8, "application/problem+json"),
+        };
 
     /// <summary>Analizator radi: <c>GET /health</c> vraća verziju i broj ključeva kataloga.</summary>
     public static FakeAnalyzerHandler Healthy() => new(_ => Task.FromResult(
@@ -44,10 +76,22 @@ public sealed class FakeAnalyzerHandler : HttpMessageHandler
         throw new InvalidOperationException("Nedostižno.");
     });
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Requests.Add(request);
-        return Respond(cancellationToken);
+        var fill = FillOverride ?? Fill;
+        if (fill is not null && request.RequestUri?.AbsolutePath == "/fill")
+        {
+            var call = await FillCall.ReadAsync(request, cancellationToken);
+            lock (FillCalls)
+            {
+                FillCalls.Add(call);
+            }
+
+            return fill(call);
+        }
+
+        return await Respond(cancellationToken);
     }
 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) =>

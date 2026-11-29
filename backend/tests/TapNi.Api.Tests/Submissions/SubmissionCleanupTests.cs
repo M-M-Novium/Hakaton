@@ -54,8 +54,11 @@ public sealed class SubmissionCleanupTests(PostgresServer server)
 
         Assert.Equal(3, removed);
         var rows = await TestData.SubmissionsAsync(api);
-        Assert.Equal(fresh, Assert.Single(rows).Id);
-        Assert.Equal(0, await CountDocumentsAsync(api));
+        var kept = Assert.Single(rows);
+        Assert.Equal(fresh, kept.Id);
+
+        // Ostali su samo dokumenti svežeg podneska (u testu neuspeli, jer analizator ne radi).
+        Assert.Equal(kept.Documents.Count, await CountDocumentsAsync(api));
 
         var events = new[]
         {
