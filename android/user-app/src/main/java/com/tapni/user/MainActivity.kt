@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.tapni.catalog.CatalogGroup
 import com.tapni.catalog.ProfileCatalog
 import com.tapni.prepared.PreparedScreen
+import com.tapni.process.ScanScreen
+import java.util.UUID
 import com.tapni.profile.ProfileScreen
 import com.tapni.storage.DatabaseProvider
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +70,7 @@ private fun TapNiApp(gate: UnlockGate) {
     val context = LocalContext.current
     var storageReady: Boolean? by remember { mutableStateOf(null) }
     var selected by rememberSaveable { mutableStateOf(Section.PROFILE.name) }
+    var justPrepared: String? by rememberSaveable { mutableStateOf(null) }
     val section = Section.entries.first { it.name == selected }
 
     LaunchedEffect(Unit) {
@@ -106,8 +109,16 @@ private fun TapNiApp(gate: UnlockGate) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (section) {
                     Section.PROFILE -> Unlocked(gate) { ProfileScreen() }
-                    Section.SCAN -> Text("Skeniranje procesa još nije dostupno.")
-                    Section.PREPARED -> Unlocked(gate) { PreparedScreen() }
+                    Section.SCAN -> Unlocked(gate) {
+                        ScanScreen(onPrepared = { id ->
+                            justPrepared = id.toString()
+                            selected = Section.PREPARED.name
+                        })
+                    }
+                    Section.PREPARED -> Unlocked(gate) {
+                        PreparedScreen(openFirst = justPrepared?.let(UUID::fromString))
+                        LaunchedEffect(Unit) { justPrepared = null }
+                    }
                     Section.HISTORY -> Text("Nema predatih odgovora.")
                 }
             }

@@ -74,6 +74,9 @@ object FieldRules {
     private val isoDate = Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
     private val stringTypes = setOf("text", "textarea", "email", "tel", "select", "radio")
 
+    /** The 10 MVP types of catalog/field-types.json. */
+    val supportedTypes = stringTypes + setOf("date", "number", "boolean", "multiselect")
+
     fun check(spec: FieldSpec, value: FieldValue?): Reason? {
         if (value == null) return if (spec.required) Reason.Required else null
         if (value is FieldValue.Text && value.text.isEmpty()) return if (spec.required) Reason.Required else Reason.Type

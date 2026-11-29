@@ -51,8 +51,8 @@ import java.util.UUID
 
 /** "Pripremljeno": the list, or the hand-over screen for the response the user chose. */
 @Composable
-fun PreparedScreen() {
-    var handingOver: String? by rememberSaveable { mutableStateOf(null) }
+fun PreparedScreen(openFirst: UUID? = null) {
+    var handingOver: String? by rememberSaveable { mutableStateOf(openFirst?.toString()) }
     val chosen = handingOver
     if (chosen == null) {
         PreparedList(onHandOver = { handingOver = it.toString() })

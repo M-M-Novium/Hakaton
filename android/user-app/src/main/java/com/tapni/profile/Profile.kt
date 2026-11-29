@@ -23,6 +23,8 @@ class Profile(
 ) {
     fun specFor(key: String): FieldSpec? = catalog[key]
 
+    fun catalogSpecs(): Map<String, FieldSpec> = catalog
+
     fun get(key: String): FieldValue? = store.get(key)?.let(FieldValue::fromJson)
 
     fun all(): Map<String, FieldValue> = store.all().mapValues { FieldValue.fromJson(it.value) }
