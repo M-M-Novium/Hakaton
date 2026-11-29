@@ -353,6 +353,7 @@ se razlikuju od kataloga, važi katalog.
 - Polje bez pouzdanog poklapanja dobija `profile_key: null` i `source: "manual"`; analizator ne nagađa.
 - Analizator ne pretpostavlja obaveznost (`required: null`) i ne meša podnosioca sa drugim osobama (npr. roditeljem).
 - Predlog se prikazuje radniku. **Tek ono što radnik potvrdi čuva se uz obrazac** i koristi za polja procesa i popunjavanje.
+- U mapiranju radnik može da izabere „Današnji datum“ samo za tip `date`. Takvo polje nema obaveznost i datum dobija od servera pri izradi dokumenta. Pregled običnog PDF-a označava delove polja i mesta opcija na odgovarajućoj stranici.
 - AI model za predlog mapiranja je moguće proširenje posle hakatona (iza istog ugovora); sadržaj obrasca bi se i tada tretirao kao podaci, ne kao instrukcije.
 
 ### 7.3 Izlazni JSON i potvrđeno mapiranje

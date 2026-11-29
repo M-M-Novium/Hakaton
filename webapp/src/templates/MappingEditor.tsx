@@ -38,9 +38,10 @@ export function MappingEditor({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const confirmedFields = fields.map((field) => (
-      field.source === 'ignored' ? field : { ...field, required: field.required ?? false }
-    ))
+    const confirmedFields = fields.map((field) => ({
+      ...field,
+      required: field.source === 'profile' || field.source === 'manual' ? field.required ?? false : null,
+    }))
     onConfirm({ name: name.trim(), mapping: { ...template.mapping, fields: confirmedFields } })
   }
 

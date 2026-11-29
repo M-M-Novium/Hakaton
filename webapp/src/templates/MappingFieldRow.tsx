@@ -3,12 +3,13 @@ import { groupedProfileKeys, mvpFieldTypes, type Catalog } from '@/catalog'
 import { slugify } from './template-problems'
 import type { FieldOption, FieldSource, MappingField } from './template-types'
 
-const fieldSources = ['profile', 'manual', 'ignored'] as const satisfies readonly FieldSource[]
+const fieldSources = ['profile', 'manual', 'ignored', 'auto'] as const satisfies readonly FieldSource[]
 
 const sourceLabels: Record<FieldSource, string> = {
   profile: 'Iz profila korisnika',
   manual: 'Korisnik unosi',
   ignored: 'Ne traži se (služba, potpis)',
+  auto: 'Današnji datum',
 }
 
 type MappingFieldRowProps = {
@@ -20,16 +21,25 @@ type MappingFieldRowProps = {
 
 export function MappingFieldRow({ field, catalog, errorReason, onChange }: MappingFieldRowProps) {
   const inputId = (part: string) => `field-${field.id}-${part}`
-  const pdfFieldName = 'pdf_field_name' in field.placement ? String(field.placement.pdf_field_name) : '–'
+  const pdfFieldName = 'pdf_field_name' in field.placement
+    ? `PDF polje: ${field.placement.pdf_field_name}`
+    : `PDF stranica: ${field.placement.page + 1}`
   const fieldTypes = mvpFieldTypes(catalog)
   const hasOptions = field.source === 'manual' && fieldTypes.some((type) => type.type === field.type && type.has_options)
 
   function handleSourceChange(source: FieldSource) {
-    if (source === 'profile') onChange({ ...field, source, field_slug: null })
-    if (source === 'manual') {
-      onChange({ ...field, source, profile_key: null, field_slug: field.field_slug || slugify(field.label) })
+    if (source === 'auto') {
+      if (field.type === 'date') {
+        onChange({ ...field, source, auto_value: 'current_date', profile_key: null, field_slug: null, required: null, options: null })
+      }
+      return
     }
-    if (source === 'ignored') onChange({ ...field, source, profile_key: null, field_slug: null, required: null })
+    const updated = { ...field, source, auto_value: null }
+    if (source === 'profile') onChange({ ...updated, field_slug: null })
+    if (source === 'manual') {
+      onChange({ ...updated, profile_key: null, field_slug: field.field_slug || slugify(field.label) })
+    }
+    if (source === 'ignored') onChange({ ...updated, profile_key: null, field_slug: null, required: null })
   }
 
   function handleProfileKeyChange(key: string) {
@@ -46,7 +56,7 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span id={inputId('label')} className="font-medium">{field.label}</span>
-        <span className="min-w-0 wrap-break-word text-sm text-muted-foreground">PDF polje: {pdfFieldName}</span>
+        <span className="min-w-0 wrap-break-word text-sm text-muted-foreground">{pdfFieldName}</span>
       </div>
 
       {errorReason && (
@@ -73,7 +83,7 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
             className="field-select"
           >
             {fieldSources.map((source) => (
-              <option key={source} value={source}>
+              <option key={source} value={source} disabled={source === 'auto' && field.type !== 'date'}>
                 {sourceLabels[source]}
               </option>
             ))}
@@ -133,7 +143,11 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
           <p className="text-sm text-muted-foreground">Tip: {fieldTypeLabel(catalog, field.type)} (iz kataloga)</p>
         )}
 
-        {field.source !== 'ignored' && (
+        {field.source === 'auto' && (
+          <p className="text-sm text-muted-foreground">Server upisuje datum izrade dokumenta.</p>
+        )}
+
+        {(field.source === 'profile' || field.source === 'manual') && (
           <label className="flex min-h-11 cursor-pointer items-center gap-2.5 self-end rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium hover:border-primary">
             <input
               type="checkbox"
@@ -166,7 +180,7 @@ function OptionsEditor({ initialOptions, onChange }: { initialOptions: FieldOpti
 
   function handleChange(nextText: string) {
     setText(nextText)
-    onChange(parseOptions(nextText))
+    onChange(parseOptions(nextText, initialOptions))
   }
 
   return (
@@ -182,11 +196,11 @@ function OptionsEditor({ initialOptions, onChange }: { initialOptions: FieldOpti
   )
 }
 
-function parseOptions(text: string): FieldOption[] {
+function parseOptions(text: string, existing: FieldOption[]): FieldOption[] {
   const labels = text.split('\n').map((line) => line.trim()).filter(Boolean)
-  return labels.map((label) => ({ value: slugify(label), label }))
+  return labels.map((label) => existing.find((option) => option.label === label) ?? { value: slugify(label), label })
 }
 
 function parseSource(value: string): FieldSource {
-  return value === 'manual' || value === 'ignored' ? value : 'profile'
+  return value === 'manual' || value === 'ignored' || value === 'auto' ? value : 'profile'
 }

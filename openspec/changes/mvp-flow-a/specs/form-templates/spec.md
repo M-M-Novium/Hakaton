@@ -44,6 +44,15 @@ oznaku, tip, standardni ključ, obaveznost i opcije, ili da ga označi kao polje
 - **WHEN** radnik bira standardni ključ za polje
 - **THEN** ponuđeni su samo ključevi iz kataloga, sa oznakama na srpskom
 
+#### Scenario: Današnji datum
+- **WHEN** radnik pregleda ili potvrđuje polje tipa `date` sa izvorom `auto`
+- **THEN** izvor je prikazan kao „Današnji datum“, čuva se `auto_value: current_date` i obaveznost se ne podešava
+- **AND** za druge tipove polja ovaj izvor nije dostupan
+
+#### Scenario: Delovi i opcije na PDF-u
+- **WHEN** radnik pregleda stranicu običnog PDF-a koja ima delove ili mesta opcija
+- **THEN** pregled označava `placement.segments` i `options[].rect` na njihovim mestima
+
 ### Requirement: Potvrda mapiranja
 Sistem SHALL sačuvati mapiranje uz obrazac tek kad ga radnik potvrdi, zajedno sa verzijom analizatora koji je
 dao predlog. Obrazac tada prelazi u stanje „potvrđen“.

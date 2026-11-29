@@ -1,7 +1,7 @@
 import { Link, Navigate, useParams } from 'react-router'
 import { describeError } from '@/api/describe-error'
 import { useCatalog } from '@/catalog'
-import { PdfFrame } from '@/foundation/PdfFrame'
+import { TemplatePdfPreview } from '@/templates/TemplatePdfPreview'
 import {
   MappingEditor,
   TemplateStatus,
@@ -54,7 +54,7 @@ function TemplateMapping({ templateId }: { templateId: string }) {
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
         <section aria-label="Prazan obrazac" className="grid min-w-0 gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
           <h2 className="text-xl font-semibold tracking-tight">Pregled PDF-a</h2>
-          {file.data && <PdfFrame blob={file.data} title={`Obrazac ${template.data.name}`} />}
+          {file.data && <TemplatePdfPreview blob={file.data} title={`Obrazac ${template.data.name}`} fields={template.data.mapping.fields} />}
           {file.isPending && <p className="text-sm text-muted-foreground">Učitavanje PDF-a…</p>}
           {file.isError && <p className="text-sm text-muted-foreground">PDF nije moguće prikazati: {describeError(file.error)}</p>}
         </section>

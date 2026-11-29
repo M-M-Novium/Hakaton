@@ -78,7 +78,7 @@ podatke, poziva analizator i čuva dokumente; analizator upisuje vrednosti u obr
 - [x] 6.4 Implementirati listu i formu procesa (naziv, izbor potvrđenih obrazaca, redosled), izmenu i brisanje, sa porukama za prazan izbor, nepotvrđen obrazac i sukob tipova; provera: testovi za svaki od ta tri slučaja i za uspešno čuvanje
 - [ ] 6.5 Implementirati prikaz procesa sa listom polja i QR kodom, i stranicu za štampu QR koda sa nazivom procesa i ustanove; provera: test da QR sadrži tačno `qr_text` sa servera, i ručna provera da ga aplikacija korisnika skenira sa ekrana i sa papira
 - [x] 6.6 Ažurirati `webapp/README.md` (stranice, tok radnika, kako se dodaje poruka za nov kod greške); provera: komande iz README-ja rade kako su napisane
-- [ ] 6.7 U ekranu mapiranja dodati izvor „današnji datum“ (`source: auto`, `auto_value: current_date`, samo za tip `date`, bez obaveznosti) i prikaz delova mesta upisa (`placement.segments`) i mesta opcija (`options[].rect`) na pregledu PDF-a; provera: test da se predlog analizatora sa `auto` poljem prikazuje i potvrđuje bez greške, i da promena izvora u `auto` za polje koje nije datum nije dozvoljena
+- [x] 6.7 U ekranu mapiranja dodati izvor „današnji datum“ (`source: auto`, `auto_value: current_date`, samo za tip `date`, bez obaveznosti) i prikaz delova mesta upisa (`placement.segments`) i mesta opcija (`options[].rect`) na pregledu PDF-a; provera: test da se predlog analizatora sa `auto` poljem prikazuje i potvrđuje bez greške, i da promena izvora u `auto` za polje koje nije datum nije dozvoljena
 
 ## 7. Aplikacija korisnika: profil (uloga 4)
 
