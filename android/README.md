@@ -36,28 +36,30 @@ Posle uspešnog build-a izlazni fajlovi su `android/terminal-app/build/outputs/a
 1. Pošaljite `terminal-app-debug.apk` na terminalski telefon, a `user-app-debug.apk` na korisnički telefon. Može prenos datoteke ili privatna poruka; za ovu probu nije potreban USB debugging.
 2. Na svakom telefonu otvorite primljeni APK i dozvolite instalaciju iz te aplikacije ako Android to zatraži. Instalirajte odgovarajući APK i otvorite aplikaciju.
 3. Pri sledećem build-u pošaljite novi APK na isti telefon i instalirajte ga preko postojeće debug aplikacije. Ako Android odbije ažuriranje zbog različitog potpisa, prvo proverite da li je u pitanju isti debug build; deinstaliranje briše lokalne podatke te aplikacije.
-4. Na korisničkom telefonu proverite delove **Profil**, **Skeniraj**, **Pripremljeno** i **Istorija**. Na terminalskom telefonu proverite da se vide podešavanja i deo **Predaja** sa porukom **Čekam telefon**.
+4. Na korisničkom telefonu proverite delove **Profil**, **Skeniraj**, **Pripremljeno** i **Istorija**. Na terminalskom telefonu proverite da se vide podešavanja i veliko stanje **Prislonite telefon**.
 
 ## AID i NFC uloge
 
 AID TapNi HCE aplikacije je `F0010203040506` (sedam bajtova `F0 01 02 03 04 05 06`, kategorija `other`). Čitač u `terminal-app` bira taj AID komandom SELECT, a `user-app` ga registruje u `res/xml/apduservice.xml`. Ista vrednost je u `nfc-core` (`ApduProtocol.AID`); pri promeni AID-a moraju se uskladiti sva tri mesta. Detalji APDU komandi su u `contracts/nfc-apdu.md`.
 
-Predaja ide jednim prislanjanjem (`mvp-flow-a` 9.1–9.2): telefon korisnika nudi jedan spreman odgovor (`ReadyResponseSlot`, `CardResponder` u `nfc-core`), a terminal ga samo čita (`SubmissionReader`), trajno sačuva, potvrdi telefonu i pošalje serveru (`POST /api/terminal/submissions`). Komande za slanje zahteva sa terminala na telefon (`BEGIN_REQUEST`, `WRITE_CHUNK`, `COMMIT_REQUEST`) telefon odbija sa `6D00`.
+Predaja ide jednim prislanjanjem (`mvp-flow-a` 9.1–9.3): telefon korisnika nudi jedan spreman odgovor (`ReadyResponseSlot`, `CardResponder` u `nfc-core`), a terminal ga samo čita (`SubmissionReader`), pošalje serveru (`POST /api/terminal/submissions`) i potvrdi telefonu posle presude servera. Komande za slanje zahteva sa terminala na telefon (`BEGIN_REQUEST`, `WRITE_CHUNK`, `COMMIT_REQUEST`) telefon odbija sa `6D00`.
 
-## Terminal i server (9.2)
+## Terminal: predaja i ekran (9.2, 9.3)
 
-Pročitan odgovor terminal upisuje u `noBackupFilesDir/outbox/` (jedan fajl po `submission_id`) pre potvrde telefonu. Zatim ga šalje serveru sa `X-Desk-Key` i briše čim server da presudu: prihvaćen (`200`) ili odbijen (`400 invalid_request`, `404 process_not_found`, `409 submission_closed`, `422 invalid_submission`). Bez presude (mreža, istek roka od 10 s, `5xx`, nepoznat odgovor ili `404` bez koda iz ugovora, npr. pogrešna adresa) odgovor ostaje i šalje se ponovo posle 1, 2, 4, 8, pa na svakih 15 s, kao i odmah posle čuvanja podešavanja i pri pokretanju aplikacije. `401` (pogrešan ključ) takođe zadržava odgovor dok se podešavanja ne isprave: telefon ga je već predao, pa bi brisanje značilo gubitak. Ponovljeno slanje je bezbedno jer server isti `submission_id` prima kao duplikat. Sadržaj odgovora se ne prikazuje i ne upisuje u logove.
+Terminal ništa ne čuva i ne ponavlja. Dok je telefon prislonjen, pročitan odgovor jednom šalje serveru sa `X-Desk-Key` (rok 10 s) i tek posle presude servera šalje telefonu `ACK_RESPONSE`. Presuda je prihvatanje (`200`) ili odbijanje (`400 invalid_request`, `404 process_not_found`, `409 submission_closed`, `422 invalid_submission`); tada telefon odgovor premešta u predate. Bez presude (mreža, istek roka, `5xx`, `401`, `404` bez koda iz ugovora, npr. pogrešna adresa) terminal prikaže grešku, a odgovor ostaje spreman na telefonu: radnik to saopšti korisniku, a korisnik prisloni ponovo kasnije ili posle ispravke. Ako se telefon odmakne posle presude, a pre potvrde, sledeće prislanjanje šalje isti odgovor i server ga prima kao duplikat. Sadržaj odgovora se ne prikazuje i ne upisuje u logove.
 
-`./gradlew :terminal-app:testDebugUnitTest` pokreće `SubmissionOutboxTest` sa lažnim HTTP serverom: prihvatanje, odbijanje (422) i ostali kodovi, nedostupan server pa povratak (jedan uspešan zahtev, odgovor obrisan), nastavak slanja posle ponovnog pokretanja i čuvanje pri `401`.
+Ekran terminala ima jedno veliko stanje u boji: **Prislonite telefon**, **Čitam…**, **Šaljem šalteru…**, **Predato**, **Odgovor nije prihvaćen**, **Pogrešan šalter**, **Već obrađeno**, **Nema pripremljenog odgovora** ili greška (prekinut prenos, telefon nije prepoznat, nisu usklađeni, podaci nisu čitljivi, server nije dostupan, terminal nije podešen). Ishod ostaje 8 s, pa se ekran vraća na čekanje. Iznad stanja je ustanova i šalter iz `GET /api/terminal/me`; podešavanja su ispod, iza dugmeta **Podešavanja terminala** (otvorena sama dok terminal nije podešen). Ekran ostaje uključen.
+
+`./gradlew :terminal-app:testDebugUnitTest` pokreće `TerminalTapTest`: celo prislanjanje na JVM-u sa pravom stranom kartice iz `nfc-core` i lažnim HTTP serverom (prihvatanje, svaki kod odbijanja, nedostupan server, `5xx`, `401`, terminal bez podešavanja, telefon bez odgovora, sadržaj koji nije JSON objekat, izgubljena potvrda pa duplikat) i mapiranje svakog ishoda čitanja na stanje ekrana.
 
 ## Proba na dva telefona
 
-Oba telefona moraju imati uključen NFC, a telefon korisnika mora biti otključan. Instalirati `terminal-app` na jedan, `user-app` na drugi telefon. Na terminalu podesiti adresu servera i ključ šaltera (vidi 9.6 i 9.7).
+Oba telefona moraju imati uključen NFC, a telefon korisnika mora biti otključan. Instalirati `terminal-app` na jedan, `user-app` na drugi telefon. Na terminalu podesiti adresu servera i ključ šaltera u delu **Podešavanja terminala** (vidi 9.6 i 9.7).
 
 1. Na korisničkom telefonu otvoriti deo **Pripremljeno** i pritisnuti **Ponudi probni odgovor terminalu**.
-2. Prisloniti telefone. Telefon korisnika prikazuje **Predato terminalu**, a terminal **Pročitano, šaljem serveru…**, pa ishod servera.
+2. Prisloniti telefone i držati ih dok terminal ne pokaže ishod. Terminal prikazuje **Čitam…**, **Šaljem šalteru…**, pa ishod servera; telefon korisnika posle presude prikazuje **Predato terminalu**.
 3. Probni odgovor je izmišljen (`contracts/examples/submission.json` sa novim `submission_id`) i upućuje na proces koji ne postoji, pa server odgovara `404 process_not_found` i terminal prikazuje **Ovaj proces se ne obrađuje na ovom šalteru**. To potvrđuje ceo put telefon → NFC → terminal → server. Pravi odgovori dolaze sa ekranom „Prisloni telefon“ (8.4).
-4. Bez pokrenutog servera terminal prikazuje da odgovor čeka i šalje ga sam kad server proradi.
+4. Bez pokrenutog servera terminal prikazuje **Server nije dostupan**, a telefon i dalje nudi probni odgovor; posle pokretanja servera dovoljno je prisloniti ponovo.
 
 Izlazak iz dela **Pripremljeno** povlači ponuđen odgovor; prislanjanje tada daje **Nema pripremljenog odgovora**.
 

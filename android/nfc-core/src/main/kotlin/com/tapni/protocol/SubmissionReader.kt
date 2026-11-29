@@ -10,7 +10,7 @@ sealed interface ReadOutcome {
     data object NothingReady : ReadOutcome
 
     /**
-     * The terminal stored the response. When [acknowledged] is false the phone did not hear the ACK and still
+     * The terminal handled the response (sent it to the server). When [acknowledged] is false the phone did not hear the ACK and still
      * offers it, so the next tap reads it again; the server accepts the repeat by `submission_id`.
      */
     data class Received(val submissionId: UUID, val json: String, val acknowledged: Boolean) : ReadOutcome
@@ -34,7 +34,7 @@ enum class ReadFailure {
     /** Length, checksum or UTF-8 did not match the metadata. */
     Corrupted,
 
-    /** The terminal's own check or storage refused the content; nothing was acknowledged. */
+    /** The terminal did not take the response (no server verdict, or content it cannot send); nothing was acknowledged. */
     Refused,
 
     /** Any other unexpected answer from the phone. */
@@ -43,14 +43,14 @@ enum class ReadFailure {
 
 /**
  * Terminal side of the one-tap flow (contracts/nfc-apdu.md): reads whatever response the phone offers, without
- * knowing its `submission_id` in advance, and acknowledges it only after the caller stored it.
+ * knowing its `submission_id` in advance, and acknowledges it only when the caller says the response was taken.
  */
 class SubmissionReader {
     /**
-     * [store] receives the verified text and returns true once it is durably saved; only then is the phone told the
-     * response was taken. Exceptions from [store] propagate to the caller.
+     * [handle] runs while the phone is still in contact and returns true when the phone may treat the response as
+     * handed over (the terminal sends it to the server and returns true on a verdict). Exceptions from [handle] propagate.
      */
-    fun read(channel: ApduChannel, store: (submissionId: UUID, json: String) -> Boolean): ReadOutcome {
+    fun read(channel: ApduChannel, handle: (submissionId: UUID, json: String) -> Boolean): ReadOutcome {
         val (meta, json) = try {
             fetch(channel) ?: return ReadOutcome.NothingReady
         } catch (_: IOException) {
@@ -61,7 +61,7 @@ class SubmissionReader {
             return ReadOutcome.Failed(ReadFailure.ProtocolError)
         }
 
-        if (!store(meta.requestId, json)) return ReadOutcome.Failed(ReadFailure.Refused)
+        if (!handle(meta.requestId, json)) return ReadOutcome.Failed(ReadFailure.Refused)
 
         val acknowledged = try {
             channel.call(ApduProtocol.ACK_RESPONSE, ApduProtocol.uuidBytes(meta.requestId) + ApduProtocol.uuidBytes(meta.transferId))

@@ -76,8 +76,11 @@ stranci (`TAPNI_SPEC.md` 3.1). Terminal ne prikazuje spisak polja.
 ### Pravila
 
 - **Ponovljeno slanje je bezbedno.** `submission_id` dodeljuje telefon; ako isti identifikator stigne ponovo,
-  server vraća `200` sa `duplicate: true` i ne pravi drugi podnesak. Terminal zato posle prekida mreže šalje
-  **isti** sačuvani JSON dok ne dobije odgovor, pa ga briše.
+  server vraća `200` sa `duplicate: true` i ne pravi drugi podnesak. To se dešava kad telefon ne dobije potvrdu
+  prijema i korisnik ga prisloni ponovo.
+- **Terminal ne ponavlja i ne čuva.** Šalje jednom, dok je telefon prislonjen, i telefonu potvrđuje prijem tek
+  posle `200` ili odbijanja iz tabele iznad. Bez presude (mreža, istek roka od 10 s, `5xx`, `401`) prikaže grešku,
+  ne potvrdi telefonu i zaboravi JSON; odgovor ostaje spreman na telefonu za novo prislanjanje.
 - Ispravljen odgovor ima nov `submission_id`, pa je za server nov podnesak; prethodno odbijanje radnik odbacuje u WebApp-u.
 - Šta server proverava (samo tražena polja, obavezna polja, oblik vrednosti, pravila formata, opcije) opisuje
   `phone-api.md`, odeljak „Pravila verifikacije“; aplikacija korisnika proverava isto pre potvrde.
@@ -85,8 +88,8 @@ stranci (`TAPNI_SPEC.md` 3.1). Terminal ne prikazuje spisak polja.
 ## Redosled rada terminala
 
 1. Pri pokretanju i posle izmene podešavanja: `GET /api/terminal/me`; prikaže naziv šaltera ili grešku.
-2. Čeka prislanjanje. Kad telefon ima spreman odgovor, pročita ga (`nfc-apdu.md`), proveri kontrolni zbir prenosa i potvrdi telefonu.
-3. `POST /api/terminal/submissions`; ako mreža ne radi, ponavlja sa istim telom.
+2. Čeka prislanjanje. Kad telefon ima spreman odgovor, pročita ga (`nfc-apdu.md`) i proveri kontrolni zbir prenosa.
+3. Dok je telefon prislonjen: `POST /api/terminal/submissions`, jednom; posle presude servera potvrdi telefonu.
 4. Prikaže ishod i vraća se na čekanje.
 
 ## Provera bez Kotlin terminala

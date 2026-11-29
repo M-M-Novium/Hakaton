@@ -200,8 +200,9 @@ Uloga 5, prema tačkama iz `contracts/nfc-apdu.md`:
 - `nfc-core`: režim čitača „samo čitaj“ koji prihvata `requestId` iz `GET_STATUS` kad je stanje `2`; skladište HCE
   strane dobija operacije „postavi spreman odgovor“ i „povuci“.
 - `terminal-app`: `GatewayWebSocketClient` se zamenjuje HTTP pozivom (OkHttp) `POST /api/terminal/submissions`;
-  trajno čuvanje pre potvrde telefonu i ponavljanje slanja ostaju; sačuvan odgovor se briše posle odgovora
-  servera; ekran prikazuje stanje (čeka, čita, šalje, predato, odbijeno, greška) bez sadržaja odgovora.
+  odgovor se šalje jednom dok je telefon prislonjen, a `ACK_RESPONSE` ide tek posle presude servera (prihvaćen ili
+  odbijen); terminal ništa ne čuva i ne ponavlja, pa bez presude odgovor ostaje spreman na telefonu i korisnik
+  prisloni ponovo; ekran prikazuje stanje (čeka, čita, šalje, predato, odbijeno, greška) bez sadržaja odgovora.
 
 ### 12. Simulator i provera bez telefona
 
