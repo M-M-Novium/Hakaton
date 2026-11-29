@@ -1,6 +1,8 @@
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@/auth'
-import { ConnectionStatusBadge, useConnectionStatus } from '@/realtime'
+import { ThemeToggle } from '@/app/ThemeToggle'
+
+import './Workspace.css'
 
 const navigation = [
   { to: '/', label: 'Šalter' },
@@ -9,17 +11,19 @@ const navigation = [
   { to: '/stanje', label: 'Stanje sistema' },
 ]
 
-/** Shell for every signed-in page: navigation, who is at the desk, live status and sign-out. */
+/** Navigation and sign-out for signed-in pages. */
 export function AppLayout() {
-  const { session, logout } = useAuth()
-  const connectionStatus = useConnectionStatus()
+  const { logout } = useAuth()
   const location = useLocation()
+  const isDesk = location.pathname === '/' || location.pathname.startsWith('/podnesci/')
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-card px-6 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-card px-6 py-4">
         <div className="flex flex-wrap items-center gap-6">
-          <span className="text-lg font-semibold text-primary">TapNi</span>
+          <Link to="/" className="-mx-2 rounded-md px-2 py-1 text-xl font-bold tracking-tight text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:transition-colors">
+            TapNi
+          </Link>
           <nav aria-label="Glavna navigacija">
             <ul className="flex flex-wrap gap-1">
               {navigation.map((item) => (
@@ -28,8 +32,8 @@ export function AppLayout() {
                     to={item.to}
                     end={item.to === '/'}
                     className={({ isActive }) => {
-                      const isCurrent = isActive || (item.to === '/' && location.pathname.startsWith('/podnesci/'))
-                      return `rounded-md px-3 py-1.5 text-sm font-medium ${isCurrent ? 'bg-primary/10 text-primary' : 'hover:bg-muted'}`
+                      const isCurrent = isActive || (item.to === '/' && isDesk)
+                      return `block rounded-md px-3 py-1.5 text-sm font-medium ${isCurrent ? 'bg-accent-surface text-primary' : 'hover:bg-muted'}`
                     }}
                   >
                     {item.label}
@@ -39,24 +43,18 @@ export function AppLayout() {
             </ul>
           </nav>
         </div>
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          <ConnectionStatusBadge status={connectionStatus} />
-          {session && (
-            <span className="text-muted-foreground">
-              {session.user.display_name}
-              {session.user.desk && ` · ${session.user.desk.name}`}
-            </span>
-          )}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <ThemeToggle />
           <button
             type="button"
             onClick={logout}
-            className="rounded-md border border-border px-3 py-1.5 font-medium hover:bg-muted"
+            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:transition-colors"
           >
             Odjavi se
           </button>
         </div>
       </header>
-      <div className="mx-auto w-full max-w-5xl flex-1 p-6">
+      <div className="mx-auto w-full max-w-[90rem] flex-1 p-4 sm:p-6">
         <Outlet />
       </div>
     </div>

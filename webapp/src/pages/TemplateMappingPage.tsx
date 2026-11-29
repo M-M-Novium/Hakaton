@@ -36,10 +36,10 @@ function TemplateMapping({ templateId }: { templateId: string }) {
   if (!template.data || !catalog.data) return <p className="text-muted-foreground">Učitavanje obrasca…</p>
 
   return (
-    <main className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
+    <main className="grid gap-4">
+      <header className="grid gap-2 rounded-2xl border border-accent-border bg-accent-surface p-5 sm:p-7">
         <BackLink />
-        <h1 className="text-2xl font-semibold">{template.data.name}</h1>
+        <h1 className="break-words text-3xl font-bold tracking-tight sm:text-4xl">{template.data.name}</h1>
         <p className="flex flex-wrap gap-3 text-sm text-muted-foreground">
           <TemplateStatus status={template.data.status} />
           <span>Analizator: {template.data.analyzer_version}</span>
@@ -51,8 +51,9 @@ function TemplateMapping({ templateId }: { templateId: string }) {
         )}
       </header>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <section aria-label="Prazan obrazac">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <section aria-label="Prazan obrazac" className="grid min-w-0 gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
+          <h2 className="text-xl font-semibold tracking-tight">Pregled PDF-a</h2>
           {file.data && <PdfFrame blob={file.data} title={`Obrazac ${template.data.name}`} />}
           {file.isPending && <p className="text-sm text-muted-foreground">Učitavanje PDF-a…</p>}
           {file.isError && <p className="text-sm text-muted-foreground">PDF nije moguće prikazati: {describeError(file.error)}</p>}

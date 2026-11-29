@@ -30,17 +30,17 @@ function ProcessContent({ process }: { process: ProcessDetail }) {
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
 
   return (
-    <main className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
+    <main className="grid gap-4">
+      <header className="grid gap-2 rounded-2xl border border-accent-border bg-accent-surface p-5 sm:p-7">
         <Link to="/procesi" className="text-sm text-primary hover:underline">← Svi procesi</Link>
-        <h1 className="text-2xl font-semibold">{process.name}</h1>
+        <h1 className="break-words text-3xl font-bold tracking-tight sm:text-4xl">{process.name}</h1>
       </header>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_auto]">
-        <div className="flex flex-col gap-6">
-          <section aria-labelledby="process-templates" className="flex flex-col gap-2 rounded-xl border border-border bg-card p-5">
-            <h2 id="process-templates" className="text-lg font-semibold">Obrasci</h2>
-            <ol className="list-decimal pl-5">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
+        <div className="grid min-w-0 gap-4">
+          <section aria-labelledby="process-templates" className="grid gap-3 rounded-2xl border border-border bg-card p-5">
+            <h2 id="process-templates" className="text-xl font-semibold tracking-tight">Obrasci</h2>
+            <ol className="list-decimal space-y-2 rounded-xl bg-accent-surface py-3 pr-4 pl-9">
               {process.templates.map((template) => (
                 <li key={template.id}>
                   <Link to={`/obrasci/${template.id}`} className="text-primary hover:underline">{template.name}</Link>
@@ -49,11 +49,11 @@ function ProcessContent({ process }: { process: ProcessDetail }) {
             </ol>
           </section>
 
-          <section aria-labelledby="process-fields" className="flex flex-col gap-2 rounded-xl border border-border bg-card p-5">
-            <h2 id="process-fields" className="text-lg font-semibold">Polja koja se traže od korisnika ({process.fields.length})</h2>
+          <section aria-labelledby="process-fields" className="grid gap-3 rounded-2xl border border-border bg-card p-5">
+            <h2 id="process-fields" className="text-xl font-semibold tracking-tight">Polja koja se traže od korisnika ({process.fields.length})</h2>
             <ul className="flex flex-col divide-y divide-border">
               {process.fields.map((field) => (
-                <li key={field.key} className="flex flex-wrap justify-between gap-2 py-1.5 text-sm">
+                <li key={field.key} className="flex flex-wrap justify-between gap-2 py-2.5">
                   <span>{field.label}</span>
                   <span className="text-muted-foreground">{field.required ? 'obavezno' : 'nije obavezno'}</span>
                 </li>
@@ -62,10 +62,10 @@ function ProcessContent({ process }: { process: ProcessDetail }) {
           </section>
         </div>
 
-        <section aria-labelledby="process-qr" className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-5">
-          <h2 id="process-qr" className="text-lg font-semibold">QR kod procesa</h2>
+        <section aria-labelledby="process-qr" className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5">
+          <h2 id="process-qr" className="text-xl font-semibold tracking-tight">QR kod procesa</h2>
           <ProcessQrCode qrText={process.qr_text} processName={process.name} />
-          <Link to={`/procesi/${process.id}/stampa`} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+          <Link to={`/procesi/${process.id}/stampa`} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90">
             Stranica za štampu
           </Link>
         </section>

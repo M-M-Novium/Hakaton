@@ -14,8 +14,8 @@ export function TestSignalPanel({ onSend, isSending, isLive, sendError, lastRece
   return (
     <section aria-labelledby="test-signal-title" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
       <header className="flex flex-col gap-1">
-        <h2 id="test-signal-title" className="text-lg font-semibold">Probni signal</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 id="test-signal-title" className="text-xl font-semibold">Probni signal</h2>
+        <p className="text-base text-muted-foreground">
           Šalje signal ovom šalteru preko servera i proverava da veza uživo radi.
         </p>
       </header>
@@ -25,7 +25,7 @@ export function TestSignalPanel({ onSend, isSending, isLive, sendError, lastRece
           type="button"
           onClick={onSend}
           disabled={isSending || !isLive}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+          className="min-h-11 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           {isSending ? 'Slanje…' : 'Pošalji probni signal'}
         </button>

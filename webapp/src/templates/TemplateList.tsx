@@ -9,15 +9,15 @@ type TemplateListProps = {
 
 export function TemplateList({ templates, onDelete, deletingId }: TemplateListProps) {
   if (templates.length === 0) {
-    return <p className="text-sm text-muted-foreground">Ustanova još nema obrazaca. Otpremi prvi PDF obrazac.</p>
+    return <p className="rounded-xl bg-accent-surface px-4 py-6 text-muted-foreground">Ustanova još nema obrazaca. Otpremi prvi PDF obrazac.</p>
   }
 
   return (
-    <ul aria-label="Obrasci ustanove" className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
+    <ul aria-label="Obrasci ustanove" className="grid gap-3">
       {templates.map((template) => (
-        <li key={template.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <span className="flex flex-col gap-1">
-            <Link to={`/obrasci/${template.id}`} className="font-medium text-primary hover:underline">
+        <li key={template.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
+          <span className="flex min-w-0 flex-col gap-1">
+            <Link to={`/obrasci/${template.id}`} className="break-words text-lg font-semibold text-primary hover:underline">
               {template.name}
             </Link>
             <span className="flex flex-wrap gap-3 text-sm text-muted-foreground">
@@ -30,7 +30,7 @@ export function TemplateList({ templates, onDelete, deletingId }: TemplateListPr
             onClick={() => onDelete(template)}
             disabled={deletingId === template.id}
             aria-label={`Obriši obrazac ${template.name}`}
-            className="rounded-md border border-border px-3 py-1 text-sm font-medium hover:bg-muted disabled:opacity-60"
+            className="min-h-10 rounded-lg border border-border bg-card px-3 text-sm font-medium hover:bg-muted disabled:opacity-60"
           >
             {deletingId === template.id ? 'Brisanje…' : 'Obriši'}
           </button>

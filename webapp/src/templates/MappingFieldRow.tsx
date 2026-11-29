@@ -46,7 +46,7 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span id={inputId('label')} className="font-medium">{field.label}</span>
-        <span className="text-xs text-muted-foreground">PDF polje: {pdfFieldName}</span>
+        <span className="min-w-0 wrap-break-word text-sm text-muted-foreground">PDF polje: {pdfFieldName}</span>
       </div>
 
       {errorReason && (
@@ -55,8 +55,8 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
           Oznaka
           <input
             value={field.label}
@@ -65,12 +65,12 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
           Izvor
           <select
             value={field.source}
             onChange={(event) => handleSourceChange(parseSource(event.target.value))}
-            className="rounded-md border border-border bg-background px-2 py-1.5"
+            className="field-select"
           >
             {fieldSources.map((source) => (
               <option key={source} value={source}>
@@ -81,12 +81,12 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
         </label>
 
         {field.source === 'profile' && (
-          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+          <label className="col-span-full flex min-w-0 flex-col gap-1 text-sm">
             Ključ iz kataloga
             <select
               value={field.profile_key ?? ''}
               onChange={(event) => handleProfileKeyChange(event.target.value)}
-              className="rounded-md border border-border bg-background px-2 py-1.5"
+              className="field-select"
             >
               <option value="">– izaberi ključ –</option>
               {groupedProfileKeys(catalog).map(({ group, keys }) => (
@@ -104,7 +104,7 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
 
         {field.source === 'manual' && (
           <>
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="flex min-w-0 flex-col gap-1 text-sm">
               Oznaka polja u profilu
               <input
                 value={field.field_slug ?? ''}
@@ -112,12 +112,12 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
                 className="rounded-md border border-border bg-background px-2 py-1.5 font-mono"
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="flex min-w-0 flex-col gap-1 text-sm">
               Tip
               <select
                 value={field.type}
                 onChange={(event) => onChange({ ...field, type: event.target.value })}
-                className="rounded-md border border-border bg-background px-2 py-1.5"
+                className="field-select"
               >
                 {fieldTypes.map((fieldType) => (
                   <option key={fieldType.type} value={fieldType.type}>
@@ -134,17 +134,14 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
         )}
 
         {field.source !== 'ignored' && (
-          <label className="flex flex-col gap-1 text-sm">
-            Obaveznost
-            <select
-              value={field.required === null ? '' : String(field.required)}
-              onChange={(event) => onChange({ ...field, required: parseRequired(event.target.value) })}
-              className="rounded-md border border-border bg-background px-2 py-1.5"
-            >
-              <option value="">– odredi –</option>
-              <option value="true">Obavezno</option>
-              <option value="false">Nije obavezno</option>
-            </select>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 self-end rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium hover:border-primary">
+            <input
+              type="checkbox"
+              checked={field.required === true}
+              onChange={(event) => onChange({ ...field, required: event.target.checked })}
+              className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+            Obavezno polje
           </label>
         )}
 
@@ -163,12 +160,6 @@ function fieldTypeLabel(catalog: Catalog, type: string) {
   return catalog.field_types.find((fieldType) => fieldType.type === type)?.labels.lat ?? type
 }
 
-function parseRequired(value: string) {
-  if (value === 'true') return true
-  if (value === 'false') return false
-  return null
-}
-
 /** One option per line. The text is its own state, so blank lines can be typed before the next option. */
 function OptionsEditor({ initialOptions, onChange }: { initialOptions: FieldOption[]; onChange: (options: FieldOption[]) => void }) {
   const [text, setText] = useState(() => initialOptions.map((option) => option.label).join('\n'))
@@ -179,7 +170,7 @@ function OptionsEditor({ initialOptions, onChange }: { initialOptions: FieldOpti
   }
 
   return (
-    <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+    <label className="col-span-full flex min-w-0 flex-col gap-1 text-sm">
       Opcije (jedna po redu)
       <textarea
         rows={3}

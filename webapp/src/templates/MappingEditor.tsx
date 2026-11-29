@@ -38,11 +38,15 @@ export function MappingEditor({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    onConfirm({ name: name.trim(), mapping: { ...template.mapping, fields } })
+    const confirmedFields = fields.map((field) => (
+      field.source === 'ignored' ? field : { ...field, required: field.required ?? false }
+    ))
+    onConfirm({ name: name.trim(), mapping: { ...template.mapping, fields: confirmedFields } })
   }
 
   return (
-    <form onSubmit={handleSubmit} aria-label="Mapiranje polja" className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} aria-labelledby="mapping-title" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <h2 id="mapping-title" className="text-xl font-semibold tracking-tight">Mapiranje polja</h2>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Naziv obrasca
         <input
