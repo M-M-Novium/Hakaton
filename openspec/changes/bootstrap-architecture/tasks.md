@@ -108,7 +108,7 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 
 - [x] 6.1 (uloga 1) Napisati `docker-compose.yml` sa servisima `db` i `api` (healthcheck-ovi, redosled pokretanja, imenovan volumen, baza vezana samo za `127.0.0.1`) i servisom `backend-tests` u profilu `test`; provera: `docker compose up -d --build db api` dovodi oba servisa u stanje `healthy`, a `docker compose --profile test run --rm backend-tests` je zelen bez lokalnog SDK-a i ne menja podatke u bazi sistema
 - [x] 6.2 (uloga 2; uradila uloga 1 po dogovoru 29.11.2026.) Dodati servis `analyzer` u Compose (port vezan samo za `127.0.0.1`); provera: `docker compose up -d --build` dovodi `db`, `analyzer` i `api` u stanje `healthy`, a `GET /health` navodi analizator kao dostupan
-- [ ] 6.3 (uloga 1) Proveriti spoj na živom sistemu: `GET /health` navodi bazu i analizator kao dostupne, `GET /api/catalog` vraća ključeve, prijava demo radnika vraća token; provera: tri `curl` poziva sa očekivanim odgovorima, zabeležena u `README.md` kao brza provera
+- [x] 6.3 (uloga 1) Proveriti spoj na živom sistemu: `GET /health` navodi bazu i analizator kao dostupne, `GET /api/catalog` vraća ključeve, prijava demo radnika vraća token; provera: tri `curl` poziva sa očekivanim odgovorima, zabeležena u `README.md` kao brza provera (29.11.2026.: `/health` `healthy`, baza i analizator `up`; katalog i prijava vraćaju očekivano)
 
 ## 7. WebApp (uloga 3)
 
@@ -139,9 +139,10 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 
 ## 10. Dokumentacija korena i završna provera
 
-- [ ] 10.1 Napisati `README.md` u korenu (šta je TapNi, brzi start sa Docker-om kao jedinim preduslovom, pregled foldera, uloge, demo nalog, rad u lokalnoj mreži, OpenSpec način rada); provera: prolazak brzog starta na čisto podignutom sistemu
+- [x] 10.1 Napisati `README.md` u korenu (šta je TapNi, brzi start sa Docker-om kao jedinim preduslovom, pregled foldera, uloge, demo nalog, rad u lokalnoj mreži, OpenSpec način rada); provera: prolazak brzog starta na čisto podignutom sistemu (29.11.2026.: svež klon, `.env` iz primera, sva četiri servisa `healthy`, tri provere iz README-ja prolaze)
 - [ ] 10.2 Proći scenarije svih šest specova ove promene na živom sistemu i na telefonima; provera: lista u izveštaju sa ishodom po scenariju
-- [ ] 10.3 Pokrenuti `openspec validate bootstrap-architecture --strict` i `npm run check` u `tools/`; provera: bez grešaka
+- [x] 10.3 Pokrenuti `openspec validate bootstrap-architecture --strict` i `npm run check` u `tools/`; provera: bez grešaka (29.11.2026.: oba prolaze; `npm run check`: 8 šema, 8 primera, 73 provere)
+- [x] 10.4 Napisati `LICENCE-TRECIH-LICA.md` (zapisnik o primopredaji, tačka 3.e): sve direktne i posredne zavisnosti svih komponenti, Docker slike, fontovi, grafika i obrasci trećih lica, sa licencom i oznakom da li se isporučuju; provera: spisak se poklapa sa lock fajlovima, restore podacima i sadržajem Docker slika, a svaka copyleft licenca ima objašnjenje
 
 ## Workflow follow-up
 

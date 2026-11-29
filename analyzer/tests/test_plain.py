@@ -185,3 +185,29 @@ def test_personal_data_in_service_section_comes_from_profile(catalog, analysis_s
     assert (f["JMBG"].source, f["JMBG"].profile_key) == ("profile", "personal.jmbg")
     assert f["Broj predmeta"].source == "ignored"
     assert f["Napomena"].source == "ignored"
+
+
+def test_scan_with_ocr_text_does_not_crash(catalog, analysis_schema):
+    """Sken prošao kroz OCR (slika preko cele strane + nevidljiv tekst): analiza vraća rezultat, a ne grešku.
+
+    Regresija: grana za skenove je listu kvadratića (`boxes`) prepisivala okvirima teksta.
+    """
+    src = pymupdf.open()
+    page = src.new_page(width=595, height=842)
+    page.insert_text((72, 120), "SIMULACIJA", fontsize=11)
+    page.insert_text((72, 200), "Ime i prezime:", fontsize=11)
+    page.draw_line((160, 202), (420, 202), width=0.8)
+    pix = page.get_pixmap(dpi=150)
+    scan = pymupdf.open()
+    out = scan.new_page(width=595, height=842)
+    out.insert_image(out.rect, pixmap=pix)
+    out.insert_text((72, 120), "SIMULACIJA", fontsize=11, render_mode=3)
+    out.insert_text((72, 200), "Ime i prezime:", fontsize=11, render_mode=3)
+    pdf = open_pdf(scan.tobytes())
+    try:
+        result = analyze(pdf, catalog, "sken-ocr.pdf")
+    finally:
+        pdf.close()
+    body = result.model_dump(mode="json", exclude_unset=True)
+    jsonschema.validate(body, analysis_schema)
+    assert any(f["label"].startswith("Ime i prezime") for f in body["fields"])
