@@ -28,6 +28,19 @@ public sealed class ProcessFieldsTests
     }
 
     [Fact]
+    public void Mapping_built_from_example_fields_gives_back_the_same_fields()
+    {
+        // Test podaci za podneske (TestData) prave proces iz process-fields.json preko ovakvog mapiranja.
+        var expected = ContractExamples.ProcessFields();
+
+        var fields = ProcessFields.Compute("fpn", [TestData.MappingFor(expected)], Catalog);
+
+        Assert.Equal(
+            System.Text.Json.JsonSerializer.Serialize(expected, ContractExamples.Json),
+            System.Text.Json.JsonSerializer.Serialize(fields, ContractExamples.Json));
+    }
+
+    [Fact]
     public void Same_key_in_two_templates_appears_once_with_first_label_and_any_required()
     {
         var first = Mapping("text", ("profile", "personal.jmbg", null, "ЈМБГ", false), ("profile", "personal.first_name", null, "Ime", true));

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+
 namespace TapNi.Api.Tests.Infrastructure;
 
 /// <summary>
@@ -19,10 +21,14 @@ public sealed class RunningApi : IAsyncDisposable
     public HttpClient Client { get; }
 
     public static async Task<RunningApi> StartAsync(
-        PostgresServer server, CancellationToken cancellationToken, FakeAnalyzerHandler? analyzer = null)
+        PostgresServer server,
+        CancellationToken cancellationToken,
+        FakeAnalyzerHandler? analyzer = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         var database = await server.CreateDatabaseAsync(cancellationToken);
-        return new RunningApi(database, new TapNiApiFactory(database.ConnectionString, analyzer: analyzer));
+        return new RunningApi(
+            database, new TapNiApiFactory(database.ConnectionString, analyzer: analyzer, configureServices: configureServices));
     }
 
     public async ValueTask DisposeAsync()

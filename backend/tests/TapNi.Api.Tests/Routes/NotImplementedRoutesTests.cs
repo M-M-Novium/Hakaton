@@ -77,8 +77,9 @@ public sealed class NotImplementedRoutesTests(PostgresServer server)
     }
 
     [Fact]
-    public async Task Terminal_route_requires_desk_key_and_then_answers_501()
+    public async Task Terminal_route_requires_desk_key()
     {
+        // Ruta je isporučena (mvp-flow-a 1.2); ovde ostaje samo provera pristupa.
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var api = await RunningApi.StartAsync(server, cancellationToken);
 
@@ -86,9 +87,7 @@ public sealed class NotImplementedRoutesTests(PostgresServer server)
         using var withKey = await SendAsync(api.Client, "POST", TerminalSubmissions, deskKey: TapNiApiFactory.DeskKey);
 
         Assert.Equal(HttpStatusCode.Unauthorized, withoutKey.StatusCode);
-        var mismatches = new List<string>();
-        await CollectIfNotNotImplementedAsync(withKey, "POST", TerminalSubmissions, mismatches);
-        Assert.Empty(mismatches);
+        Assert.Equal(HttpStatusCode.BadRequest, withKey.StatusCode);
     }
 
     [Fact]

@@ -15,10 +15,12 @@ namespace TapNi.Api.Tests.Infrastructure;
 /// <param name="analyzer">
 /// Lažni analizator umesto HTTP veze klijenta; bez njega klijent gađa <see cref="UnreachableAnalyzerUrl"/>.
 /// </param>
+/// <param name="configureServices">Zamena servisa za jedan test (npr. lažni sat ili hvatanje logova).</param>
 public sealed class TapNiApiFactory(
     string connectionString,
     IReadOnlyDictionary<string, string?>? overrides = null,
-    FakeAnalyzerHandler? analyzer = null)
+    FakeAnalyzerHandler? analyzer = null,
+    Action<IServiceCollection>? configureServices = null)
     : WebApplicationFactory<Program>
 {
     public const string JwtSigningKey = "tapni-test-jwt-kljuc-nije-tajna-0123456789abcdef";
@@ -50,6 +52,11 @@ public sealed class TapNiApiFactory(
         {
             builder.ConfigureTestServices(services =>
                 services.AddHttpClient<AnalyzerClient>().ConfigurePrimaryHttpMessageHandler(() => analyzer));
+        }
+
+        if (configureServices is not null)
+        {
+            builder.ConfigureTestServices(configureServices);
         }
     }
 }

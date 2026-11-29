@@ -24,7 +24,7 @@ public static class SubmissionsEndpoints
         staff.MapNotImplemented("POST", "/{id:guid}/printed", Capability, PlannedChange);
         staff.MapNotImplemented("DELETE", "/{id:guid}", Capability, PlannedChange);
 
-        app.MapNotImplemented("POST", "/api/terminal/submissions", Capability, PlannedChange)
+        app.MapPost("/api/terminal/submissions", ReceiveSubmission.HandleAsync)
             .RequireAuthorization(AuthPolicies.Terminal)
             .WithTags("Terminal");
 
