@@ -23,7 +23,8 @@ builder.Services
     .AddSecurity()
     .AddRealtime()
     .AddAnalyzerClient()
-    .AddPdf();
+    .AddPdf()
+    .AddSubmissions();
 
 var app = builder.Build();
 
