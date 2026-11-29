@@ -3,4 +3,6 @@
     <color name="background">#FFF8FAF9</color>
     <color name="foreground">#FF202D29</color>
     <color name="primary">#FF245544</color>
+    <!-- Launcher icon and splash: the brand green in both light and dark mode. -->
+    <color name="ic_launcher_background">#FF245544</color>
 </resources>
