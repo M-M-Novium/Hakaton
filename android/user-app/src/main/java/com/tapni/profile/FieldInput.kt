@@ -1,7 +1,6 @@
 package com.tapni.profile
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,10 +8,13 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -45,8 +47,10 @@ fun FieldInput(
             "text", "textarea", "number", "date", "email", "tel" -> TypedInput(spec, label, (draft as? FieldDraft.Typed)?.text.orEmpty(), error) {
                 onDraftChange(FieldDraft.Typed(it))
             }
-            "select" -> SelectInput(spec, label, picked(draft).firstOrNull()) { onDraftChange(FieldDraft.Picked(setOfNotNull(it))) }
-            "radio" -> {
+            "select" -> OptionDropdown(spec, label, picked(draft), multiple = false, error = error) { onDraftChange(FieldDraft.Picked(it)) }
+            "radio" -> if (spec.options.size > RADIO_LIST_MAX) {
+                OptionDropdown(spec, label, picked(draft), multiple = false, error = error) { onDraftChange(FieldDraft.Picked(it)) }
+            } else {
                 Text(label, style = MaterialTheme.typography.bodyLarge)
                 spec.options.forEach { option ->
                     ChoiceRow(option.label, picked(draft).contains(option.value), Role.RadioButton, isRadio = true) {
@@ -54,7 +58,9 @@ fun FieldInput(
                     }
                 }
             }
-            "multiselect" -> {
+            "multiselect" -> if (spec.options.size > CHECK_LIST_MAX) {
+                OptionDropdown(spec, label, picked(draft), multiple = true, error = error) { onDraftChange(FieldDraft.Picked(it)) }
+            } else {
                 Text(label, style = MaterialTheme.typography.bodyLarge)
                 val chosen = picked(draft)
                 spec.options.forEach { option ->
@@ -72,13 +78,24 @@ fun FieldInput(
             }
             else -> Text("$label: ovaj tip polja aplikacija još ne podržava.", color = MaterialTheme.colorScheme.error)
         }
-        if (error != null && spec.type !in typedTypes) {
+        if (error != null && spec.type !in typedTypes && !usesDropdown(spec)) {
             Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
 private val typedTypes = setOf("text", "textarea", "number", "date", "email", "tel")
+
+// Up to this many options stay a visible list of radio buttons or checkboxes; more go into a dropdown.
+private const val RADIO_LIST_MAX = 4
+private const val CHECK_LIST_MAX = 6
+
+private fun usesDropdown(spec: FieldSpec) = when (spec.type) {
+    "select" -> true
+    "radio" -> spec.options.size > RADIO_LIST_MAX
+    "multiselect" -> spec.options.size > CHECK_LIST_MAX
+    else -> false
+}
 
 private fun picked(draft: FieldDraft): Set<String> = (draft as? FieldDraft.Picked)?.values.orEmpty()
 
@@ -105,20 +122,65 @@ private fun TypedInput(spec: FieldSpec, label: String, text: String, error: Stri
     )
 }
 
+/**
+ * A dropdown for choice fields: the field shows the chosen label(s) with the field label inside it, like the text
+ * inputs; the menu marks the current choice with a radio button (one answer) or checkboxes (several answers, the menu
+ * stays open while ticking). A field that is not required can be cleared.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SelectInput(spec: FieldSpec, label: String, selected: String?, onSelect: (String?) -> Unit) {
+private fun OptionDropdown(
+    spec: FieldSpec,
+    label: String,
+    selected: Set<String>,
+    multiple: Boolean,
+    error: String?,
+    onChange: (Set<String>) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
-    Text(label, style = MaterialTheme.typography.bodyLarge)
-    Box {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(spec.options.firstOrNull { it.value == selected }?.label ?: "Izaberite…")
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            if (!spec.required) {
-                DropdownMenuItem(text = { Text("— bez vrednosti —") }, onClick = { expanded = false; onSelect(null) })
-            }
+    val shown = spec.options.filter { it.value in selected }.joinToString(", ") { it.label }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = shown,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(label) },
+            placeholder = { Text(if (multiple) "Izaberite jednu ili više opcija" else "Izaberite…") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            isError = error != null,
+            supportingText = error?.let { { Text(it) } },
+            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             spec.options.forEach { option ->
-                DropdownMenuItem(text = { Text(option.label) }, onClick = { expanded = false; onSelect(option.value) })
+                val isChosen = option.value in selected
+                DropdownMenuItem(
+                    text = { Text(option.label, style = MaterialTheme.typography.bodyLarge) },
+                    leadingIcon = {
+                        if (multiple) Checkbox(checked = isChosen, onCheckedChange = null) else RadioButton(selected = isChosen, onClick = null)
+                    },
+                    onClick = {
+                        if (multiple) {
+                            onChange(if (isChosen) selected - option.value else selected + option.value)
+                        } else {
+                            onChange(setOf(option.value))
+                            expanded = false
+                        }
+                    },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                )
+            }
+            if (!spec.required && selected.isNotEmpty()) {
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text("Bez odgovora", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    onClick = {
+                        onChange(emptySet())
+                        expanded = false
+                    },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                )
             }
         }
     }

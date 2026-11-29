@@ -38,6 +38,7 @@ import com.tapni.prepared.PreparedResponse
 import com.tapni.prepared.PreparedServices
 import com.tapni.profile.FieldDraft
 import com.tapni.profile.FieldInput
+import com.tapni.profile.Jmbg
 import com.tapni.profile.FieldRules
 import com.tapni.profile.FieldSpec
 import com.tapni.profile.FieldValue
@@ -153,7 +154,12 @@ private fun FillAndConfirm(form: ProcessForm, profile: Map<String, FieldValue>, 
                     fromProfile = field.key in fromProfile,
                     missing = field.required && form.evaluate(mapOf(field.key to (drafts[field.key] ?: return@items))).second[field.key] == Reason.Required,
                     problem = problems[field.key],
-                    onDraftChange = { drafts[field.key] = it; problems = problems - field.key },
+                    onDraftChange = {
+                        drafts[field.key] = it
+                        problems = problems - field.key
+                        // A JMBG typed here fills this form's empty date of birth and sex.
+                        if (field.key == Jmbg.KEY) form.derivedFromJmbg(drafts).forEach { (key, draft) -> drafts[key] = draft; problems = problems - key }
+                    },
                 )
             }
             item {

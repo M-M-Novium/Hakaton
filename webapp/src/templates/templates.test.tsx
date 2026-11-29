@@ -242,6 +242,52 @@ describe('mapping screen', () => {
     expect(screen.getByText('Potvrđen')).toBeInTheDocument()
   })
 
+  it('goes back to the top and shows a notice after the mapping is saved', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+    renderMapping((mapping) => jsonResponse({ ...draftTemplate, status: 'confirmed', updated_at: '2026-11-29T08:00:00Z', mapping }))
+    const user = userEvent.setup()
+    await screen.findByRole('listitem', { name: 'Ime' })
+
+    await user.click(screen.getByRole('button', { name: 'Potvrdi mapiranje' }))
+
+    const notices = await screen.findByRole('region', { name: 'Obaveštenja' })
+    expect(await within(notices).findByRole('status')).toHaveTextContent('Mapiranje je sačuvano')
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }))
+    await user.click(within(notices).getByRole('button', { name: 'Zatvori obaveštenje' }))
+    expect(within(notices).queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('lists rejected fields as links and the notice takes the clerk to the first one', async () => {
+    renderMapping(() =>
+      jsonResponse(
+        {
+          title: 'Unprocessable',
+          status: 422,
+          code: 'invalid_mapping',
+          errors: [{ field_id: 'f2', reason: 'required_undetermined', message: 'Odredi da li je polje obavezno.' }],
+        },
+        422,
+      ),
+    )
+    const user = userEvent.setup()
+    await screen.findByRole('listitem', { name: 'Prezime' })
+
+    await user.click(screen.getByRole('button', { name: 'Potvrdi mapiranje' }))
+
+    const notices = await screen.findByRole('region', { name: 'Obaveštenja' })
+    const notice = await within(notices).findByRole('alert')
+    expect(notice).toHaveTextContent('Neispravnih polja: 1')
+    expect(within(fieldRow('Prezime')).getByRole('alert')).toHaveTextContent('Odredi da li je polje obavezno.')
+
+    await user.click(within(notice).getByRole('button', { name: 'Idi na prvo polje' }))
+    expect(fieldRow('Prezime')).toContainElement(document.activeElement as HTMLElement)
+
+    ;(document.activeElement as HTMLElement).blur()
+    const list = screen.getByRole('list', { name: 'Neispravna polja' })
+    await user.click(within(list).getByRole('link', { name: 'Prezime' }))
+    expect(fieldRow('Prezime')).toContainElement(document.activeElement as HTMLElement)
+  })
+
   it('shows an invalid_mapping error next to the field it belongs to', async () => {
     renderMapping(() =>
       jsonResponse({ title: 'Unprocessable', status: 422, code: 'invalid_mapping', errors: [{ field_id: 'f2', reason: 'required_not_set' }] }, 422),

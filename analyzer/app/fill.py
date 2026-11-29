@@ -24,6 +24,7 @@ import pymupdf
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, ValidationError, model_validator
 
 from .fonts import FillFont
+from .layout import box_char
 from .models import AnalysisResult, AnalyzedField, PdfFieldPlacement, RectPlacement
 from .pdf_input import InputError, OpenedPdf
 
@@ -181,11 +182,13 @@ class Writer:
     def mark(self, page_no: int, rect: pymupdf.Rect) -> None:
         """Izbor: „X“ u praznom kvadratiću, a krug oko odštampane reči ili slova."""
         page = self._page(page_no)
-        # samo reči čiji je centar u mestu opcije: mesto ima marginu i dodiruje reč iz susednog reda
+        # samo reči čiji je centar u mestu opcije: mesto ima marginu i dodiruje reč iz susednog reda;
+        # znak kvadratića („☐“, Wingdings) nije reč, nego mesto za „X“
         words = [
             pymupdf.Rect(w[:4])
             for w in page.get_text("words", clip=rect)
             if w[4].strip() and pymupdf.Point((w[0] + w[2]) / 2, (w[1] + w[3]) / 2) in rect
+            and not _box_glyph_at(page, pymupdf.Rect(w[:4]))
         ]
         if words:
             box = pymupdf.Rect(words[0])
@@ -201,6 +204,19 @@ class Writer:
             shape.commit()
             return
         self.char(page_no, rect, "X")
+
+
+def _box_glyph_at(page: pymupdf.Page, word: pymupdf.Rect) -> bool:
+    """Reč je samo znak kvadratića (font se gleda zbog Wingdings „q“)."""
+    chars = [
+        (ch["c"], span.get("font", ""))
+        for block in page.get_text("rawdict", clip=word).get("blocks", [])
+        for line in block.get("lines", [])
+        for span in line.get("spans", [])
+        for ch in span.get("chars", [])
+        if ch["c"].strip() and pymupdf.Point((ch["bbox"][0] + ch["bbox"][2]) / 2, (ch["bbox"][1] + ch["bbox"][3]) / 2) in word
+    ]
+    return bool(chars) and all(box_char(c, font) is not None for c, font in chars)
 
 
 # --- popunjavanje ------------------------------------------------------------------------------------------------

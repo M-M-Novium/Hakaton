@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from '@/toast'
 import { useAuth } from '@/auth'
 import { documentPath, forgetSubmission, submissionKeys, submissionsPath } from './submission-queries'
 import type { SubmissionDetail, SubmissionDocument } from './submission-types'
@@ -45,6 +46,8 @@ export function useRetryDocument(submissionId: string) {
           : current,
       )
       queryClient.removeQueries({ queryKey: submissionKeys.document(submissionId, document.template_id) })
+      if (document.status === 'ready') toast.success('Dokument je napravljen')
+      else toast.error('Dokument ni ovog puta nije napravljen', { description: 'Pokušaj ponovo ili popuni obrazac ručno.' })
     },
   })
 }
@@ -61,8 +64,11 @@ export function useFinishSubmission(submissionId: string, { onFinished }: { onFi
       kind === 'printed'
         ? api.request<void>(`${submissionsPath(submissionId)}/printed`, { method: 'POST' })
         : api.request<void>(submissionsPath(submissionId), { method: 'DELETE' }),
-    onSuccess: () => {
+    onSuccess: (_result, kind) => {
       forgetSubmission(queryClient, submissionId)
+      toast.success(kind === 'printed' ? 'Podnesak je završen' : 'Podnesak je odbačen', {
+        description: 'Podaci stranke su obrisani sa servera i iz pregledača.',
+      })
       onFinished()
     },
   })

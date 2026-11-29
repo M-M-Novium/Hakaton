@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { groupedProfileKeys, mvpFieldTypes, type Catalog } from '@/catalog'
-import { slugify } from './template-problems'
+import { mappingFieldElementId, slugify } from './template-problems'
 import type { FieldOption, FieldSource, MappingField } from './template-types'
 
 const fieldSources = ['profile', 'manual', 'ignored', 'auto'] as const satisfies readonly FieldSource[]
@@ -16,10 +16,12 @@ type MappingFieldRowProps = {
   field: MappingField
   catalog: Catalog
   errorReason: string | undefined
+  /** The server's reason in words, when it sends one. */
+  errorMessage?: string
   onChange: (field: MappingField) => void
 }
 
-export function MappingFieldRow({ field, catalog, errorReason, onChange }: MappingFieldRowProps) {
+export function MappingFieldRow({ field, catalog, errorReason, errorMessage, onChange }: MappingFieldRowProps) {
   const inputId = (part: string) => `field-${field.id}-${part}`
   const pdfFieldName = 'pdf_field_name' in field.placement
     ? `PDF polje: ${field.placement.pdf_field_name}`
@@ -50,6 +52,8 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
 
   return (
     <li
+      id={mappingFieldElementId(field.id)}
+      tabIndex={-1}
       aria-labelledby={inputId('label')}
       aria-invalid={errorReason ? true : undefined}
       className={`flex flex-col gap-3 rounded-lg border p-4 ${errorReason ? 'border-destructive bg-destructive/5' : 'border-border bg-card'}`}
@@ -61,7 +65,7 @@ export function MappingFieldRow({ field, catalog, errorReason, onChange }: Mappi
 
       {errorReason && (
         <p role="alert" className="text-sm font-medium text-destructive">
-          Ovo polje nije ispravno ({errorReason}).
+          {errorMessage ? `Ovo polje nije ispravno: ${errorMessage}` : `Ovo polje nije ispravno (${errorReason}).`}
         </p>
       )}
 

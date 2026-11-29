@@ -6,7 +6,10 @@ Mesta za upis:
 - niz kvadratića (JMBG, godina);
 - prazna ćelija tabele (oznaka je ćelija levo ili zaglavlje kolone) i ćelija „ДА  НЕ“;
 - veliki prazan okvir (duži tekst);
-- lista ponuđenih odgovora sa šiframa („Мушки ...... 1“) i tabela iz koje se bira zaokruživanjem.
+- lista ponuđenih odgovora sa šiframa („Мушки ...... 1“) i tabela iz koje se bira zaokruživanjem;
+- kvadratići za označavanje (znak „☐“, Wingdings, mali nacrtan kvadrat): kvadratići jedne ćelije, jednog reda
+  ili redova jedan ispod drugog su jedan izbor; jedan kvadratić je potvrdno polje; linija odmah posle opcije
+  („drugo: ____“, „odluka od ____“) je posebno polje za upis uz tu opciju.
 
 Ne ulaze: numerisane tabele praznih redova (tip `array` je van MVP-a) i linije bez oznake. Polja u delu koji
 popunjava služba i linije za potpis se vraćaju, ali ih `analysis.py` označava kao polja koja se ne traže.
@@ -20,18 +23,36 @@ from dataclasses import dataclass
 import pymupdf
 
 from .fields import RawField, RawOption
-from .layout import Blank, PageLayout, Phrase, Rect, center, inside, overlap_x, overlap_y, read_page, union
+from .layout import Blank, Box, Cell, PageLayout, Phrase, Rect, Table, center, inside, overlap_x, overlap_y, read_page, union
 from .rules import Rules
-from .text import is_cyrillic, letter_count, normalize, slugify, tidy_label
+from .text import is_cyrillic, letter_count, normalize, slugify, strip_parenthetical, tidy_label
 
 NUMBERED = re.compile(r"^\s*\d{1,2}\.\s*\S")
 LETTERED = re.compile(r"^\s*[а-шa-zђјљњћџ]\)\s*", re.IGNORECASE)
+BOX_TEXT_REACH = 10.0  # najveći razmak između kvadratića i teksta opcije
 
 
 @dataclass
 class Heading:
     text: str
     rect: Rect
+
+
+@dataclass
+class BoxOption:
+    box: Box
+    phrase: Phrase | None  # tekst opcije uz kvadratić
+    blank: Blank | None = None  # linija za upis odmah posle teksta opcije („drugo: ____“)
+    header: str | None = None  # oznaka iz zaglavlja kolone, kad kvadratić u ćeliji nema svoj tekst
+
+
+@dataclass
+class BoxGroup:
+    options: list[BoxOption]
+    rows: list[list[Box]]
+    table: Table | None = None
+    cell: Cell | None = None
+    row_cells: list[Cell] | None = None  # izbor preko više ćelija reda („Да | Не“ u kolonama)
 
 
 def extract_plain(doc: pymupdf.Document, rules: Rules) -> list[RawField]:
@@ -48,10 +69,13 @@ class PageReader:
         self.option_phrases = {id(c.label) for c in layout.choices} | {id(c.code) for c in layout.choices}
         self.headings = self._headings()
         self.service_ranges = self._service_ranges()
+        self.boxed_cells: set[int] = set()  # ćelije sa kvadratićima: nisu oznake ni mesta za upis
+        self.used_blanks: set[int] = set()  # linije koje pripadaju opciji uz kvadratić
+        self.box_fields = self._box_fields()
 
     # ---------------------------------------------------------------------------------------------
     def fields(self) -> list[RawField]:
-        out: list[RawField] = []
+        out: list[RawField] = list(self.box_fields)
         out += self._table_fields()
         out += self._choice_fields()
         out += self._letter_choices()
@@ -177,9 +201,257 @@ class PageReader:
         band = (min(upper[0], lower[0]), upper[3] - 1, max(upper[2], lower[2]), lower[1] + 1)
         return any(inside(center(p.rect), band) for p in self.L.phrases)
 
+    # --- kvadratići za označavanje ------------------------------------------------------------------
+    def _box_text(self, box: Box, side: str) -> Phrase | None:
+        """Tekst odmah desno (ili levo) od kvadratića, u istom redu."""
+        r = box.rect
+        best = None
+        for p in self.L.phrases:
+            if id(p) in self.option_phrases or not self._same_line(p, r) or not any(ch.isalnum() for ch in p.text):
+                continue
+            gap = p.rect[0] - r[2] if side == "right" else r[0] - p.rect[2]
+            if -1 <= gap <= BOX_TEXT_REACH and (best is None or gap < best[0]):
+                best = (gap, p)
+        return best[1] if best else None
+
+    def _blank_after(self, r: Rect) -> Blank | None:
+        """Linija `____` koja počinje odmah posle teksta ili kvadratića („drugo: ____“)."""
+        for b in self.L.blanks:
+            if b.kind in ("underscore", "date") and overlap_y(b.rect, r) > 0.4 * (r[3] - r[1]) and -1 <= b.rect[0] - r[2] <= 8:
+                return b
+        return None
+
+    def _cell_at(self, point: tuple[float, float]) -> tuple[Table, Cell] | tuple[None, None]:
+        for t in self.L.tables:
+            for c in t.cells:
+                if inside(point, c.rect):
+                    return t, c
+        return None, None
+
+    def _header(self, rows: list[list[Cell]]) -> list[Cell] | None:
+        return rows[0] if len(rows) > 1 and not any(c.empty for c in rows[0]) else None
+
+    def _cell_label(self, table: Table, cell: Cell) -> str | None:
+        """Oznaka ćelije: najbliža popunjena ćelija levo. U tabeli sa zaglavljem i bar tri kolone oznaka je
+        „<prvi stubac reda> – <zaglavlje kolone>“ („Član tima 1 – Potpis“, „Izvorni kod – Napomena“)."""
+        rows = table.rows()
+        header = self._header(rows)
+        row = next((r for r in rows if any(c is cell for c in r)), None)
+        if row is None:
+            return None
+        idx = next(k for k, c in enumerate(row) if c is cell)
+        left = next(
+            (row[k] for k in range(idx - 1, -1, -1) if not row[k].empty and id(row[k]) not in self.boxed_cells), None
+        )
+        col = None
+        if header is not None and row is not header:
+            col = max(header, key=lambda hc: overlap_x(hc.rect, cell.rect))
+            col = col if overlap_x(col.rect, cell.rect) > 0 and col is not cell else None
+        first = row[0]
+        if (
+            col is not None and len(header) >= 3 and first is not cell and not first.empty
+            and id(first) not in self.boxed_cells
+        ):
+            return f"{tidy_label(first.text)} – {tidy_label(strip_parenthetical(col.text))}"
+        if left is not None:
+            return left.text
+        return strip_parenthetical(col.text) if col is not None else None
+
+    def _row_lead(self, row: list[Box]) -> Phrase | None:
+        """Uvod pitanja u istom redu, levo od prvog kvadratića („Pol:  ☐ M  ☐ Ž“)."""
+        first = row[0].rect
+        cands = [
+            p for p in self.L.phrases
+            if id(p) not in self.option_phrases and self._same_line(p, first) and p.rect[2] <= first[0] + 1
+            and first[0] - p.rect[2] <= 200 and letter_count(p.text) >= 2
+        ]
+        return max(cands, key=lambda p: p.rect[2]) if cands else None
+
+    def _is_lead(self, p: Phrase) -> bool:
+        return id(p) not in self.option_phrases and (bool(NUMBERED.match(p.text)) or p.text.rstrip().endswith(":"))
+
+    def _continues(self, group: BoxGroup, row: list[Box]) -> bool:
+        """Red kvadratića nastavlja izbor iznad: odmah ispod, poravnat sa prvim kvadratićem izbora, bez novog
+        pitanja između i bez svog uvoda u redu."""
+        last = group.rows[-1]
+        top = min(b.rect[1] for b in row)
+        bottom = max(b.rect[3] for b in last)
+        if not 0 <= top - bottom <= 2.6 * self.L.body_size:
+            return False
+        if abs(row[0].rect[0] - group.rows[0][0].rect[0]) > 6 or self._row_lead(row) is not None:
+            return False
+        return not any(
+            self._is_lead(p) for p in self.L.phrases if p.rect[1] >= bottom - 1 and p.rect[3] <= top + 1
+        )
+
+    def _label_above(self, row: list[Box]) -> str | None:
+        """Pitanje iznad prvog reda izbora („4.4. Primopredaja je:“ pa opcije ispod)."""
+        first = row[0].rect
+        best, best_d = None, 1e9
+        for p in self.L.phrases:
+            if id(p) in self.option_phrases or letter_count(p.text) < 2:
+                continue
+            d = first[1] - p.rect[3]
+            limit = 30 + (26 if p.text.rstrip().endswith(":") else 0)
+            if -2 <= d <= limit and p.rect[0] <= first[0] + 20 and p.rect[2] >= first[0] - 10 and d < best_d:
+                best, best_d = p, d
+        if best is None:
+            return None
+        heading = self._heading_of(best)
+        return heading.text if heading is not None else best.text
+
+    def _box_groups(self) -> list[BoxGroup]:
+        boxes = self.L.boxes
+        rows: list[list[Box]] = []
+        for b in boxes:
+            row = next((r for r in rows if overlap_y(r[0].rect, b.rect) > 0.5 * (b.rect[3] - b.rect[1])), None)
+            if row is None:
+                rows.append([b])
+            else:
+                row.append(b)
+        for row in rows:
+            row.sort(key=lambda b: b.rect[0])
+
+        # strana teksta: „☐ Da  ☐ Ne“ (tekst desno) ili „Da ☐  Ne ☐“ (tekst levo, kad poslednji kvadratić nema tekst desno)
+        options: dict[int, BoxOption] = {}
+        for row in rows:
+            last = row[-1]
+            side = "left" if self._box_text(last, "right") is None and self._box_text(last, "left") is not None else "right"
+            for b in row:
+                p = self._box_text(b, side)
+                blank = self._blank_after(p.rect if p is not None else b.rect) if side == "right" or p is None else None
+                options[id(b)] = BoxOption(b, p, blank)
+        for o in options.values():
+            if o.phrase is not None:
+                self.option_phrases.add(id(o.phrase))
+
+        groups: list[BoxGroup] = []
+        by_cell: dict[int, BoxGroup] = {}
+        loose: BoxGroup | None = None
+        for row in rows:
+            free: list[Box] = []
+            for b in row:
+                table, cell = self._cell_at(center(b.rect))
+                if cell is None:
+                    free.append(b)
+                    continue
+                g = by_cell.get(id(cell))
+                if g is None:
+                    g = by_cell[id(cell)] = BoxGroup([], [], table, cell)
+                    groups.append(g)
+                    self.boxed_cells.add(id(cell))
+                g.options.append(options[id(b)])
+            if not free:
+                continue
+            if loose is not None and self._continues(loose, free):
+                loose.rows.append(free)
+                loose.options += [options[id(b)] for b in free]
+            else:
+                loose = BoxGroup([options[id(b)] for b in free], [free])
+                groups.append(loose)
+        return self._merge_row_cells(groups)
+
+    def _merge_row_cells(self, groups: list[BoxGroup]) -> list[BoxGroup]:
+        """Tabela pitanja sa kolonama odgovora („Pitanje | Da | Ne“, kvadratić u svakoj koloni): kvadratići bez
+        teksta iz istog reda tabele su jedan izbor, a oznake opcija su zaglavlja kolona."""
+        out: list[BoxGroup] = []
+        merged: dict[tuple[int, int], BoxGroup] = {}
+        for g in groups:
+            lone = g.cell is not None and len(g.options) == 1 and g.options[0].phrase is None
+            header = self._header(g.table.rows()) if lone else None
+            if not lone or header is None:
+                out.append(g)
+                continue
+            col = max(header, key=lambda hc: overlap_x(hc.rect, g.cell.rect))
+            if overlap_x(col.rect, g.cell.rect) <= 0 or col is g.cell:
+                out.append(g)
+                continue
+            g.options[0].header = strip_parenthetical(col.text)
+            key = (id(g.table), round(g.cell.rect[1]))
+            if key in merged:
+                m = merged[key]
+                m.options += g.options
+                m.row_cells.append(g.cell)
+            else:
+                g.row_cells = [g.cell]
+                merged[key] = g
+                out.append(g)
+        return out
+
+    def _box_fields(self) -> list[RawField]:
+        if not self.L.boxes:
+            return []
+        cyr = is_cyrillic(" ".join(p.text for p in self.L.phrases))
+        fields: list[RawField] = []
+        for g in self._box_groups():
+            if g.row_cells and len(g.row_cells) > 1:
+                label = self._row_label(g.table, g.row_cells)
+            elif g.cell is not None:
+                label = self._cell_label(g.table, g.cell)
+            else:
+                lead = self._row_lead(g.rows[0])
+                label = lead.text if lead is not None else self._label_above(g.rows[0])
+            label = tidy_label(label) if label and letter_count(label) >= 2 else None
+            texts = [tidy_label(o.phrase.text) if o.phrase is not None else (o.header or "") for o in g.options]
+            rect = g.options[0].box.rect
+            for o in g.options:
+                rect = union(rect, o.box.rect)
+                if o.phrase is not None:
+                    rect = union(rect, o.phrase.rect)
+            if g.cell is not None and not g.row_cells and len(g.options) > 1:
+                rect = g.cell.rect  # izbor zauzima svoju ćeliju; redosled polja u redu tabele ide po kolonama
+
+            if len(g.options) == 1:
+                text = texts[0]
+                name = f"{label} – {text}" if label and text else label or text
+                if not name or letter_count(name) < 2:
+                    continue
+                fields.append(RawField(name, self.L.number, g.options[0].box.rect, "checkbox", "boolean"))
+                base = name
+            else:
+                opts: list[RawOption] = []
+                for k, (o, text) in enumerate(zip(g.options, texts), start=1):
+                    short = _short_option(text) or (f"Опција {k}" if cyr else f"Opcija {k}")
+                    value = self._answer_value(short) or slugify(short)
+                    while any(x.value == value for x in opts):
+                        value = f"{value}_{k}"
+                    opts.append(RawOption(value, short, o.box.rect))
+                name = label or ("Избор" if cyr else "Izbor")
+                multi = self.rules.contains_any(name, self.rules.data["multiselect_hints"])
+                fields.append(RawField(name, self.L.number, rect, "choice", "multiselect" if multi else "radio", options=opts))
+                base = tidy_label(strip_parenthetical(label)) if label else None
+
+            for o, text in zip(g.options, texts):
+                if o.blank is not None:
+                    fields.append(self._companion(o, text, base, cyr))
+        return fields
+
+    def _row_label(self, table: Table, cells: list[Cell]) -> str | None:
+        row = next((r for r in table.rows() if any(c is cells[0] for c in r)), [])
+        labels = [c for c in row if not c.empty and id(c) not in self.boxed_cells and c.rect[2] <= cells[0].rect[0] + 1]
+        return max(labels, key=lambda c: len(c.text)).text if labels else None
+
+    def _companion(self, o: BoxOption, text: str, base: str | None, cyr: bool) -> RawField:
+        """Polje za upis uz opciju: „drugo: ____“ -> „Način predaje – drugo“; „odluka o prigovoru od ____“ je datum."""
+        blank = o.blank
+        self.used_blanks.add(id(blank))
+        clause = tidy_label(re.split(r"[,;]", text)[-1]) if text else ""
+        if not clause:
+            clause = "упис" if cyr else "upis"
+        label = f"{base} – {clause}" if base and normalize(base) != normalize(clause) else clause
+        words = normalize(clause).split()
+        raw = o.phrase.text.rstrip() if o.phrase is not None else ""
+        is_date = (
+            blank.kind == "date" or self.rules.type_hint(clause) == "date"
+            or (bool(words) and words[-1] in ("od", "do") and not raw.endswith(":") and blank.rect[2] - blank.rect[0] <= 75)
+        )
+        return RawField(
+            label, self.L.number, blank.rect, "option_line", "date" if is_date else None, segments=list(blank.segments)
+        )
+
     # --- linije ----------------------------------------------------------------------------------
     def _line_candidates(self, table_rects: list[Rect]) -> list[Blank]:
-        blanks = list(self.L.blanks)
+        blanks = [b for b in self.L.blanks if id(b) not in self.used_blanks]
         for y, x0, x1 in self.L.h_lines:
             rect = (x0, y - 13, x1, y)
             # mesto za pisanje iznad linije mora biti prazno; inače je linija ivica okvira ili tabele
@@ -187,7 +459,7 @@ class PageReader:
             covered = sum(overlap_x(p.rect, writing_area) for p in self.L.phrases if overlap_y(p.rect, writing_area) > 2)
             if covered > 0.25 * (x1 - x0):
                 continue
-            if any(overlap_x(b.rect, rect) > 0.5 * (x1 - x0) and abs(b.rect[3] - y) <= 8 for b in blanks):
+            if any(overlap_x(b.rect, rect) > 0.5 * (x1 - x0) and abs(b.rect[3] - y) <= 8 for b in self.L.blanks):
                 continue  # ista linija je već nađena kao `____`
             # linija ispod teksta (podvučen tekst, razlomak „ФИБ/САФ“) ili ivica okvira oko pasusa
             under_text = any(
@@ -401,23 +673,22 @@ class PageReader:
             if answered:
                 out.extend(answered)
                 continue
-            header = rows[0] if len(rows) > 1 and not any(c.empty for c in rows[0]) else None
             for row in rows:
                 labels_in_row: dict[str, int] = {}
                 pending: list[tuple] = []
                 for idx, c in enumerate(row):
-                    if any(inside(bc, c.rect) for bc in blank_centers):
+                    if id(c) in self.boxed_cells or any(inside(bc, c.rect) for bc in blank_centers):
                         continue
-                    left = next((row[k] for k in range(idx - 1, -1, -1) if not row[k].empty), None)
                     if not c.empty:
+                        left = next(
+                            (row[k] for k in range(idx - 1, -1, -1) if not row[k].empty and id(row[k]) not in self.boxed_cells),
+                            None,
+                        )
                         yn = self._yes_no(c)
                         if yn is not None and left is not None:
                             pending.append((left.text, c.rect, "yes_no", yn))
                         continue
-                    label = left.text if left is not None else None
-                    if label is None and header is not None and row is not header:
-                        col = max(header, key=lambda hc: overlap_x(hc.rect, c.rect))
-                        label = col.text if overlap_x(col.rect, c.rect) > 0 else None
+                    label = self._cell_label(t, c)
                     if label:
                         pending.append((label, c.rect, "cell", None))
                 for label, _, _, _ in pending:
@@ -461,12 +732,18 @@ class PageReader:
         fields: list[RawField] = []
         answer_rows = 0
         for row in rows:
-            answer_cells = [c for c in row if c.phrases and all(self._answer_words(p) for p in c.phrases)]
+            # ćelija sa kvadratićima („☐ da ☐ ne“) je već izbor iz `_box_fields`
+            answer_cells = [
+                c for c in row
+                if id(c) not in self.boxed_cells and c.phrases and all(self._answer_words(p) for p in c.phrases)
+            ]
             if not answer_cells:
                 continue
             answer_rows += 1
             question_cells = [
-                c for c in row if c not in answer_cells and not c.empty and not re.fullmatch(r"\d{1,2}\.?", c.text.strip())
+                c for c in row
+                if c not in answer_cells and id(c) not in self.boxed_cells and not c.empty
+                and not re.fullmatch(r"\d{1,2}\.?", c.text.strip())
             ]
             if not question_cells:
                 continue
@@ -715,6 +992,13 @@ class PageReader:
         return text
 
 
+def _short_option(text: str) -> str:
+    """Oznaka opcije do prvog zareza, tačke-zareza ili dvotačke: „nije izvršena u celosti, nedostaci se
+    otklanjaju do ____“ -> „nije izvršena u celosti“, „drugo:“ -> „drugo“."""
+    first = tidy_label(re.split(r"[,;:]", text, maxsplit=1)[0])
+    return first if letter_count(first) >= 1 else tidy_label(text)
+
+
 def _code(text: str) -> int | None:
     m = re.fullmatch(r"\s*(\d{1,2})\.?\s*", text)
     return int(m.group(1)) if m else None
@@ -730,9 +1014,14 @@ def _pad(r: Rect, d: float) -> Rect:
 
 def _dedupe(fields: list[RawField]) -> list[RawField]:
     """Isto mesto nađeno na dva načina (npr. ćelija i linija u njoj) ostaje jednom; prednost ima bogatiji oblik."""
-    priority = {"choice": 0, "selection_table": 0, "yes_no": 1, "box": 2, "cell": 3, "comb": 3, "lines": 4, "line": 5}
+    priority = {
+        "choice": 0, "selection_table": 0, "yes_no": 1, "checkbox": 1, "box": 2, "cell": 3, "comb": 3, "lines": 4, "line": 5,
+    }
     kept: list[RawField] = []
     for f in sorted(fields, key=lambda f: priority.get(f.kind, 9)):
+        if f.kind == "option_line":
+            kept.append(f)  # linija uz opciju leži unutar okvira svog izbora, a nije ista stvar
+            continue
         area = max((f.rect[2] - f.rect[0]) * (f.rect[3] - f.rect[1]), 1)
         dup = False
         for k in kept:

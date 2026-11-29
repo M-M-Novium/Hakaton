@@ -7,6 +7,7 @@ import com.tapni.profile.FieldDrafts
 import com.tapni.profile.FieldRules
 import com.tapni.profile.FieldSpec
 import com.tapni.profile.FieldValue
+import com.tapni.profile.Jmbg
 import com.tapni.profile.Reason
 import org.json.JSONObject
 import java.io.IOException
@@ -121,6 +122,22 @@ class ProcessForm(val process: ProcessFields, private val catalog: Map<String, F
 
     fun initialDrafts(profile: Map<String, FieldValue>): Map<String, FieldDraft> =
         fields.associate { it.key to FieldDrafts.fromValue(it, profile[it.key]?.takeIf { value -> FieldRules.check(it.copy(required = false), value) == null }) }
+
+    /**
+     * After the JMBG field changes: drafts for this form's date of birth and sex that follow from it, only for those
+     * fields that are still empty (what the user typed or picked stays).
+     */
+    fun derivedFromJmbg(drafts: Map<String, FieldDraft>, today: String? = null): Map<String, FieldDraft> {
+        val jmbg = (drafts[Jmbg.KEY] as? FieldDraft.Typed)?.text ?: return emptyMap()
+        val derived = Jmbg.derivedValues(jmbg, today)
+        return fields
+            .filter { field ->
+                val value = derived[field.key] ?: return@filter false
+                FieldDrafts.toValue(field, drafts[field.key] ?: FieldDrafts.empty(field)) == DraftResult.Empty &&
+                    FieldRules.check(field.copy(required = false), value) == null
+            }
+            .associate { it.key to FieldDrafts.fromValue(it, derived.getValue(it.key)) }
+    }
 
     /** Values per key, or the reason a field is not acceptable yet. */
     fun evaluate(drafts: Map<String, FieldDraft>): Pair<Map<String, FieldValue>, Map<String, Reason>> {

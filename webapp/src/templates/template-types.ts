@@ -38,4 +38,5 @@ export type TemplateSummary = {
 
 export type Template = TemplateSummary & { mapping: Mapping }
 
-export type MappingError = { field_id: string; reason: string }
+/** One rejected field of a 422 invalid_mapping; `message` is the same reason in words for the clerk. */
+export type MappingError = { field_id: string; reason: string; message?: string }

@@ -11,4 +11,13 @@
         <item name="android:textColorPrimary">@color/foreground</item>
         <item name="android:fontFamily">@font/instrument_sans</item>
     </style>
+
+    <!-- Splash screen (Android 12+ system splash, backported by androidx.core:core-splashscreen): the app mark on the
+         brand green over the window background, then Theme.TapNi. -->
+    <style name="Theme.TapNi.Starting" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.TapNi</item>
+    </style>
 </resources>

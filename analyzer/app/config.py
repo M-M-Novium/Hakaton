@@ -12,7 +12,9 @@ from pathlib import Path
 # rules-2: datum u delovima (__.__.____) i datum popunjavanja kao `auto` (`current_date`); delovi kvadratića.
 # rules-3: lični podaci (polja sa ključem iz kataloga) u delu za službu ostaju iz profila.
 # rules-4: sken sa OCR tekstom (linije iz piksela), odeljci za službu i korisnika, izbor slovom, dopuna ДА/НЕ.
-ANALYZER_VERSION = "rules-4"
+# rules-5: kvadratići za označavanje (☐, Wingdings, nacrtan kvadrat) kao izbor, linija uz opciju, oznaka ćelije
+#          „red – kolona“ u tabeli sa zaglavljem, naslov bez numerisanog dela, niz kvadratića iz pravougaonika jednom.
+ANALYZER_VERSION = "rules-5"
 
 DEFAULT_MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 

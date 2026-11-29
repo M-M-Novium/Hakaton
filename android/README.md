@@ -85,6 +85,17 @@ Gradle pakuje `catalog/*.json` iz korena repozitorijuma u `assets/catalog/` apli
 
 Test `ProfileCatalogTest` poredi ključeve i grupe koje aplikacija učitava sa izvornim `catalog/profile-keys.json`, a `NfcAvailabilityTest` proverava spremno, isključeno i nepodržano stanje. `./gradlew :user-app:testDebugUnitTest :user-app:assembleDebug` pokreće testove i pravi APK.
 
+## Profil: JMBG, izbor i izgled
+
+Kad korisnik sačuva ispravan JMBG (13 cifara, kontrolna cifra i datum se slažu), prazni **Datum rođenja** i **Pol**
+se popunjavaju iz njega (dan, mesec, godina iz prvih sedam cifara; redni broj 000–499 muški, 500–999 ženski); već
+upisane vrednosti se ne menjaju. Isto važi u obrascu procesa dok korisnik kuca JMBG. Region iz JMBG-a je mesto
+dodele broja, a ne sigurno mesto rođenja, pa se ne koristi. Provera: `JmbgTest`.
+
+Izbor sa jednim odgovorom (`select`, i `radio` sa više od četiri opcije) i izbor više odgovora sa više od šest
+opcija su padajući meni; kraći izbori ostaju lista. Aplikacija ima svoju ikonicu (adaptivna od Android-a 8) i
+početni ekran (`core-splashscreen`), pa brendiran ekran dok se otvara šifrovano skladište.
+
 ## Podešavanje terminala (9.6)
 
 U terminal aplikaciji uneti osnovnu adresu API-ja, na primer `https://server.example.com`, i ključ šaltera. Pritisnuti **Sačuvaj i proveri podešavanja**. Aplikacija čuva oba podatka šifrovano, a polje ključa odmah prazni i ne prikazuje sačuvani ključ. Ako je ključ već sačuvan, prazno polje pri sledećem čuvanju znači da se postojeći ključ zadržava. **Proveri vezu sa serverom** šalje `GET /api/terminal/me` sa zaglavljem `X-Desk-Key`; rok za ceo poziv je 10 sekundi. Uspeh prikazuje ustanovu i šalter, `401` prikazuje neispravan ključ, a mrežna ili serverska greška prikazuje da server nije dostupan.

@@ -1,7 +1,7 @@
 export { MappingEditor } from './MappingEditor'
 export { TemplateList, TemplateStatus } from './TemplateList'
 export { UploadTemplateForm } from './UploadTemplateForm'
-export { processesUsingTemplate } from './template-problems'
+export { mappingErrorsOf, mappingFieldElementId, processesUsingTemplate } from './template-problems'
 export {
   templateKeys,
   useDeleteTemplate,

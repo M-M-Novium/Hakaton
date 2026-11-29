@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from '@/toast'
 import { ApiError } from '@/api/api-client'
 import { useAuth } from '@/auth'
 import type { ProcessDetail, ProcessInput, ProcessSummary } from './process-types'
@@ -46,6 +47,7 @@ export function useSaveProcess(processId: string | undefined) {
       queryClient.setQueryData(processKeys.detail(process.id), process)
       void queryClient.invalidateQueries({ queryKey: processKeys.list, exact: true })
       void queryClient.invalidateQueries({ queryKey: templatesListKey, exact: true })
+      toast.success(processId ? 'Izmene procesa su sačuvane' : 'Proces je napravljen', { description: `„${process.name}“` })
     },
   })
 }
@@ -60,6 +62,7 @@ export function useDeleteProcess() {
       queryClient.removeQueries({ queryKey: processKeys.detail(processId) })
       void queryClient.invalidateQueries({ queryKey: processKeys.list, exact: true })
       void queryClient.invalidateQueries({ queryKey: templatesListKey, exact: true })
+      toast.success('Proces je obrisan', { description: 'Obrasci procesa su ostali sačuvani.' })
     },
   })
 }

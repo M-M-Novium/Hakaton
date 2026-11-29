@@ -109,6 +109,13 @@ Odbijen podnesak pokazuje koja polja stranka treba da ispravi; posle ispravke on
 Podaci podneska žive samo u memoriji kartice i brišu se pri „Odštampano“, odbacivanju i odjavi. U
 `sessionStorage` čuva sesiju, a `localStorage` čuva samo izbor teme.
 
+### Obaveštenja
+
+Kratka obaveštenja (toast) u donjem desnom uglu daje `toast.success|error|info(naslov, {description, action})` iz
+`src/toast`; poziva se iz bilo kog dela koda, i iz `onSuccess` mutacije. Greška ostaje duže od uspeha, a pokazivač
+ili fokus na obaveštenju zaustavlja odbrojavanje. Posle potvrde mapiranja stranica se vraća na vrh; ako server odbije
+polja (`invalid_mapping`), obaveštenje i lista grešaka iznad dugmeta vode do spornog polja (`focusElement`).
+
 ### Nov kod greške
 
 Poruke za kodove grešaka (`code` iz problem+json) su u jednoj tabeli, `src/api/error-messages.ts`. Kad se u

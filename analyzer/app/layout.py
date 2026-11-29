@@ -21,6 +21,40 @@ SPACES = {" ", "\t", "\xa0", " ", " ", " "}
 PIPES = {"|", "\u2502", "\u2503"}
 OCR_LINE_CHARS = {"-", "~", "—", "–", "!", "|", "¦"}
 
+# Kvadratić za označavanje ispisan znakom: vrednost kaže da li je već označen.
+BOX_CHARS = {
+    "☐": False, "□": False, "▢": False, "◻": False, "◽": False, "⬜": False, "❏": False, "❐": False, "❑": False,
+    "❒": False, "\U0001f5c6": False, "☑": True, "☒": True, "\U0001f5f9": True, "\U0001f5f7": True,
+}
+# Isti kvadratić iz fonta sa simbolima (Word: Wingdings „q“, „o“, „¨“; LaTeX i stari alati: ZapfDingbats „o“–„r“).
+# PDF tada nosi slovo ili znak iz privatnog dela Unicode-a, pa se kvadratić prepoznaje po fontu.
+SYMBOL_FONT_BOXES = {
+    "wingdings": {
+        "o": False, "q": False, "¨": False, "": False, "": False, "": False,
+        "þ": True, "ý": True, "x": True, "": True, "": True, "": True,
+    },
+    "dingbats": {"o": False, "p": False, "q": False, "r": False},
+}
+
+
+def box_char(c: str, font: str) -> bool | None:
+    """Da li je znak kvadratić za označavanje: `False` prazan, `True` označen, `None` nije kvadratić."""
+    if c in BOX_CHARS:
+        return BOX_CHARS[c]
+    name = font.lower()
+    for family, chars in SYMBOL_FONT_BOXES.items():
+        if family in name and c in chars:
+            return chars[c]
+    return None
+
+
+def _glyph_square(bbox: Rect) -> Rect:
+    """Kvadrat znaka „☐“: okvir znaka je visok kao red teksta, a sam kvadrat je manji i stoji na liniji reda."""
+    w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    s = min(0.9 * w, 0.7 * h)
+    cx, cy = (bbox[0] + bbox[2]) / 2, bbox[1] + 0.55 * h
+    return (cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2)
+
 
 def union(a: Rect, b: Rect) -> Rect:
     return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
@@ -72,6 +106,15 @@ class Blank:
     cells: int = 0  # broj kvadratića za `comb`
     inline: bool = False  # `202__`: dopuna reči ili broja u rečenici
     segments: list[Rect] = field(default_factory=list)  # delovi: kvadratići ili dan/mesec/godina
+
+
+@dataclass
+class Box:
+    """Kvadratić za označavanje: znak („☐“, Wingdings) ili mali nacrtan kvadrat koji ne pripada nizu kvadratića."""
+
+    rect: Rect  # kvadrat u koji se upisuje „X“
+    checked: bool = False
+    drawn: bool = False
 
 
 @dataclass
@@ -130,6 +173,7 @@ class PageLayout:
     h_lines: list[tuple[float, float, float]]  # (y, x0, x1) linije van tabela, bez kvadratića
     v_lines: list[tuple[float, float, float]]  # (x, y0, y1) uspravne linije (ivice ćelija i okvira)
     body_size: float
+    boxes: list[Box] = field(default_factory=list)
 
     def phrases_in(self, r: Rect, pad: float = 1.0) -> list[Phrase]:
         return [p for p in self.phrases if inside(center(p.rect), r, pad)]
@@ -139,11 +183,16 @@ class PageLayout:
 # Tekst
 
 
-def _extract_text(page: pymupdf.Page, scanned: bool = False) -> tuple[list[Phrase], list[Blank], list[ChoiceLine], list[Rect]]:
+def _extract_text(
+    page: pymupdf.Page, scanned: bool = False
+) -> tuple[list[Phrase], list[Blank], list[ChoiceLine], list[Rect], list[Box]]:
     phrases: list[Phrase] = []
     rotated: list[Rect] = []
     blanks: list[Blank] = []
     choices: list[ChoiceLine] = []
+    boxes: list[Box] = []
+    breaks: list[Rect] = []  # okviri znakova kvadratića: tekst se na tom mestu deli (svaka opcija je svoja fraza)
+    rows: list[tuple[int, list]] = []
     raw = page.get_text("rawdict", flags=pymupdf.TEXT_PRESERVE_WHITESPACE)
     line_no = 0
     for block in raw.get("blocks", []):
@@ -157,21 +206,41 @@ def _extract_text(page: pymupdf.Page, scanned: bool = False) -> tuple[list[Phras
             line_no += 1
             chars = []
             for span in line.get("spans", []):
-                bold = bool(span.get("flags", 0) & 16) or "bold" in span.get("font", "").lower()
+                font = span.get("font", "")
+                bold = bool(span.get("flags", 0) & 16) or "bold" in font.lower()
                 for ch in span.get("chars", []):
                     c = ch["c"]
+                    bbox = tuple(ch["bbox"])
+                    checked = box_char(c, font)
+                    if checked is not None:
+                        # znak kvadratića nije deo teksta; Word ga često piše posebnim fontom, pa i kao poseban red
+                        boxes.append(Box(_glyph_square(bbox), checked))
+                        breaks.append(bbox)
+                        continue
                     if scanned and (c in OCR_LINE_CHARS or c in UNDERSCORES):
                         continue  # OCR linije za upis čita kao `_`, `-`, `~`, `!`; mesta se uzimaju iz piksela
-                    chars.append((c, tuple(ch["bbox"]), span.get("size", 10.0), bold))
-            _split_line(chars, line_no, phrases, blanks, choices)
-    return phrases, blanks, choices, rotated
+                    chars.append((c, bbox, span.get("size", 10.0), bold))
+            rows.append((line_no, chars))
+    for line_no, chars in rows:
+        _split_line(chars, line_no, phrases, blanks, choices, breaks)
+    return phrases, blanks, choices, rotated, boxes
 
 
-def _split_line(chars, line_no, phrases, blanks, choices) -> None:
+def _split_line(chars, line_no, phrases, blanks, choices, breaks: list[Rect] | None = None) -> None:
     """Deli red na fraze, linije `____` i vodeće tačke.
 
-    Znakovi se prvo grupišu po vrsti (slovo, razmak, `_`, tačka), pa se iz grupa sklapaju delovi reda.
+    Znakovi se prvo grupišu po vrsti (slovo, razmak, `_`, tačka), pa se iz grupa sklapaju delovi reda. Red se deli
+    i na mestu kvadratića (`breaks`), i kad je kvadratić u drugom redu PDF-a: „☐ da ☐ ne“ daje fraze „da“ i „ne“.
     """
+    breaks = breaks or []
+
+    def crosses(x0: float, x1: float, y0: float, y1: float) -> bool:
+        for b in breaks:
+            cx = (b[0] + b[2]) / 2
+            if x0 - 1 <= cx <= x1 + 1 and min(y1, b[3]) - max(y0, b[1]) > 0.3 * (y1 - y0):
+                return True
+        return False
+
     groups: list[list] = []  # [vrsta, [(znak, bbox, veličina, podebljano), ...]]
     for c, bbox, size, bold in chars:
         kind = (
@@ -238,15 +307,17 @@ def _split_line(chars, line_no, phrases, blanks, choices) -> None:
         elif kind == " ":
             r = span_rect(items)
             ref = max((b[2] for b in buf), default=size)
-            if r[2] - r[0] > max(12.0, 2.2 * ref):
+            if r[2] - r[0] > max(12.0, 2.2 * ref) or crosses(r[0], r[2], r[1], r[3]):
                 flush()
             else:
                 buf.extend(items)
         else:
             if kind == "t" and buf:
                 last = [b for b in buf if b[0] not in SPACES]
-                if last and items[0][1][0] - last[-1][1][2] > max(12.0, 2.2 * size):
-                    flush()
+                if last:
+                    x0, x1 = last[-1][1][2], items[0][1][0]
+                    if x1 - x0 > max(12.0, 2.2 * size) or (x1 > x0 and crosses(x0, x1, items[0][1][1], items[0][1][3])):
+                        flush()
             buf.extend(items)
     flush()
     pieces = _join_date_parts(pieces)
@@ -316,18 +387,47 @@ def _is_ink(color) -> bool:
     return max(rgb) - min(rgb) <= 0.15 and max(rgb) <= 0.75
 
 
+def _is_box_square(r: pymupdf.Rect) -> bool:
+    return 4 <= r.width <= 16 and 4 <= r.height <= 16 and abs(r.width - r.height) <= 0.25 * max(r.width, r.height)
+
+
+def _edges(r: Rect, hs: list, vs: list) -> None:
+    hs.extend([(r[1], r[0], r[2]), (r[3], r[0], r[2])])
+    vs.extend([(r[0], r[1], r[3]), (r[2], r[1], r[3])])
+
+
+def _lone_squares(squares: list[Rect], hs: list, vs: list) -> list[Rect]:
+    """Mali nacrtani kvadrati: usamljen kvadrat je kvadratić za označavanje, a kvadrati jedan do drugog su niz
+    kvadratića (JMBG, godina) i njihove ivice ostaju linije, kako ih čita `_combs`."""
+    unique = sorted({tuple(round(v, 1) for v in s) for s in squares})
+    lone = []
+    for i, s in enumerate(unique):
+        h = s[3] - s[1]
+        neighbour = any(
+            j != i and overlap_y(o, s) > 0.5 * h and (abs(o[0] - s[2]) <= 2 or abs(s[0] - o[2]) <= 2)
+            for j, o in enumerate(unique)
+        )
+        if neighbour:
+            _edges(s, hs, vs)
+        else:
+            lone.append(s)
+    return lone
+
+
 def _segments(page: pymupdf.Page):
     hs: list[tuple[float, float, float]] = []  # (y, x0, x1)
     vs: list[tuple[float, float, float]] = []  # (x, y0, y1)
+    squares: list[Rect] = []
 
     def add_rect(r: pymupdf.Rect, stroked: bool):
         if r.height <= 2.5 and r.width >= 2:
             hs.append(((r.y0 + r.y1) / 2, r.x0, r.x1))
         elif r.width <= 2.5 and r.height >= 2:
             vs.append(((r.x0 + r.x1) / 2, r.y0, r.y1))
+        elif stroked and _is_box_square(r):
+            squares.append((r.x0, r.y0, r.x1, r.y1))
         elif stroked:
-            hs.extend([(r.y0, r.x0, r.x1), (r.y1, r.x0, r.x1)])
-            vs.extend([(r.x0, r.y0, r.y1), (r.x1, r.y0, r.y1)])
+            _edges((r.x0, r.y0, r.x1, r.y1), hs, vs)
 
     for path in page.get_drawings():
         stroked = _is_ink(path.get("color")) and "s" in (path.get("type") or "")
@@ -346,7 +446,7 @@ def _segments(page: pymupdf.Page):
                 add_rect(item[1], stroked)
             elif op == "qu":
                 add_rect(item[1].rect, stroked)
-    return hs, vs
+    return hs, vs, _lone_squares(squares, hs, vs)
 
 
 SCAN_DPI = 200
@@ -509,6 +609,15 @@ def _combs(hs: list[tuple[float, float, float]], vs: list[tuple[float, float, fl
                 segs = [(ticks[k], y - h, ticks[k + 1], y) for k in range(len(ticks) - 1)]
                 combs.append(((ticks[0], y - h, ticks[-1], y), len(ticks) - 1, segs))
     remaining = [hs[i] for i in range(len(hs)) if i not in used]
+    # Kvadratići nacrtani kao pravougaonici daju dva niza (gornje i donje ivice); mesto je iznad donjih ivica.
+    combs = [
+        c for c in combs
+        if not any(
+            o is not c and o[1] == c[1] and abs(o[0][0] - c[0][0]) <= 2 and abs(o[0][2] - c[0][2]) <= 2
+            and 0 < o[0][3] - c[0][3] <= 20
+            for o in combs
+        )
+    ]
     return combs, remaining
 
 
@@ -567,9 +676,11 @@ def _tables(cell_rects: list[Rect], phrases: list[Phrase], other: list[Rect]) ->
 
 def read_page(page: pymupdf.Page) -> PageLayout:
     scanned = is_scanned(page)
-    phrases, blanks, choices, rotated = _extract_text(page, scanned)
+    phrases, blanks, choices, rotated, boxes = _extract_text(page, scanned)
     images = [] if scanned else [tuple(info["bbox"]) for info in page.get_image_info()]
-    hs, vs = _segments(page)
+    hs, vs, squares = _segments(page)
+    # nacrtan kvadrat oko znaka „☐“ je isti kvadratić
+    boxes += [Box(s, drawn=True) for s in squares if not any(inside(center(b.rect), s, 1) for b in boxes)]
     if scanned:
         # Sken prošao kroz OCR: tekst je dobar za oznake, ali `____` iz OCR-a nema tačan položaj ni dužinu.
         # Mesta za upis se uzimaju iz piksela slike, a crte iz teksta se odbacuju.
@@ -612,4 +723,5 @@ def read_page(page: pymupdf.Page) -> PageLayout:
         h_lines=lines,
         v_lines=[v for v in vs_merged if v[2] - v[1] >= 8],
         body_size=body,
+        boxes=sorted(boxes, key=lambda b: (b.rect[1], b.rect[0])),
     )

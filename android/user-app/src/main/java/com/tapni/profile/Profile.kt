@@ -3,6 +3,9 @@ package com.tapni.profile
 import com.tapni.storage.ProfileDao
 import com.tapni.storage.ProfileValue
 
+/** [refused] is why the value was not saved; [derived] are keys filled from it (date of birth and sex from a JMBG). */
+data class SaveOutcome(val refused: Reason?, val derived: List<String> = emptyList())
+
 /** Profile values by key, as JSON in the submission shape. Lives only on the phone. */
 interface ProfileStore {
     fun get(key: String): String?
@@ -35,12 +38,35 @@ class Profile(
         return save(spec, value)
     }
 
-    fun save(spec: FieldSpec, value: FieldValue): Reason? {
+    fun save(spec: FieldSpec, value: FieldValue): Reason? = saveAndDerive(spec, value).refused
+
+    /**
+     * Saves the value; a valid JMBG also fills the date of birth and sex when the profile has none yet
+     * ([SaveOutcome.derived] names those keys). Values the user already entered are never overwritten.
+     */
+    fun saveAndDerive(spec: FieldSpec, value: FieldValue): SaveOutcome {
         // A standard key always follows the catalog, whatever a process says about it.
         val rules = (catalog[spec.key] ?: spec).copy(required = false)
-        FieldRules.check(rules, value)?.let { return it }
+        FieldRules.check(rules, value)?.let { return SaveOutcome(it) }
         store.put(spec.key, value.toJson(), clock())
-        return null
+        return SaveOutcome(null, if (spec.key == Jmbg.KEY) fillFromJmbg(value) else emptyList())
+    }
+
+    private fun fillFromJmbg(value: FieldValue): List<String> {
+        val jmbg = (value as? FieldValue.Text)?.text ?: return emptyList()
+        return Jmbg.derivedValues(jmbg, today()).filter { (key, derived) ->
+            val spec = catalog[key] ?: return@filter false
+            store.get(key) == null && FieldRules.check(spec.copy(required = false), derived) == null
+        }.onEach { (key, derived) -> store.put(key, derived.toJson(), clock()) }.keys.toList()
+    }
+
+    private fun today(): String {
+        val calendar = java.util.Calendar.getInstance().apply { timeInMillis = clock() }
+        return "%04d-%02d-%02d".format(
+            calendar.get(java.util.Calendar.YEAR),
+            calendar.get(java.util.Calendar.MONTH) + 1,
+            calendar.get(java.util.Calendar.DAY_OF_MONTH),
+        )
     }
 
     fun delete(key: String) = store.delete(key)

@@ -1,6 +1,27 @@
 package com.tapni.user
 
 import android.os.Bundle
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import com.tapni.unlock.AndroidDeviceLock
 import com.tapni.unlock.UnlockGate
@@ -39,11 +60,11 @@ import com.tapni.storage.DatabaseProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private enum class Section(val title: String, val symbol: String) {
-    PROFILE("Profil", "P"),
-    SCAN("Skeniraj", "S"),
-    PREPARED("Pripremljeno", "✓"),
-    HISTORY("Istorija", "I")
+private enum class Section(val title: String, val subtitle: String, @DrawableRes val icon: Int) {
+    PROFILE("Profil", "Vaši podaci, samo na ovom telefonu", R.drawable.ic_nav_profile),
+    SCAN("Skeniraj", "QR kod procesa sa šaltera", R.drawable.ic_nav_scan),
+    PREPARED("Pripremljeno", "Odgovori koji čekaju prislanjanje", R.drawable.ic_nav_prepared),
+    HISTORY("Istorija", "Predati odgovori", R.drawable.ic_nav_history)
 }
 
 // FragmentActivity: BiometricPrompt hosts its prompt in a fragment.
@@ -51,6 +72,8 @@ class MainActivity : FragmentActivity() {
     private val gate by lazy { UnlockGate(AndroidDeviceLock(this)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // System splash (the app mark on the brand green) until the first frame; then Theme.TapNi.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         CrashLog.install(this)
         setContent {
@@ -85,7 +108,7 @@ private fun TapNiApp(gate: UnlockGate) {
     }
 
     if (storageReady != true) {
-        Text(if (storageReady == null) "Otvaranje zaštićenog skladišta…" else "Zaštićeno skladište nije dostupno.")
+        BrandScreen(failed = storageReady == false)
         return
     }
 
@@ -96,7 +119,7 @@ private fun TapNiApp(gate: UnlockGate) {
                     NavigationBarItem(
                         selected = section == item,
                         onClick = { selected = item.name },
-                        icon = { Text(item.symbol) },
+                        icon = { Icon(painterResource(item.icon), contentDescription = null) },
                         label = { Text(item.title) }
                     )
                 }
@@ -104,10 +127,10 @@ private fun TapNiApp(gate: UnlockGate) {
         }
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(section.title, style = MaterialTheme.typography.headlineMedium)
+            SectionHeader(section)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (section) {
                     Section.PROFILE -> Unlocked(gate) { ProfileScreen() }
@@ -128,5 +151,59 @@ private fun TapNiApp(gate: UnlockGate) {
     }
 }
 
+/** The app mark: the launcher icon's foreground on the brand green. */
+@Composable
+private fun BrandMark(size: Dp) {
+    Box(
+        modifier = Modifier.size(size).clip(CircleShape).background(colorResource(R.color.ic_launcher_background)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.fillMaxSize())
+    }
+}
 
+@Composable
+private fun SectionHeader(section: Section) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        BrandMark(40.dp)
+        Column {
+            Text(section.title, style = MaterialTheme.typography.headlineSmall)
+            Text(section.subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
 
+/** Shown while the encrypted storage opens (right after the system splash), or when it cannot be opened. */
+@Composable
+private fun BrandScreen(failed: Boolean) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, animationSpec = tween(450), label = "brand-alpha")
+    val scale by animateFloatAsState(if (shown) 1f else 0.85f, animationSpec = tween(450), label = "brand-scale")
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(32.dp).graphicsLayer { this.alpha = alpha; scaleX = scale; scaleY = scale },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            BrandMark(112.dp)
+            Spacer(Modifier.height(24.dp))
+            Text("TapNi", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Obrazac popunjen jednim dodirom. Vaši podaci ostaju na telefonu.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(32.dp))
+            if (failed) {
+                Text("Zaštićeno skladište nije dostupno.", color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+            } else {
+                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+                Spacer(Modifier.height(12.dp))
+                Text("Otvaranje zaštićenog skladišta…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
