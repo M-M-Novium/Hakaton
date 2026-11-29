@@ -58,6 +58,33 @@ def preview(data: bytes, result: dict, out: Path) -> None:
     doc.save(out)
     doc.close()
 
+def demo_values(result: dict) -> list[dict]:
+    """Izmišljene vrednosti za --filled (SIMULACIJA): bez ličnih podataka, samo oznaka polja i primeri oblika."""
+    from datetime import date
+
+    today = date.today()
+    out = []
+    for f in result["fields"]:
+        if f["source"] == "ignored":
+            continue
+        placement = f["placement"]
+        segments = placement.get("segments") or [] if isinstance(placement, dict) else []
+        if f["type"] == "date":
+            d = today if f["source"] == "auto" else date(2000, 1, 1)
+            value, text = d.isoformat(), d.strftime("%d.%m.%Y.")
+        elif f.get("options"):
+            o = f["options"][0]
+            value, text = (True if f["type"] == "boolean" else o["value"]), o["label"]
+        elif f["type"] == "boolean":
+            value, text = True, "Da"
+        elif segments:
+            value = text = ("1234567890" * 7)[: len(segments)]
+        else:
+            value = text = f["label"][:60] + " (SIMULACIJA)"
+        out.append({"field_id": f["id"], "value": value, "text": text})
+    return out
+
+
 def filled(data: bytes, result: dict, out: Path, settings: Settings) -> None:
     request = FillRequest.model_validate({"v": 1, "document_name": result["document_name"], "mapping": result, "values": demo_values(result)})
     pdf = open_pdf(data)

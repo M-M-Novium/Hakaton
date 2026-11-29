@@ -574,3 +574,14 @@ def test_every_analyzed_example_is_filled(docs_client, path):
     assert doc.page_count == pymupdf.open(stream=pdf).page_count
     if values:
         assert "2026" in "".join(p.get_text() for p in doc) or NAME_CYR in "".join(p.get_text() for p in doc)
+
+
+def test_cli_filled_makes_a_pdf(tmp_path):
+    """`python -m app.cli obrazac.pdf --filled popunjen.pdf` popunjava obrazac izmišljenim vrednostima."""
+    from app.cli import main
+
+    src, out = tmp_path / "zahtev.pdf", tmp_path / "popunjen.pdf"
+    src.write_bytes(make_form_pdf())
+    assert main([str(src), "--out", str(tmp_path / "r.json"), "--filled", str(out)]) == 0
+    text = pymupdf.open(out)[0].get_text()
+    assert "(SIMULACIJA)" in text
