@@ -96,6 +96,18 @@
       "placement": {
         "pdf_field_name": "potpis"
       }
+    },
+    {
+      "id": "f8",
+      "label": "Datum",
+      "type": "date",
+      "source": "auto",
+      "profile_key": null,
+      "required": null,
+      "auto_value": "current_date",
+      "placement": {
+        "pdf_field_name": "datum"
+      }
     }
   ]
 }

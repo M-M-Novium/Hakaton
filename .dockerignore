@@ -23,3 +23,6 @@ katalog-tipova-polja-i-kontrola-u-obrascima.md
 # Tajne nikad ne ulaze u sliku; dolaze iz okruženja (docker compose čita .env).
 .env
 .env.*
+
+# Primeri stvarnih obrazaca služe samo testovima analizatora.
+docs

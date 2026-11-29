@@ -107,8 +107,8 @@ Test izgleda: popuniti, pa izdvojiti tekst iz rezultata i uporediti (latinica, �
 
 Uloga 2, u `analyzer/`:
 
-- **Izvlačenje:** pypdf čita AcroForm polja (`/T` naziv, `/TU` opis, `/FT` tip, `/Opt` opcije, stanja potvrdnih
-  polja); PyMuPDF daje položaj polja i tekst levo od njega ili iznad, kad opisa nema. Tip: `Tx` → `text`
+- **Izvlačenje (AcroForm):** PyMuPDF čita vidžete (`/T` naziv, `/TU` opis, tip, opcije, stanja radio dugmića) i
+  položaj polja, i tekst levo od polja ili iznad, kad opisa nema; pypdf samo potvrđuje da je fajl čitljiv. Tip: `Tx` → `text`
   (višeredno → `textarea`), `Btn` potvrdno → `boolean`, `Btn` radio grupa → `radio`, `Ch` → `select`
   (višestruki izbor → `multiselect`).
 - **Normalizacija teksta:** mala slova, ćirilica → latinica, uklanjanje dijakritika (`đ` → `dj`), interpunkcije i
@@ -119,6 +119,24 @@ Uloga 2, u `analyzer/`:
   punomoćnik…), ključevi podnosioca se ne predlažu, osim onih koji su baš za tu osobu (`personal.parent_name`).
 - **Ne traži se od korisnika:** oznaka sadrži potpis, pečat, „popunjava služba“, broj predmeta, datum prijema → `ignored`.
 - **Dva polja za isti ključ:** ključ dobija tačno poklapanje, inače prvo po redosledu; ostala postaju ručni unos.
+
+- **Običan PDF (bez AcroForm-a):** primeri obrazaca ustanova (`docs/`) nemaju AcroForm polja, pa analizator čita
+  raspored stranice PyMuPDF-om: fraze teksta, nacrtane linije i ćelije. Mesta za upis su linije `____` i nacrtane
+  linije (oznaka: natpis ispod, tekst levo, tekst iznad ili naslov pitanja), kvadratići (crtani ili `|__|__|`),
+  prazne ćelije tabela (oznaka: ćelija levo ili zaglavlje), okviri (`textarea`), liste „tekst ...... šifra“
+  (`radio`, uz „више одговора“ `multiselect`), ćelije i redovi „ДА / НЕ“ (`radio`) i tabele iz kojih se bira
+  zaokruživanjem (`multiselect`, opcije su redovi). Mesto upisa je `{page, rect}` (PDF tačke, početak gore levo),
+  a izborna polja nose i `options[].rect` (gde se opcija označava). Deo ispod naslova za službu, stranica koju
+  popunjava službeno lice su `ignored`, osim polja koja dobiju ključ iz kataloga (lični podaci podnosioca dolaze
+  iz profila i kad papir popunjava službenik); linije za potpis su uvek `ignored`. Ne vraćaju se: linije bez oznake, ivice okvira,
+  podvučen tekst i numerisane tabele praznih redova (tip `array`). Server popunjava takav obrazac iscrtavanjem
+  teksta u pravougaonik (zadatak 2.5).
+- **Datum popunjavanja:** datum bez opisa („У Нишу, ____ године“, „Датум“) je `source: auto` sa
+  `auto_value: current_date`: ne traži se od korisnika, a server upisuje datum izrade dokumenta. Datum u delovima
+  (`__.__.____`) je jedno polje sa `placement.segments` (dan, mesec, godina); kvadratići imaju po jedan deo za
+  svaki znak, da se cifre JMBG-a upisuju svaka u svoj kvadratić.
+- **Padeži:** poređenje po rečima skida padežni nastavak („broj mobilnog telefona“ sadrži „mobilni telefon“);
+  tačno poklapanje ostaje bez toga.
 
 Verzija analizatora (`rules-N`) se povećava pri svakoj izmeni pravila. Pravila su podaci (liste reči u jednom
 fajlu), pokriveni tabelarnim testovima iz scenarija spec-a `field-extraction`.
@@ -190,7 +208,8 @@ PDF-a → provera teksta → „Odštampano“ → provera da je podnesak nestao
 - [Odgovor putuje nešifrovan] → svesna odluka za MVP (`TAPNI_SPEC.md` 4.5); terminal ga ne čuva posle odgovora servera, a mreža demoa je lokalna.
 - [Otvoren podnesak i dokumenti u bazi do 24h] → kratak rok, brisanje posle štampe, baza nije izložena van računara.
 - [iText ne prikaže dijakritike ili ćirilicu u poravnatom polju] → test izdvajanja teksta je prvi task popunjavanja; rezerva je iscrtavanje teksta preko pravougaonika polja istim fontom.
-- [Pravila analizatora promaše na stvarnim obrascima] → radnik uvek ispravlja i potvrđuje; pravila su podaci i lako se dopunjuju; demo obrasci imaju seed-ovana mapiranja.
+- [Pravila analizatora promaše na stvarnim obrascima] → radnik uvek ispravlja i potvrđuje; pravila su podaci i lako se dopunjuju; demo obrasci imaju seed-ovana mapiranja; testovi analizatora prolaze kroz sve primere iz `docs/`.
+- [Običan PDF se popunjava iscrtavanjem preko pravougaonika] → tekst se smanjuje da stane u `rect`; izbor se označava znakom „X“ u `options[].rect`; radnik vidi dokument pre štampe.
 - [Izmena obrasca posle pripreme odgovora] → server verifikuje prema trenutnim poljima; odgovor sa viškom ili manjkom polja se odbija, a korisnik ponovo skenira QR kod.
 - [Uloge 1 i 2 rade u istom projektu] → podeljene su po slice-ovima; zajednička je samo funkcija polja procesa (odluka 2), sa dogovorenim potpisom pre početka.
 - [Telefon i server nisu u istoj mreži na demou] → adresa u QR kodu je `PUBLIC_API_URL`; README navodi proveru veze pre demoa.

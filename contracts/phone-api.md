@@ -45,7 +45,8 @@ ustanova, naziv procesa i lista polja. Svako polje ima ključ, tip, oznaku, obav
 | `429` | `rate_limited` | previše zahteva sa iste adrese |
 
 Lista polja je unija potvrđenih mapiranja svih obrazaca procesa: svaki ključ se javlja jednom, a polje je
-obavezno ako je obavezno u bar jednom obrascu. Polja označena kao `ignored` u mapiranju se ne javljaju.
+obavezno ako je obavezno u bar jednom obrascu. Polja označena kao `ignored` ili `auto` u mapiranju se ne javljaju
+(`auto` popunjava server, npr. današnjim datumom).
 
 Aplikacija sačuva preuzeta polja uz pripremljen odgovor, da ih prikaže i bez mreže.
 

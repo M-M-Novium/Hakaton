@@ -98,11 +98,11 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 
 ## 5. Analizator (uloga 2)
 
-- [ ] 5.1 Napraviti `analyzer/` (FastAPI, `pyproject.toml`, struktura `app/`) sa učitavanjem kataloga iz `TAPNI_CATALOG_DIR`; provera: `python -m pytest` pokreće bar jedan test i prolazi
-- [ ] 5.2 Dodati Pydantic modele rezultata analize (uključujući izvor `ignored` i `field_slug`) i `GET /health` (verzija, broj ključeva); provera: test da zdravlje vraća broj ključeva jednak broju u katalogu
-- [ ] 5.3 Dodati `POST /analyze` (provera tipa, veličine i čitljivosti PDF-a; rezultat sa praznom listom polja); provera: testovi za ispravan PDF, fajl koji nije PDF, prevelik fajl i oštećen PDF
-- [ ] 5.4 Dodati testove kataloga (validacija prema `catalog.schema.json`, jedinstvenost ključeva, tipovi postoje) i test da model rezultata prihvata `contracts/examples/analysis-result.json` i odgovara `contracts/schemas/analysis-result.schema.json`; provera: `python -m pytest` zelen
-- [ ] 5.5 Dodati `analyzer/Dockerfile` (`python:3.12-slim`, neprivilegovan korisnik) i `analyzer/README.md`; provera: `docker build -f analyzer/Dockerfile .` prolazi i kontejner odgovara na `/health`
+- [x] 5.1 Napraviti `analyzer/` (FastAPI, `pyproject.toml`, struktura `app/`) sa učitavanjem kataloga iz `TAPNI_CATALOG_DIR`; provera: `python -m pytest` pokreće bar jedan test i prolazi
+- [x] 5.2 Dodati Pydantic modele rezultata analize (uključujući izvor `ignored` i `field_slug`) i `GET /health` (verzija, broj ključeva); provera: test da zdravlje vraća broj ključeva jednak broju u katalogu
+- [x] 5.3 Dodati `POST /analyze` (provera tipa, veličine i čitljivosti PDF-a; rezultat sa praznom listom polja); provera: testovi za ispravan PDF, fajl koji nije PDF, prevelik fajl i oštećen PDF
+- [x] 5.4 Dodati testove kataloga (validacija prema `catalog.schema.json`, jedinstvenost ključeva, tipovi postoje) i test da model rezultata prihvata `contracts/examples/analysis-result.json` i odgovara `contracts/schemas/analysis-result.schema.json`; provera: `python -m pytest` zelen
+- [x] 5.5 Dodati `analyzer/Dockerfile` (`python:3.12-slim`, neprivilegovan korisnik) i `analyzer/README.md`; provera: `docker build -f analyzer/Dockerfile .` prolazi i kontejner odgovara na `/health`
 
 ## 6. Docker Compose
 
