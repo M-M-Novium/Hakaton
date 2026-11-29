@@ -52,7 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.tapni.catalog.CatalogGroup
 import com.tapni.catalog.ProfileCatalog
-import com.tapni.prepared.PreparedScreen
+import com.tapni.prepared.HandOverScreen
 import com.tapni.process.ScanScreen
 import java.util.UUID
 import com.tapni.profile.ProfileScreen
@@ -63,8 +63,6 @@ import kotlinx.coroutines.withContext
 private enum class Section(val title: String, val subtitle: String, @DrawableRes val icon: Int) {
     PROFILE("Profil", "Vaši podaci, samo na ovom telefonu", R.drawable.ic_nav_profile),
     SCAN("Skeniraj", "QR kod procesa sa šaltera", R.drawable.ic_nav_scan),
-    PREPARED("Pripremljeno", "Odgovori koji čekaju prislanjanje", R.drawable.ic_nav_prepared),
-    HISTORY("Istorija", "Predati odgovori", R.drawable.ic_nav_history)
 }
 
 // FragmentActivity: BiometricPrompt hosts its prompt in a fragment.
@@ -135,16 +133,13 @@ private fun TapNiApp(gate: UnlockGate) {
                 when (section) {
                     Section.PROFILE -> Unlocked(gate) { ProfileScreen() }
                     Section.SCAN -> Unlocked(gate) {
-                        ScanScreen(onPrepared = { id ->
-                            justPrepared = id.toString()
-                            selected = Section.PREPARED.name
-                        })
+                        val handingOver = justPrepared
+                        if (handingOver == null) {
+                            ScanScreen(onPrepared = { id -> justPrepared = id.toString() })
+                        } else {
+                            HandOverScreen(UUID.fromString(handingOver), onDone = { justPrepared = null })
+                        }
                     }
-                    Section.PREPARED -> Unlocked(gate) {
-                        PreparedScreen(openFirst = justPrepared?.let(UUID::fromString))
-                        LaunchedEffect(Unit) { justPrepared = null }
-                    }
-                    Section.HISTORY -> Text("Nema predatih odgovora.")
                 }
             }
         }

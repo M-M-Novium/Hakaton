@@ -103,7 +103,10 @@ class MainActivity : Activity() {
             } finally {
                 busy.set(false)
             }
-            mainHandler.post { show(screen) }
+            mainHandler.post {
+                show(screen)
+                if (screen is TerminalScreen.Submitted) SuccessChime.play()
+            }
         }
     }
 
