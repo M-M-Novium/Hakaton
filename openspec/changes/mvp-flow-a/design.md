@@ -96,9 +96,13 @@ mapiranje i vrednosti vezane za `field_id` polja mapiranja, a vraćeni PDF čuva
 `segments`, `options[].rect`) i istom bibliotekom upisuje tekst na ta mesta. *Cena:* analizator dobija lične
 podatke, ali samo za trajanje zahteva, bez čuvanja i logovanja (`TAPNI_SPEC.md` 4.3).
 
-Analizator popunjava fontom ugrađenim u dokument (Noto Sans ili drugi koji pokriva latinicu sa dijakriticima i
-ćirilicu) i poravnava formu (flatten). *Zašto flatten:* izgled ne zavisi od pregledača ni od fontova na računaru
-radnika.
+Analizator popunjava fontom ugrađenim u dokument i poravnava formu (flatten). Font je Times New Roman ako je
+instaliran, inače Liberation Serif: iste mere slova, latinica sa dijakriticima i ćirilica, slobodna licenca (Times
+New Roman ima licencu Microsoft-a, pa ne ide u Docker sliku). *Zašto flatten:* izgled ne zavisi od pregledača ni od
+fontova na računaru radnika. I AcroForm polja se popunjavaju iscrtavanjem teksta u pravougaonik polja, a polje se
+zatim uklanja: tako nema okvira ni pozadine polja, a ćirilica ne zavisi od izgleda polja u PDF-u. Na stranicu ide
+samo tekst; izbor je „X“ u praznom kvadratiću, a krug oko opcije koja je odštampana reč ili slovo („ДА“, „М“), jer
+bi „X“ preko slova sakrio opciju.
 
 Oblik vrednosti pravi API: uz `value` iz odgovora šalje i `text` za ispis – datum `dd.MM.yyyy.`, „Da“/„Ne“, oznaka
 opcije, oznake višestrukog izbora razdvojene zarezom – isti kao `display_value` koji vidi radnik. Polje `auto`
@@ -220,7 +224,7 @@ PDF-a → provera teksta → „Odštampano“ → provera da je podnesak nestao
 - [Analizator ne radi ili ne odgovori na `/fill`] → podnesak je ipak prihvaćen, dokument je `failed` sa `analyzer_unavailable`, a radnik ga pravi ponovo (`retry`) kad analizator proradi.
 - [Analizator dobija lične podatke za popunjavanje] → samo u memoriji tokom zahteva, bez logovanja i čuvanja; poziva ga samo API kroz internu mrežu Compose-a (`contracts/analyzer-api.md`).
 - [Pravila analizatora promaše na stvarnim obrascima] → radnik uvek ispravlja i potvrđuje; pravila su podaci i lako se dopunjuju; demo obrasci imaju seed-ovana mapiranja; testovi analizatora prolaze kroz sve primere iz `docs/`.
-- [Običan PDF se popunjava iscrtavanjem preko pravougaonika] → tekst se smanjuje da stane u `rect`; izbor se označava znakom „X“ u `options[].rect`; radnik vidi dokument pre štampe.
+- [Običan PDF se popunjava iscrtavanjem preko pravougaonika] → tekst se smanjuje da stane u `rect`; izbor se označava znakom „X“ u praznom kvadratiću ili krugom oko odštampane opcije; radnik vidi dokument pre štampe.
 - [Izmena obrasca posle pripreme odgovora] → server verifikuje prema trenutnim poljima; odgovor sa viškom ili manjkom polja se odbija, a korisnik ponovo skenira QR kod.
 - [Uloge 1 i 2 rade u istom projektu] → podeljene su po slice-ovima; zajednička je samo funkcija polja procesa (odluka 2), sa dogovorenim potpisom pre početka.
 - [Telefon i server nisu u istoj mreži na demou] → adresa u QR kodu je `PUBLIC_API_URL`; README navodi proveru veze pre demoa.

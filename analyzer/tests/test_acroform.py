@@ -13,6 +13,7 @@ import pypdf
 
 from app.analysis import analyze
 from app.pdf_input import open_pdf
+from conftest import make_widget_pdf as _widget_pdf
 
 
 def _analyze(data: bytes, catalog, filename="obrazac.pdf"):
@@ -21,56 +22,6 @@ def _analyze(data: bytes, catalog, filename="obrazac.pdf"):
         return analyze(pdf, catalog, filename)
     finally:
         pdf.close()
-
-
-def _rename_on_state(doc, page, name: str, index: int, value: str) -> None:
-    """PyMuPDF ne zadaje ime uključenog stanja radio dugmeta; preimenuje se u vrednost opcije."""
-    xref = [w for w in page.widgets() if w.field_name == name][index].xref
-    for key in ("AP/N", "AP/D"):
-        kind, val = doc.xref_get_key(xref, key)
-        if kind == "dict":
-            doc.xref_set_key(xref, key, val.replace("/None", f"/{value}").replace("/Yes", f"/{value}"))
-
-
-def _widget_pdf(specs, title: str | None = None) -> bytes:
-    """specs: [(naziv, opis ili None, vrsta, opcije, tekst levo od polja ili None)]
-    vrste: text, multiline, check, combo, radio (opcije su vrednosti dugmića iste grupe)."""
-    doc = pymupdf.open()
-    page = doc.new_page(width=595, height=842)
-    y = 80
-    for name, label, kind, options, side_text in specs:
-        if side_text:
-            page.insert_text((50, y + 12), side_text, fontsize=11)
-        buttons = options if kind == "radio" else [None]
-        for i, value in enumerate(buttons):
-            w = pymupdf.Widget()
-            w.field_name = name
-            if label:
-                w.field_label = label
-            w.rect = pymupdf.Rect(250, y, 500, y + 16)
-            if kind in ("text", "multiline"):
-                w.field_type = pymupdf.PDF_WIDGET_TYPE_TEXT
-                if kind == "multiline":
-                    w.field_flags = 1 << 12
-                    w.rect = pymupdf.Rect(250, y, 500, y + 50)
-            elif kind == "check":
-                w.field_type = pymupdf.PDF_WIDGET_TYPE_CHECKBOX
-                w.rect = pymupdf.Rect(250, y, 264, y + 14)
-            elif kind == "combo":
-                w.field_type = pymupdf.PDF_WIDGET_TYPE_COMBOBOX
-                w.choice_values = options
-            elif kind == "radio":
-                w.field_type = pymupdf.PDF_WIDGET_TYPE_RADIOBUTTON
-                w.rect = pymupdf.Rect(250 + i * 120, y, 264 + i * 120, y + 14)
-            page.add_widget(w)
-            if kind == "radio":
-                _rename_on_state(doc, page, name, i, value)
-        y += 60 if kind == "multiline" else 30
-    if title:
-        doc.set_metadata({"title": title})
-    data = doc.tobytes()
-    doc.close()
-    return data
 
 
 # Izmišljen obrazac (SIMULACIJA) sa svim vrstama AcroForm polja.

@@ -396,8 +396,11 @@ Popunjavanje radi **analizator** (PyMuPDF), rutom `POST /fill` (`contracts/analy
 29.11.2026., ranije je bio predviđen iText u .NET API-ju). API mu za svaki obrazac procesa šalje prazan obrazac,
 potvrđeno mapiranje i vrednosti podneska vezane za polja mapiranja (`value` i `text` za ispis), čuva vraćeni PDF uz
 podnesak i daje ga radniku. U API-ju je to iza interfejsa `IPdfFormFiller`, da implementacija može da se zameni.
-Popunjen dokument mora ispravno da prikaže š, đ, č, ć, ž i ćirilicu. Obrazac bez AcroForm polja se popunjava
-iscrtavanjem teksta istim fontom u `rect`, a izbor oznakom „X“ u `rect` izabrane opcije. PyMuPDF je pod AGPL
+Popunjen dokument mora ispravno da prikaže š, đ, č, ć, ž i ćirilicu. Font je Times New Roman ako je instaliran, a
+inače Liberation Serif (iste mere slova i ćirilica, slobodna licenca SIL OFL; Times New Roman ima licencu
+Microsoft-a i ne ide u Docker sliku). Na stranicu se upisuje samo tekst, bez okvira i pozadine; AcroForm polja se
+uklanjaju (poravnanje). Obrazac bez AcroForm polja se popunjava iscrtavanjem teksta u `rect`; izbor se označava
+sa „X“ u praznom kvadratiću, a zaokruživanjem kad je opcija odštampana reč ili slovo („ДА“, „М“). PyMuPDF je pod AGPL
 licencom: prihvatljivo za hakaton, a za komercijalnu verziju treba kupiti licencu ili zameniti implementaciju.
 
 ---

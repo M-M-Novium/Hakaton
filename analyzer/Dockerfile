@@ -10,6 +10,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app/analyzer
 
+# Font za popunjavanje (/fill): Liberation Serif ima iste mere kao Times New Roman i ćirilicu (SIL OFL).
+# Times New Roman ima licencu Microsoft-a i ne ide u sliku; drugi font se zadaje kroz TAPNI_FILL_FONT.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
+
 # Zavisnosti pre koda, da izmena koda ne poništava keš sloja sa paketima.
 COPY analyzer/pyproject.toml ./
 RUN python - <<'EOF' > /tmp/requirements.txt

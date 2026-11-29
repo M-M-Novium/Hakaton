@@ -14,7 +14,7 @@ i ne pretpostavlja obaveznost (`required: null`).
 | --- | --- | --- |
 | `GET` | `/health` | `{"status": "healthy", "version": "rules-4", "catalog_keys": 29}` |
 | `POST` | `/analyze` | `multipart/form-data` sa poljem `file` (PDF, najviše 10 MB) → rezultat prema `contracts/schemas/analysis-result.schema.json` |
-| `POST` | `/fill` | `multipart/form-data` sa `file` (prazan obrazac) i `request` (`contracts/schemas/fill-request.schema.json`) → popunjen PDF; **još nije implementirano** (`mvp-flow-a` 2.1, 2.5), oblik je u `contracts/analyzer-api.md` |
+| `POST` | `/fill` | `multipart/form-data` sa `file` (prazan obrazac) i `request` (`contracts/schemas/fill-request.schema.json`) → popunjen, poravnat PDF za štampu (`application/pdf`); oblik je u `contracts/analyzer-api.md` |
 
 Greške su `application/problem+json` sa poljem `code`, isti kodovi koje API prosleđuje WebApp-u
 (`contracts/staff-api.md`):
@@ -66,6 +66,29 @@ Greške su `application/problem+json` sa poljem `code`, isti kodovi koje API pro
    isti ključ, zadržava ga bolje poklapanje, a drugo je ručni unos. Tip polja je tip ključa iz kataloga; opcije
    obrasca se vezuju za vrednosti kataloga po oznaci („Мушки“ → `male`).
 
+## Kako analizator popunjava dokument
+
+`POST /fill` dobija prazan obrazac, potvrđeno mapiranje i vrednosti jednog podneska (`value` i `text` za ispis,
+po `field_id`) i vraća PDF za štampu. Na stranicu ide samo tekst i oznake izbora, bez okvira i pozadine.
+
+| Mesto | Šta se upisuje |
+| --- | --- |
+| AcroForm polje (`pdf_field_name`) | `text` u pravougaonik polja; potvrdno i radio polje dobija „X“; zatim se sva polja uklanjaju (poravnanje), pa nestaju i njihovi okviri |
+| `{page, rect}` | `text` u jedan red, smanjen da stane (najviše 11 pt); `textarea` i predugačak tekst se prelamaju u više redova; na liniji za upis tekst stoji na liniji, u visokoj ćeliji je na sredini |
+| `segments`, datum | dan, mesec i godina, svaki na sredini svog dela |
+| `segments`, kvadratići | po jedan znak u kvadratić; ako znakova ima više nego kvadratića, ceo tekst u `rect` |
+| `options[].rect` | prazan kvadratić izabrane opcije dobija „X“; odštampana reč ili slovo („ДА“, „М“, šifra) se zaokružuje |
+| potvrdno polje bez opcija | „X“ u kvadratić samo za „da“ |
+
+Font je Times New Roman ako je instaliran na računaru, inače Liberation Serif (iste mere slova, latinica sa
+dijakriticima i ćirilica, licenca SIL OFL), pa DejaVu Serif (`app/fonts.py`). Times New Roman ima licencu
+Microsoft-a, pa u Docker slici je Liberation Serif (paket `fonts-liberation`); drugi font se zadaje kroz
+`TAPNI_FILL_FONT`. U dokument se ugrađuju samo upotrebljena slova.
+
+Mapiranje koje upućuje na nepostojeće AcroForm polje, stranicu ili mesto van stranice daje `422
+field_missing_in_template` sa `field_id`, i ništa se ne crta. Vrednosti ne idu u log ni u poruke o greškama; log
+nosi samo naziv dokumenta, broj polja, trajanje i kod greške.
+
 ## Kako se dodaju sinonimi i pravila
 
 - **Sinonim ili nov ključ:** u `catalog/profile-keys.json` (`catalog/README.md`); važi za sve komponente posle
@@ -95,12 +118,15 @@ Bez pokretanja servisa, iz foldera `analyzer/`:
 ```bash
 .venv/bin/python -m app.cli putanja/obrazac.pdf                       # JSON koji dobija backend, na izlaz
 .venv/bin/python -m app.cli putanja/obrazac.pdf --out rezultat.json --preview pregled.pdf
+.venv/bin/python -m app.cli putanja/obrazac.pdf --filled popunjen.pdf        # popunjavanje kao POST /fill
 ```
 
 Na stderr ide kratak pregled (broj polja po izvoru i da li rezultat prolazi šemu ugovora i katalog). `pregled.pdf`
 je kopija obrasca sa iscrtanim mestima upisa: zeleno = iz profila, plavo = ručni unos, sivo = ne traži se,
 ljubičasto = popunjava server (današnji datum), narandžasto = mesto opcije, tanke crte = delovi mesta (dan,
-mesec, godina; kvadratići), uz `id` polja iz JSON-a. Izlazni kod: 0 ispravno, 1 rezultat ne prolazi ugovor ili
+mesec, godina; kvadratići), uz `id` polja iz JSON-a. `popunjen.pdf` je obrazac popunjen kao `POST /fill`,
+izmišljenim vrednostima (SIMULACIJA): današnji datum, primer za ključ iz kataloga ili oznaka polja, prva opcija,
+„da“ za potvrdna polja; tako se vidi gde i kako tekst staje. Izlazni kod: 0 ispravno, 1 rezultat ne prolazi ugovor ili
 katalog, 2 fajl je odbijen (problem na stderr). U kontejneru:
 `docker run --rm -v "$PWD/docs:/in:ro" tapni-analyzer python -m app.cli /in/obrazac.pdf`.
 
@@ -110,6 +136,7 @@ katalog, 2 fajl je odbijen (problem na stderr). U kontejneru:
 | --- | --- | --- |
 | `TAPNI_CATALOG_DIR` | `../catalog` (u kontejneru `/app/catalog`) | folder sa `profile-keys.json`, `field-types.json` i `catalog.schema.json` |
 | `TAPNI_MAX_UPLOAD_BYTES` | `10485760` | najveća veličina fajla |
+| `TAPNI_FILL_FONT` | Times New Roman, pa Liberation Serif, pa DejaVu Serif | putanja do TTF/OTF fonta za `/fill` (mora imati latinicu sa dijakriticima i ćirilicu) |
 
 Neispravan katalog zaustavlja pokretanje uz poruku koja imenuje sporni ključ.
 
@@ -152,6 +179,7 @@ cd analyzer
 | `test_acroform.py` | AcroForm obrasci napravljeni u testu: svako polje tačno jednom, izvor, tip, ključ, oznaka |
 | `test_plain.py` | svako pravilo običnog PDF-a nad obrascem nacrtanim u testu |
 | `test_examples.py` | stvarni obrasci iz `docs/` (folder nije u repou; testovi se preskaču ako ga nema) |
+| `test_fill.py` | popunjavanje: latinica i ćirilica u svom pravougaoniku, ugrađen font, bez novih okvira, smanjivanje i prelamanje, datum u delovima, kvadratići, „X“ i krug za izbor, AcroForm i poravnanje, greške, log bez vrednosti, primer iz ugovora, analiza pa popunjavanje |
 
 ## Struktura
 
@@ -168,11 +196,14 @@ app/
   plain.py       polja običnog PDF-a iz rasporeda
   rules.py       pravila i poklapanje sa katalogom
   rules.json     pravila kao podaci
+  fill.py        popunjavanje dokumenta (POST /fill)
+  fonts.py       izbor fonta za popunjavanje
   text.py        normalizacija, čitljive oznake
 tests/
 ```
 
 ## Licence
 
+Liberation Serif je pod licencom SIL OFL 1.1 (instalira se iz paketa u Docker slici, nije u repou).
 PyMuPDF je pod AGPL licencom (`TAPNI_SPEC.md` 7.5): prihvatljivo za hakaton, a za
 komercijalnu verziju treba kupiti licencu ili ga zameniti.
