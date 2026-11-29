@@ -12,7 +12,7 @@ i ne pretpostavlja obaveznost (`required: null`).
 
 | Metod | Ruta | Odgovor |
 | --- | --- | --- |
-| `GET` | `/health` | `{"status": "healthy", "version": "rules-4", "catalog_keys": 29}` |
+| `GET` | `/health` | `{"status": "healthy", "version": "rules-5", "catalog_keys": 29}` |
 | `POST` | `/analyze` | `multipart/form-data` sa poljem `file` (PDF, najviše 10 MB) → rezultat prema `contracts/schemas/analysis-result.schema.json` |
 | `POST` | `/fill` | `multipart/form-data` sa `file` (prazan obrazac) i `request` (`contracts/schemas/fill-request.schema.json`) → popunjen, poravnat PDF za štampu (`application/pdf`); oblik je u `contracts/analyzer-api.md` |
 
@@ -44,6 +44,10 @@ Greške su `application/problem+json` sa poljem `code`, isti kodovi koje API pro
 | `\|__\|__\|__\|` ili nacrtani kvadratići | jedno polje (JMBG, godina); jedan kvadratić posle reči je da/ne |
 | `Стандардно \|__\|  Аферезно \|__\|` posle uvoda sa `:` | izbor (`radio`) |
 | tabela: oznaka levo, prazna ćelija desno | polje sa oznakom iz leve ćelije (ili zaglavlja kolone) |
+| tabela sa zaglavljem i bar tri kolone („Материјал \| Предато \| Напомена“, „Својство \| Име \| Потпис“) | prazna ćelija je „<prvi stubac reda> – <zaglavlje kolone>“; kolona „Потпис“ je `ignored` |
+| kvadratić-znak `☐`/`□`, Wingdings ili mali nacrtan kvadrat, sa tekstom desno ili levo | kvadratići jedne ćelije, jednog reda ili redova jedan ispod drugog su jedan izbor (`radio`, oznaka iz ćelije levo, uvoda u redu ili pitanja iznad); `options[].rect` je kvadratić; jedan kvadratić je `boolean` |
+| red tabele „pitanje \| ☐ \| ☐“ ispod zaglavlja „Да \| Не“ | izbor sa oznakama opcija iz zaglavlja kolona |
+| linija odmah posle opcije: „☐ друго: ____“, „☐ одлука од ____“ | posebno polje „<izbor> – <tekst opcije>“; „од/до ____“ bez dvotačke je datum |
 | ćelija `ДА   НЕ`, red tabele „pitanje \| ДА \| НЕ“ | izbor `da` / `ne` (i `ne_znam`) |
 | prazan veliki okvir sa naslovom iznad | `textarea` |
 | `9. ПОЛ` pa `Мушки ...... 1`, `Женски ...... 2` | izbor; uz „више одговора“ `multiselect` |
@@ -77,7 +81,7 @@ po `field_id`) i vraća PDF za štampu. Na stranicu ide samo tekst i oznake izbo
 | `{page, rect}` | `text` u jedan red, smanjen da stane (najviše 11 pt); `textarea` i predugačak tekst se prelamaju u više redova; na liniji za upis tekst stoji na liniji, u visokoj ćeliji je na sredini |
 | `segments`, datum | dan, mesec i godina, svaki na sredini svog dela |
 | `segments`, kvadratići | po jedan znak u kvadratić; ako znakova ima više nego kvadratića, ceo tekst u `rect` |
-| `options[].rect` | prazan kvadratić izabrane opcije dobija „X“; odštampana reč ili slovo („ДА“, „М“, šifra) se zaokružuje |
+| `options[].rect` | prazan kvadratić izabrane opcije (nacrtan ili znak `☐`) dobija „X“; odštampana reč ili slovo („ДА“, „М“, šifra) se zaokružuje |
 | potvrdno polje bez opcija | „X“ u kvadratić samo za „da“ |
 
 Font je Times New Roman ako je instaliran na računaru, inače Liberation Serif (iste mere slova, latinica sa
@@ -178,6 +182,7 @@ cd analyzer
 | `test_matching.py` | normalizacija, predlog ključa, druga osoba, `ignored`, dva polja za isti ključ |
 | `test_acroform.py` | AcroForm obrasci napravljeni u testu: svako polje tačno jednom, izvor, tip, ključ, oznaka |
 | `test_plain.py` | svako pravilo običnog PDF-a nad obrascem nacrtanim u testu |
+| `test_checkboxes.py` | kvadratići za označavanje (znak, font sa simbolima, nacrtan kvadrat), linija uz opciju, tabela sa zaglavljem, naslov, „X“ u kvadratiću pri popunjavanju |
 | `test_examples.py` | stvarni obrasci iz `docs/` (folder nije u repou; testovi se preskaču ako ga nema) |
 | `test_fill.py` | popunjavanje: latinica i ćirilica u svom pravougaoniku, ugrađen font, bez novih okvira, smanjivanje i prelamanje, datum u delovima, kvadratići, „X“ i krug za izbor, AcroForm i poravnanje, greške, log bez vrednosti, primer iz ugovora, analiza pa popunjavanje |
 

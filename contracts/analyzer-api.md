@@ -20,7 +20,7 @@ Analizator radi dve stvari:
 
 ### `GET /health`
 
-`200` sa `{"status": "healthy", "version": "rules-4", "catalog_keys": 29}`. Svaki drugi odgovor ili prekid veze
+`200` sa `{"status": "healthy", "version": "rules-5", "catalog_keys": 29}`. Svaki drugi odgovor ili prekid veze
 API tumači kao „analizator nije dostupan“.
 
 ### `POST /analyze`

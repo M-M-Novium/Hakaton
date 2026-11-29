@@ -137,7 +137,7 @@ def _shape_fits(f: RawField, key_type: str) -> bool:
         return key_type in OPTION_TYPES
     if f.type_hint == "boolean" or f.kind == "checkbox":
         return key_type == "boolean"
-    return key_type not in OPTION_TYPES or f.kind in ("line", "lines", "cell", "comb", "acroform")
+    return key_type not in OPTION_TYPES or f.kind in ("line", "lines", "option_line", "cell", "comb", "acroform")
 
 
 def _align_options(options: list[RawOption], key_def, cyr: bool) -> list[RawOption]:
@@ -246,8 +246,11 @@ def _heading_name(pdf: OpenedPdf, rules: Rules) -> str | None:
     lines = [top]
     for p in sorted(phrases, key=lambda p: p.rect[1]):
         last = lines[-1]
+        # nastavak naslova, a ne prvi numerisan deo obrasca („1. Podaci o …“); naslov velikim slovima se
+        # nastavlja samo velikim slovima
+        continues = not re.match(r"^\s*\d{1,2}(\.\d{1,2})*\.\s", p.text) and (not upper(top.text) or upper(p.text))
         if p is not last and 0 <= p.rect[1] - last.rect[3] <= 0.9 * last.size and p.size >= top.size - 3 and (p.bold or p.size >= body + 1):
-            if p.rect[1] > last.rect[1] and not rules.is_institution_text(p.text):
+            if p.rect[1] > last.rect[1] and not rules.is_institution_text(p.text) and continues:
                 lines.append(p)
     text = " ".join(collapse_spaced_letters(p.text) for p in lines)
     return tidy_label(strip_parenthetical(text)) or None

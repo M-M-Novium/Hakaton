@@ -21,7 +21,9 @@ _LAT_SPECIAL = {"đ": "dj", "ð": "dj", "ß": "ss", "æ": "ae", "ø": "o", "ł":
 
 _NON_WORD = re.compile(r"[^a-z0-9]+")
 _SPACED_LETTERS = re.compile(r"\b(?:\w ){2,}\w\b")
-_LEADING_NUMBERING = re.compile(r"^\s*(?:\d{1,2}[.)]|[a-zа-шђјљњћџ][)]|[ivx]{1,4}[.)])\s+", re.IGNORECASE)
+_LEADING_NUMBERING = re.compile(
+    r"^\s*(?:\d{1,2}(?:\.\d{1,2})*[.)]|[a-zа-шђјљњћџ][)]|[ivx]{1,4}[.)])\s+", re.IGNORECASE
+)
 _PARENS = re.compile(r"\([^)]*\)")
 
 
@@ -67,7 +69,7 @@ def strip_parenthetical(text: str) -> str:
 
 
 def strip_numbering(text: str) -> str:
-    """„12. Место рођења“ -> „Место рођења“, „а) тачан назив“ -> „тачан назив“."""
+    """„12. Место рођења“ -> „Место рођења“, „4.3. Primedbe“ -> „Primedbe“, „а) тачан назив“ -> „тачан назив“."""
     return _LEADING_NUMBERING.sub("", text, count=1).strip()
 
 

@@ -19,7 +19,7 @@ class RawField:
     label: str
     page: int
     rect: Rect
-    kind: str  # line | lines | comb | cell | box | choice | yes_no | selection_table | acroform
+    kind: str  # line | lines | comb | cell | box | choice | yes_no | selection_table | checkbox | option_line | acroform
     type_hint: str | None = None  # tip koji sledi iz oblika (textarea, date, radio, multiselect, boolean, ...)
     options: list[RawOption] = field(default_factory=list)
     pdf_field_name: str | None = None
