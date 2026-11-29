@@ -87,20 +87,26 @@ public static class StaffSubmissions
 
     /// <summary><c>POST /api/submissions/{id}/printed</c>: trajno brisanje podataka posle štampe.</summary>
     public static Task<IResult> MarkPrintedAsync(
-        Guid id, ClaimsPrincipal user, AppDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken) =>
-        CloseAsync(id, printed: true, user, db, timeProvider, cancellationToken);
+        Guid id, ClaimsPrincipal user, AppDbContext db, SubmissionNotifier notifier, TimeProvider timeProvider, CancellationToken cancellationToken) =>
+        CloseAsync(id, printed: true, user, db, notifier, timeProvider, cancellationToken);
 
     /// <summary><c>DELETE /api/submissions/{id}</c>: isto brisanje, bez štampe.</summary>
     public static Task<IResult> DismissAsync(
-        Guid id, ClaimsPrincipal user, AppDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken) =>
-        CloseAsync(id, printed: false, user, db, timeProvider, cancellationToken);
+        Guid id, ClaimsPrincipal user, AppDbContext db, SubmissionNotifier notifier, TimeProvider timeProvider, CancellationToken cancellationToken) =>
+        CloseAsync(id, printed: false, user, db, notifier, timeProvider, cancellationToken);
 
     /// <summary>
     /// Brišu se vrednosti, sporna polja i dokumenti; ostaje prazan zapis <c>closed</c> do <c>delete_after</c>, da
     /// ponovljen zahtev terminala ne vrati podatke u sistem (design.md mvp-flow-a, odluka 4).
     /// </summary>
     private static async Task<IResult> CloseAsync(
-        Guid id, bool printed, ClaimsPrincipal user, AppDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
+        Guid id,
+        bool printed,
+        ClaimsPrincipal user,
+        AppDbContext db,
+        SubmissionNotifier notifier,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
     {
         if (user.GetDeskId() is not { } deskId)
         {
@@ -136,7 +142,13 @@ public static class StaffSubmissions
         await transaction.CommitAsync(cancellationToken);
 
         // Istovremeno zatvaranje iz druge kartice: drugi zahtev zatiče već zatvoren podnesak.
-        return closed == 0 ? SubmissionErrors.SubmissionNotFound() : TypedResults.NoContent();
+        if (closed == 0)
+        {
+            return SubmissionErrors.SubmissionNotFound();
+        }
+
+        await notifier.RemovedAsync(id, deskId, printed ? SubmissionRemovalReason.Printed : SubmissionRemovalReason.Dismissed);
+        return TypedResults.NoContent();
     }
 
     /// <summary>Podnesak šaltera koji čeka radnika: nije zatvoren i rok čuvanja nije prošao.</summary>

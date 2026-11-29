@@ -25,8 +25,8 @@ je zajednička završna provera.
 - [x] 1.3 Implementirati idempotentnost: ponovljen `submission_id` vraća isti ishod sa `duplicate: true`, zatvoren podnesak vraća 409; provera: testovi za ponovljeno slanje, dva istovremena ista zahteva (jedan red) i slanje posle štampe (409, podaci se ne vraćaju u bazu)
 - [x] 1.4 Implementirati `GET /api/submissions` i `GET /api/submissions/{id}` (primljen: vrednosti sa oznakama i `display_value`; odbijen: samo sporna polja) prema `contracts/staff-api.md`; provera: testovi za redosled liste, listu bez vrednosti, radnika drugog šaltera (404) i oblik oba stanja
 - [x] 1.5 Implementirati `POST /api/submissions/{id}/printed` i `DELETE /api/submissions/{id}` sa stvarnim brisanjem vrednosti, spornih polja i dokumenata i praznim zapisom `closed`; provera: testovi da posle oba poziva u bazi nema vrednosti ni dokumenata, da rute podneska vraćaju 404 i da `printed` za odbijen podnesak vraća 409
-- [ ] 1.6 Slati `SubmissionReceived` i `SubmissionRemoved` u grupu šaltera, bez vrednosti polja; provera: test sa SignalR klijentima dva šaltera (prima samo svoj šalter) i test da telo događaja ne sadrži nijednu vrednost iz odgovora
-- [ ] 1.7 Dodati pozadinsko čišćenje posle 24h (vrednosti, dokumenti, prazni zapisi kojima je rok prošao) uz `SubmissionRemoved`; provera: test sa lažnim satom da je star podnesak obrisan i da je događaj poslat
+- [x] 1.6 Slati `SubmissionReceived` i `SubmissionRemoved` u grupu šaltera, bez vrednosti polja; provera: test sa SignalR klijentima dva šaltera (prima samo svoj šalter) i test da telo događaja ne sadrži nijednu vrednost iz odgovora
+- [x] 1.7 Dodati pozadinsko čišćenje posle 24h (vrednosti, dokumenti, prazni zapisi kojima je rok prošao) uz `SubmissionRemoved`; provera: test sa lažnim satom da je star podnesak obrisan i da je događaj poslat
 
 ## 2. Backend: popunjavanje dokumenata (uloga 1)
 

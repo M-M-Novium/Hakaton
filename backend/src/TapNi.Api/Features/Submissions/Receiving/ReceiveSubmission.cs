@@ -4,6 +4,7 @@ using Npgsql;
 using TapNi.Api.Features.Processes;
 using TapNi.Api.Infrastructure.Catalog;
 using TapNi.Api.Infrastructure.Persistence;
+using TapNi.Api.Infrastructure.Realtime;
 using TapNi.Api.Infrastructure.Security;
 
 namespace TapNi.Api.Features.Submissions;
@@ -23,6 +24,7 @@ public static class ReceiveSubmission
         AppDbContext db,
         FieldCatalog catalog,
         SubmissionValidator validator,
+        SubmissionNotifier notifier,
         TimeProvider timeProvider,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
@@ -84,6 +86,10 @@ public static class ReceiveSubmission
             var winner = await db.Submissions.AsNoTracking().SingleAsync(x => x.Id == submission.SubmissionId, cancellationToken);
             return Repeat(winner);
         }
+
+        // WebApp šaltera dobija stavku liste i za prihvaćen i za odbijen odgovor (odluka 4, korak 6).
+        await notifier.ReceivedAsync(new SubmissionSummary(
+            row.Id, deskId, row.Status, new SubmissionProcess(process.Id, process.Name), receivedAt, DocumentCount: 0, FailedDocumentCount: 0));
 
         var logger = loggerFactory.CreateLogger(LoggerName);
         if (problems.Count == 0)
