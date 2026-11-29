@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#FF151C19</color>
+    <color name="foreground">#FFEAF0EC</color>
+    <color name="muted">#FFB6C5BC</color>
+    <color name="primary">#FFA9D8BA</color>
+    <color name="tone_neutral">#FF202A25</color>
+    <color name="tone_progress">#FF293B31</color>
+    <color name="tone_success">#FF1F3A2A</color>
+    <color name="tone_warning">#FF392F23</color>
+    <color name="tone_error">#FF3E2420</color>
+    <color name="on_tone">#FFEAF0EC</color>
+    <color name="border">#FF3F5147</color>
+</resources>
