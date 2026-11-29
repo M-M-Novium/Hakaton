@@ -26,6 +26,8 @@ def _default_catalog_dir() -> Path:
 class Settings:
     catalog_dir: Path
     max_upload_bytes: int = DEFAULT_MAX_UPLOAD_BYTES
+    # putanja do fonta za /fill; bez nje se traži Times New Roman, pa Liberation Serif (app/fonts.py)
+    fill_font: str | None = None
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -34,4 +36,5 @@ class Settings:
         return cls(
             catalog_dir=Path(catalog_dir) if catalog_dir else _default_catalog_dir(),
             max_upload_bytes=int(max_bytes) if max_bytes else DEFAULT_MAX_UPLOAD_BYTES,
+            fill_font=os.environ.get("TAPNI_FILL_FONT") or None,
         )

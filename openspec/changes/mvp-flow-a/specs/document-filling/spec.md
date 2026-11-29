@@ -33,6 +33,25 @@ Popunjen dokument MUST ispravno prikazati latinicu sa dijakriticima (š, đ, č,
 - **WHEN** se u dokument upiše „Ђорђе Шћепановић“
 - **THEN** tekst izdvojen iz dokumenta glasi „Ђорђе Шћепановић“
 
+### Requirement: Izgled upisa
+Popunjen dokument SHALL sadržati samo upisan tekst i oznake izbora, bez okvira, pozadine i drugih tragova mesta
+upisa, fontom Times New Roman ili fontom istih mera (Liberation Serif) kad Times New Roman nije dostupan. Izbor
+SHALL biti označen sa „X“ u praznom kvadratiću, a zaokružen kad je opcija odštampana reč ili slovo.
+
+#### Scenario: Bez okvira
+- **WHEN** se u običan PDF upišu ime, obrazloženje i JMBG
+- **THEN** na stranici nema nijednog novog pravougaonika, linije ni pozadine, samo tekst
+
+#### Scenario: Zaokružena opcija
+- **GIVEN** pitanje sa odštampanim odgovorima „ДА“ i „НЕ“
+- **WHEN** se upiše odgovor „ne“
+- **THEN** „НЕ“ je zaokruženo, a „ДА“ nije
+
+#### Scenario: Datum u delovima
+- **GIVEN** mesto datuma „__.__.____“ sa tri dela
+- **WHEN** se upiše `2026-11-29`
+- **THEN** u delovima piše „29“, „11“ i „2026“
+
 ### Requirement: Oblik vrednosti po tipu polja
 Sistem SHALL vrednost upisati u obliku primerenom tipu polja: datum kao `dd.MM.yyyy.`, potvrdno polje kao
 označeno ili neoznačeno, pojedinačni izbor kao izabranu opciju, a višestruki izbor kao sve izabrane opcije.

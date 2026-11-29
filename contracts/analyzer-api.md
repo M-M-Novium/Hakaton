@@ -16,7 +16,7 @@ Analizator radi dve stvari:
 | --- | --- | --- | --- | --- |
 | `GET` | `/health` | API (`GET /health`, `GET /api/form-analysis/status`) | verzija pravila i broj ključeva kataloga | radi |
 | `POST` | `/analyze` | API (`POST /api/templates`, `reanalyze`) | predlog mapiranja praznog obrasca | radi |
-| `POST` | `/fill` | API (prijem podneska, `retry` dokumenta) | popunjen PDF jednog obrasca za jedan podnesak | oblik zaključan; isporučuje uloga 2 |
+| `POST` | `/fill` | API (prijem podneska, `retry` dokumenta) | popunjen PDF jednog obrasca za jedan podnesak | radi |
 
 ### `GET /health`
 
@@ -59,7 +59,7 @@ greška servera, telo koje nije rezultat sa `fields`) radnik vidi kao `503 analy
   profila, katalog ni oznaka ustanove.
 - `value` je vrednost u obliku iz odgovora korisnika (`phone-api.md`): tekst, broj, `true`/`false`, datum
   `YYYY-MM-DD`, `value` opcije ili niz `value`-a za višestruki izbor. Koristi se za potvrdna i izborna AcroForm
-  polja, za oznaku „X“ u `options[].rect` i za podelu datuma po `placement.segments` (dan, mesec, godina).
+  polja, za oznaku izabrane opcije u `options[].rect` i za podelu datuma po `placement.segments` (dan, mesec, godina).
 - `text` je ono što se piše kao tekst: datum `dd.MM.yyyy.`, „Da“/„Ne“, oznaka opcije, oznake višestrukog izbora
   razdvojene zarezom, broj sa decimalnim zarezom. Pravi ga API, isto kao `display_value` koji vidi radnik.
 - Polje `auto` (`auto_value: current_date`) API šalje kao i ostala: `value` je datum izrade dokumenta
@@ -70,10 +70,16 @@ greška servera, telo koje nije rezultat sa `fields`) radnik vidi kao `503 analy
 **Uspeh** je `200`, `Content-Type: application/pdf`, telo je popunjen PDF:
 
 - poravnat (flatten): vrednosti su deo stranice i ne menjaju se klikom;
-- font ugrađen u dokument, ispravno prikazuje š, đ, č, ć, ž i ćirilicu (`TAPNI_SPEC.md` 7.5);
-- AcroForm polje: vrednost u polje iz `placement.pdf_field_name`; običan PDF: tekst u `placement.rect`
-  (smanjen da stane, `textarea` u više redova), deo po deo u `placement.segments`, a izbor kao „X“ u `rect`
-  izabrane opcije.
+- font ugrađen u dokument (samo upotrebljena slova), ispravno prikazuje š, đ, č, ć, ž i ćirilicu (`TAPNI_SPEC.md`
+  7.5): Times New Roman ako je instaliran, inače Liberation Serif (iste mere slova, slobodna licenca);
+- upisuje se samo tekst i oznake izbora, bez okvira i pozadine; AcroForm polja se uklanjaju zajedno sa svojim
+  okvirom;
+- AcroForm polje: tekst u pravougaonik polja iz `placement.pdf_field_name`, a potvrdno i radio polje dobija „X“;
+  običan PDF: tekst u `placement.rect` (smanjen da stane, `textarea` i predugačak tekst u više redova), deo po
+  deo u `placement.segments` (datum: dan, mesec, godina; kvadratići: po jedan znak, a ako znakova ima više nego
+  kvadratića, ceo tekst u `rect`);
+- izbor: prazan kvadratić izabrane opcije dobija „X“, a opcija koja je odštampana reč ili slovo („ДА“/„НЕ“,
+  „М“/„Ж“, šifra sa liste) se zaokružuje; potvrdno polje bez opcija dobija „X“ samo za „da“.
 
 **Greške** su `application/problem+json` sa poljem `code`. API ga upisuje uz dokument kao `error_code`
 (`staff-api.md`, „Dokumenti“), pa ga WebApp prikazuje radniku:

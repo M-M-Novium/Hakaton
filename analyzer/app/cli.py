@@ -2,10 +2,13 @@
 
     python -m app.cli putanja/obrazac.pdf                      # JSON na izlaz (isto što dobija backend)
     python -m app.cli obrazac.pdf --out rezultat.json --preview pregled.pdf
+    python -m app.cli obrazac.pdf --filled popunjen.pdf         # popunjavanje izmišljenim vrednostima
 
 `--preview` pravi kopiju PDF-a sa iscrtanim mestima upisa: zeleno = iz profila, plavo = ručni unos,
 sivo = ne traži se, ljubičasto = popunjava server (današnji datum), narandžasto = mesto opcije, tanke crte =
 delovi (dan/mesec/godina, kvadratići). Uz svako mesto je `id` polja iz JSON-a.
+`--filled` popunjava obrazac kao `POST /fill`, izmišljenim vrednostima (SIMULACIJA), da se vidi gde i kako
+tekst staje: današnji datum, primer iz kataloga ili oznaka polja, prva opcija izbora, „da“ za potvrdna polja.
 Rezultat se proverava prema contracts/schemas/analysis-result.schema.json i katalogu; greške idu na stderr.
 """
 
@@ -22,6 +25,8 @@ import pymupdf
 from .analysis import analyze
 from .catalog import load_catalog
 from .config import Settings
+from .fill import FillRequest, fill_document
+from .fonts import find_font
 from .models import catalog_errors
 from .pdf_input import InputError, check_pdf_bytes, open_pdf
 
@@ -53,12 +58,48 @@ def preview(data: bytes, result: dict, out: Path) -> None:
     doc.save(out)
     doc.close()
 
+def demo_values(result: dict) -> list[dict]:
+    """Izmišljene vrednosti za --filled (SIMULACIJA): bez ličnih podataka, samo oznaka polja i primeri oblika."""
+    from datetime import date
+
+    today = date.today()
+    out = []
+    for f in result["fields"]:
+        if f["source"] == "ignored":
+            continue
+        placement = f["placement"]
+        segments = placement.get("segments") or [] if isinstance(placement, dict) else []
+        if f["type"] == "date":
+            d = today if f["source"] == "auto" else date(2000, 1, 1)
+            value, text = d.isoformat(), d.strftime("%d.%m.%Y.")
+        elif f.get("options"):
+            o = f["options"][0]
+            value, text = (True if f["type"] == "boolean" else o["value"]), o["label"]
+        elif f["type"] == "boolean":
+            value, text = True, "Da"
+        elif segments:
+            value = text = ("1234567890" * 7)[: len(segments)]
+        else:
+            value = text = f["label"][:60] + " (SIMULACIJA)"
+        out.append({"field_id": f["id"], "value": value, "text": text})
+    return out
+
+
+def filled(data: bytes, result: dict, out: Path, settings: Settings) -> None:
+    request = FillRequest.model_validate({"v": 1, "document_name": result["document_name"], "mapping": result, "values": demo_values(result)})
+    pdf = open_pdf(data)
+    try:
+        out.write_bytes(fill_document(pdf, request, find_font(settings.fill_font)))
+    finally:
+        pdf.close()
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--out", type=Path, help="upiši JSON u fajl umesto na izlaz")
     parser.add_argument("--preview", type=Path, help="napravi PDF sa iscrtanim mestima upisa")
+    parser.add_argument("--filled", type=Path, help="napravi PDF popunjen izmišljenim vrednostima (kao POST /fill)")
     args = parser.parse_args(argv)
 
     settings = Settings.from_env()
@@ -94,6 +135,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.preview:
         preview(data, body, args.preview)
         print(f"pregled: {args.preview}", file=sys.stderr)
+    if args.filled:
+        filled(data, body, args.filled, settings)
+        print(f"popunjen: {args.filled} (font: {find_font(settings.fill_font).name})", file=sys.stderr)
     return 1 if problems else 0
 
 
