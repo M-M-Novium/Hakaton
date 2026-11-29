@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.tapni.catalog.CatalogGroup
 import com.tapni.catalog.ProfileCatalog
 import com.tapni.prepared.PreparedScreen
+import com.tapni.profile.ProfileScreen
 import com.tapni.storage.DatabaseProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -103,36 +104,5 @@ private fun TapNiApp() {
     }
 }
 
-@Composable
-private fun ProfileScreen() {
-    val context = LocalContext.current
-    var groups: List<CatalogGroup>? by remember { mutableStateOf(null) }
-    var loadFailed by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        val result = withContext(Dispatchers.IO) { runCatching { ProfileCatalog.load(context) } }
-        groups = result.getOrNull()
-        loadFailed = result.isFailure
-    }
-
-    when {
-        loadFailed -> Text("Katalog polja nije dostupan.")
-        groups == null -> Text("Učitavanje kataloga…")
-        else -> LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item { Text("Polja profila po grupama. Unos podataka dolazi u narednom koraku.") }
-            groups.orEmpty().forEach { group ->
-                item(key = "group:${group.id}") {
-                    Text(group.label, style = MaterialTheme.typography.titleMedium)
-                }
-                items(group.fields, key = { it.key }) { field ->
-                    Text(field.label)
-                }
-            }
-        }
-    }
-}
 
 

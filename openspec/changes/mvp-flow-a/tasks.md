@@ -83,7 +83,7 @@ podatke, poziva analizator i čuva dokumente; analizator upisuje vrednosti u obr
 ## 7. Aplikacija korisnika: profil (uloga 4)
 
 - [x] 7.1 Implementirati `profile` (čitanje i pisanje po ključu, provera prema katalogu) i komponentu `FieldInput` za svih 10 MVP tipova; provera: jedinični testovi provere (JMBG, mejl, datum, opcije) i testovi komponente po tipu
-- [ ] 7.2 Implementirati ekran Profil (grupe iz kataloga, unos, izmena, brisanje vrednosti, brisanje svih podataka uz potvrdu); provera: test da sačuvana vrednost ostaje posle ponovnog otvaranja baze i da izmena ne pokreće nijedan mrežni zahtev
+- [x] 7.2 Implementirati ekran Profil (grupe iz kataloga, unos, izmena, brisanje vrednosti, brisanje svih podataka uz potvrdu); provera: test da sačuvana vrednost ostaje posle ponovnog otvaranja baze i da izmena ne pokreće nijedan mrežni zahtev
 - [ ] 7.3 Implementirati otključavanje (`BiometricPrompt` sa dozvoljenim zaključavanjem ekrana; upozorenje ako ga nema) pre prikaza profila i pripremljenih odgovora; provera: testovi sa lažnim modulom za uspeh, otkazivanje i uređaj bez zaključavanja
 - [ ] 7.4 Implementirati demo profil (samo debug varijanta, oznaka „simulacija“) i ekran Istorija; provera: test da demo profil sadrži samo izmišljene vrednosti iz jednog fajla i da se u istoriji ne čuvaju vrednosti polja
 
