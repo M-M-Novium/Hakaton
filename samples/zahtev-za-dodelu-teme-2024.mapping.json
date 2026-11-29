@@ -1,0 +1,367 @@
+{
+  "document_type": "request",
+  "document_name": "Захтев за доделу теме за израду завршног / дипломског / мастер рада",
+  "analyzer_version": "rules-4",
+  "fields": [
+    {
+      "id": "f1",
+      "label": "Број пријаве",
+      "type": "text",
+      "source": "ignored",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          120.6,
+          57.1,
+          303.3,
+          70.1
+        ]
+      }
+    },
+    {
+      "id": "f2",
+      "label": "Датум",
+      "type": "date",
+      "source": "auto",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "auto_value": "current_date",
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          119.9,
+          71.4,
+          303.3,
+          84.4
+        ]
+      }
+    },
+    {
+      "id": "f3",
+      "label": "бр. индекса",
+      "type": "text",
+      "source": "profile",
+      "profile_key": "education.student_index",
+      "field_slug": null,
+      "required": true,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          150.6,
+          140.9,
+          212.6,
+          153.9
+        ]
+      }
+    },
+    {
+      "id": "f4",
+      "label": "име и презиме",
+      "type": "text",
+      "source": "profile",
+      "profile_key": "personal.full_name",
+      "field_slug": null,
+      "required": true,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          225.6,
+          140.9,
+          553.1,
+          153.9
+        ]
+      }
+    },
+    {
+      "id": "f5",
+      "label": "Студијски програм",
+      "type": "text",
+      "source": "manual",
+      "profile_key": null,
+      "field_slug": "studijski_program",
+      "required": true,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          149.9,
+          175.8,
+          327.9,
+          188.8
+        ]
+      }
+    },
+    {
+      "id": "f6",
+      "label": "Модул",
+      "type": "text",
+      "source": "manual",
+      "profile_key": null,
+      "field_slug": "modul",
+      "required": false,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          376.8,
+          175.8,
+          553.0,
+          188.8
+        ]
+      }
+    },
+    {
+      "id": "f7",
+      "label": "Наслов теме",
+      "type": "text",
+      "source": "manual",
+      "profile_key": null,
+      "field_slug": "naslov_teme",
+      "required": true,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          37.2,
+          219.1,
+          553.0,
+          232.1
+        ]
+      }
+    },
+    {
+      "id": "f8",
+      "label": "Код наставника (ментора)",
+      "type": "text",
+      "source": "manual",
+      "profile_key": null,
+      "field_slug": "kod_nastavnika",
+      "required": false,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          126.7,
+          245.5,
+          553.0,
+          258.5
+        ]
+      }
+    },
+    {
+      "id": "f9",
+      "label": "Кратак опис теме",
+      "type": "textarea",
+      "source": "manual",
+      "profile_key": null,
+      "field_slug": "opis_teme",
+      "required": true,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          37.2,
+          284.6,
+          547.5,
+          396.9
+        ]
+      }
+    },
+    {
+      "id": "f10",
+      "label": "Датум",
+      "type": "date",
+      "source": "auto",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "auto_value": "current_date",
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          98.7,
+          410.9,
+          198.6,
+          423.9
+        ]
+      }
+    },
+    {
+      "id": "f11",
+      "label": "Ментор",
+      "type": "text",
+      "source": "ignored",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          50.5,
+          465.7,
+          176.5,
+          478.9
+        ]
+      }
+    },
+    {
+      "id": "f12",
+      "label": "Студент",
+      "type": "text",
+      "source": "ignored",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          403.0,
+          465.7,
+          547.0,
+          478.9
+        ]
+      }
+    },
+    {
+      "id": "f13",
+      "label": "Датум",
+      "type": "date",
+      "source": "ignored",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          99.4,
+          564.8,
+          198.6,
+          577.8
+        ]
+      }
+    },
+    {
+      "id": "f14",
+      "label": "Потпис",
+      "type": "text",
+      "source": "ignored",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          368.0,
+          578.0,
+          503.4,
+          591.0
+        ]
+      }
+    },
+    {
+      "id": "f15",
+      "label": "Катедра за",
+      "type": "text",
+      "source": "ignored",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          128.7,
+          617.6,
+          398.8,
+          630.6
+        ]
+      }
+    },
+    {
+      "id": "f16",
+      "label": "За ментора се именује наставник",
+      "type": "text",
+      "source": "ignored",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          257.3,
+          709.4,
+          503.3,
+          722.7
+        ]
+      }
+    },
+    {
+      "id": "f17",
+      "label": "Датум",
+      "type": "date",
+      "source": "ignored",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          99.4,
+          740.5,
+          198.6,
+          753.5
+        ]
+      }
+    },
+    {
+      "id": "f18",
+      "label": "Шеф Катедре",
+      "type": "text",
+      "source": "ignored",
+      "profile_key": null,
+      "field_slug": null,
+      "required": null,
+      "auto_value": null,
+      "options": null,
+      "placement": {
+        "page": 0,
+        "rect": [
+          349.8,
+          782.5,
+          492.3,
+          795.5
+        ]
+      }
+    }
+  ]
+}

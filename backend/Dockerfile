@@ -15,6 +15,7 @@ RUN dotnet restore backend/TapNi.slnx
 COPY backend/ ./backend/
 COPY catalog/ ./catalog/
 COPY contracts/ ./contracts/
+COPY samples/ ./samples/
 ENV TAPNI_TEST_CATALOG=/src/catalog
 CMD ["dotnet", "test", "--solution", "backend/TapNi.slnx", "--no-restore"]
 
@@ -25,6 +26,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=publish /out/ ./
 COPY catalog/ ./catalog/
+COPY samples/ ./samples/
 USER app
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "TapNi.Api.dll"]

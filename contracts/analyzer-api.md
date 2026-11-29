@@ -28,6 +28,10 @@ API tumači kao „analizator nije dostupan“.
 `multipart/form-data` sa poljem `file` (PDF, najviše 10 MB). `200` sa rezultatom prema
 `schemas/analysis-result.schema.json`. Greške i pravila izvlačenja opisuje `analyzer/README.md`.
 
+API čeka najviše `Analyzer:AnalyzeTimeoutSeconds` (podrazumevano 30 s). Kodove `unsupported_file`,
+`file_too_large` i `unreadable_file` (4xx) prenosi radniku istim kodom; sve ostalo (nema odgovora, istekao rok,
+greška servera, telo koje nije rezultat sa `fields`) radnik vidi kao `503 analyzer_unavailable`, a obrazac se ne čuva.
+
 ### `POST /fill`
 
 `multipart/form-data` sa dva dela:

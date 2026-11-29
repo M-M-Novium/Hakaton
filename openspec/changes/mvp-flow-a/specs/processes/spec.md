@@ -114,12 +114,13 @@ ništa više. Tekst MUST ostati isti dok proces postoji, i kad se menjaju njegov
 - **THEN** vidi QR kod procesa sa nazivom procesa i može da ga odštampa
 
 ### Requirement: Demo procesi posle pokretanja
-Sistem SHALL posle pokretanja nad praznom bazom imati za demo ustanovu proces „Upis na master“ sa dva obrasca
-i proces „Zahtev za potvrdu o studiranju“ sa jednim obrascem, svaki sa potvrđenim mapiranjem.
+Sistem SHALL posle pokretanja nad praznom bazom imati za demo ustanovu procese „Prijava teme završnog rada“,
+„Odbrana završnog rada“ i „Upis u školsku 2026/2027. godinu“, svaki sa jednim obrascem iz `samples/` i
+potvrđenim mapiranjem.
 
 #### Scenario: Prvo pokretanje
 - **WHEN** se sistem pokrene nad praznom bazom
-- **THEN** radnik demo ustanove vidi oba demo procesa i njihove QR kodove
+- **THEN** radnik demo ustanove vidi sva tri demo procesa i njihove QR kodove
 
 #### Scenario: Ponovno pokretanje
 - **WHEN** se sistem ponovo pokrene

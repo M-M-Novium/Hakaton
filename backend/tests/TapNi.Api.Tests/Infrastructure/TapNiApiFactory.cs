@@ -43,6 +43,10 @@ public sealed class TapNiApiFactory(
         builder.UseSetting("Seed:DeskKey", DeskKey);
         builder.UseSetting("Analyzer:BaseUrl", UnreachableAnalyzerUrl);
 
+        // Testovi počinju bez demo obrazaca i procesa; seed demo obrazaca proverava DbSeederTests.
+        builder.UseSetting("Seed:DemoForms", "false");
+        builder.UseSetting("Seed:DemoFormsPath", RepositoryPaths.SamplesDirectory);
+
         foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
         {
             builder.UseSetting(key, value);

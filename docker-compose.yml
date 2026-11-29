@@ -49,6 +49,8 @@ services:
       Seed__ClerkPassword: ${Seed__ClerkPassword:?Podesi Seed__ClerkPassword u .env}
       Seed__DeskKey: ${Seed__DeskKey:?Podesi Seed__DeskKey u .env}
       Analyzer__BaseUrl: ${Analyzer__BaseUrl:-http://analyzer:8000}
+      # Adresa API-ja u QR kodu procesa (contracts/phone-api.md); telefon mora da je vidi u lokalnoj mreži.
+      PublicApi__Url: ${PUBLIC_API_URL:-http://localhost:8080}
     ports:
       - "${API_PORT:-8080}:8080"
     healthcheck:

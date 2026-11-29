@@ -75,9 +75,10 @@ Ne utiče na kod MVP-a.
 
 ### Demo scenario (`ODLUČENO`)
 
-Izmišljena studentska služba („Fakultet primenjenih nauka – simulacija“), jedan šalter, proces
-„Upis na master“ (prijava + izjava) i proces „Zahtev za potvrdu o studiranju“. Svi korisnici, JMBG-ovi i
-ustanova su izmišljeni i jasno označeni kao simulacija.
+Izmišljena studentska služba („Fakultet primenjenih nauka – simulacija“), jedan šalter i tri procesa sa po
+jednim obrascem: „Prijava teme završnog rada“, „Odbrana završnog rada“ i „Upis u školsku 2026/2027. godinu“
+(statistički obrazac ŠV-20). Obrasci su stvarni prazni PDF-ovi (`samples/`, odluka tima 29.11.2026.), bez ičijih
+podataka. Svi korisnici, JMBG-ovi i ustanova su izmišljeni i jasno označeni kao simulacija.
 
 ---
 
@@ -427,7 +428,7 @@ licencom: prihvatljivo za hakaton, a za komercijalnu verziju treba kupiti licenc
 
 ### MVP (do roka)
 
-- Tok A od početka do kraja na jednoj ustanovi, sa dva procesa i bar dva obrasca.
+- Tok A od početka do kraja na jednoj ustanovi, sa tri procesa i tri obrasca.
 - Priprema unapred: pripremljen odgovor čeka u aplikaciji.
 - Tok C: otpremanje obrasca, analiza po pravilima, ispravka i potvrda mapiranja; CRUD obrazaca i procesa; QR kod procesa.
 - Prijava šalterskog radnika (seed-ovan nalog).
@@ -458,7 +459,7 @@ licencom: prihvatljivo za hakaton, a za komercijalnu verziju treba kupiti licenc
 | `catalog/` | Katalog polja: `profile-keys.json`, `field-types.json`, `catalog.schema.json` |
 | `contracts/` | JSON šeme poruka, primeri i dokumenti protokola (API za radnika, telefon i terminal, događaji uživo, NFC) |
 | `tools/` | provera ugovora, simulator terminala, generator primera obrazaca |
-| `samples/` | izmišljeni AcroForm obrasci za demo |
+| `samples/` | prazni obrasci za demo: PDF, potvrđeno mapiranje i spisak procesa (`demo-processes.json`) |
 | `openspec/` | `specs/` (kako sistem radi danas) i `changes/` (planirane promene) |
 | `docker-compose.yml`, `.env.example`, `global.json` | PostgreSQL + API + analizator + WebApp u kontejnerima; primer podešavanja; verzija .NET SDK-a |
 | `katalog-tipova-polja-i-kontrola-u-obrascima.md` | obrazloženje kataloga (vidi 6.1) |

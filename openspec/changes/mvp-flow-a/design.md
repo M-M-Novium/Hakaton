@@ -154,8 +154,10 @@ fajlu), pokriveni tabelarnim testovima iz scenarija spec-a `field-extraction`.
 proverava pravila iz `contracts/staff-api.md` i da svako `pdf_field_name` postoji u sačuvanom PDF-u (nazive
 polja čita iText-om, ne veruje klijentu).
 
-Demo obrasci: `DbSeeder` učitava tri PDF-a iz `samples/` i `samples/*.mapping.json` (potvrđena mapiranja u istom
-obliku) i pravi dva procesa. Seed je idempotentan po nazivu.
+Demo obrasci: `DbSeeder` (`DemoFormsSeeder`) čita `samples/demo-processes.json` i za svaki obrazac
+`samples/<ime>.pdf` i `samples/<ime>.mapping.json` (predlog analizatora koji je tim potvrdio), pa pravi tri procesa sa
+po jednim obrascem. Obrasci su stvarni prazni PDF-ovi (odluka tima 29.11.2026., umesto izmišljenih). Seed je
+idempotentan po nazivu i ne vraća obrazac ili proces koji je radnik obrisao.
 
 ### 9. WebApp
 

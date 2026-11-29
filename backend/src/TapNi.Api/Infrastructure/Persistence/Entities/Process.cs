@@ -12,4 +12,14 @@ public sealed class Process
     public required string Name { get; set; }
 
     public List<ProcessTemplate> Templates { get; set; } = [];
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Obrisan proces: QR kod daje <c>404 process_not_found</c>, a podnesci koji čekaju na šalteru ostaju dok se ne
+    /// odštampaju ili odbace (contracts/staff-api.md, „DELETE /api/processes/{id}“).
+    /// </summary>
+    public DateTimeOffset? DeletedAt { get; set; }
 }

@@ -11,7 +11,7 @@ namespace TapNi.Api.Features.Processes;
 /// <c>custom.&lt;ustanova&gt;.&lt;field_slug&gt;</c>.
 /// </summary>
 /// <remarks>
-/// Slice <c>Processes</c> pripada ulozi 2; ovu funkciju koriste i javna polja procesa i verifikacija podnesaka.
+/// Ovu funkciju koriste javna polja procesa, procesi i obrasci radnika i verifikacija podnesaka.
 /// </remarks>
 public static class ProcessFields
 {
@@ -49,6 +49,36 @@ public static class ProcessFields
         }
 
         return fields;
+    }
+
+    /// <summary>
+    /// Ključevi koji se u mapiranjima javljaju sa dva ili više različitih tipova (spec processes, „Isti ključ ne sme
+    /// imati dva tipa“), redom prvog pojavljivanja.
+    /// </summary>
+    public static IReadOnlyList<string> FindTypeConflicts(
+        string institutionSlug, IEnumerable<string?> confirmedMappings, FieldCatalog catalog)
+    {
+        var types = new Dictionary<string, string>(StringComparer.Ordinal);
+        var conflicts = new List<string>();
+        foreach (var mapping in confirmedMappings)
+        {
+            foreach (var field in ReadMappingFields(mapping))
+            {
+                if (ToProcessField(field, institutionSlug, catalog) is not { } candidate)
+                {
+                    continue;
+                }
+
+                if (!types.TryAdd(candidate.Key, candidate.Type)
+                    && types[candidate.Key] != candidate.Type
+                    && !conflicts.Contains(candidate.Key))
+                {
+                    conflicts.Add(candidate.Key);
+                }
+            }
+        }
+
+        return conflicts;
     }
 
     private static IEnumerable<JsonObject> ReadMappingFields(string? mapping)

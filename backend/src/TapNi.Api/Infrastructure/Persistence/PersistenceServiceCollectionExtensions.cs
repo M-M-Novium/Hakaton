@@ -22,6 +22,7 @@ public static class PersistenceServiceCollectionExtensions
             .Validate(o => o.DeskKey.Length >= 32, "Seed__DeskKey mora biti podešen (najmanje 32 znaka).");
 
         services.AddScoped<DbSeeder>();
+        services.AddScoped<DemoFormsSeeder>();
         return services;
     }
 }
