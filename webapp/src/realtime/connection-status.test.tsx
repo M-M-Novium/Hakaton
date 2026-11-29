@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createFakeDeskConnection } from '@/test/fake-desk-connection'
@@ -16,21 +16,22 @@ describe('live connection status', () => {
 
     expect(fake.isStarted).toBe(true)
     expect(fake.tokens).toEqual(['desk-token'])
-    expect(screen.getByRole('status')).toHaveTextContent('Povezivanje…')
   })
 
   it('shows connected, then the outage, then connected again without a reload', () => {
     const fake = createFakeDeskConnection()
-    renderApp({ path: '/', fetchFn: unusedFetch, createConnection: fake.create })
+    renderApp({ path: '/stanje', fetchFn: unusedFetch, createConnection: fake.create })
+    const connection = within(screen.getByRole('region', { name: 'Veza uživo sa šalterom' }))
+    expect(connection.getByRole('status')).toHaveTextContent('Povezivanje…')
 
     act(() => fake.setStatus('connected'))
-    expect(screen.getByRole('status')).toHaveTextContent('Uživo povezano')
+    expect(connection.getByRole('status')).toHaveTextContent('Uživo povezano')
 
     act(() => fake.setStatus('reconnecting'))
-    expect(screen.getByRole('status')).toHaveTextContent('Veza prekinuta – ponovno povezivanje…')
+    expect(connection.getByRole('status')).toHaveTextContent('Veza prekinuta – ponovno povezivanje…')
 
     act(() => fake.setStatus('connected'))
-    expect(screen.getByRole('status')).toHaveTextContent('Uživo povezano')
+    expect(connection.getByRole('status')).toHaveTextContent('Uživo povezano')
   })
 
   it('closes the desk channel on logout', async () => {

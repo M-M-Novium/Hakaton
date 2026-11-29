@@ -37,20 +37,20 @@ export function ProcessForm({ initialName, initialTemplateIds, templates, onSave
   }
 
   return (
-    <form onSubmit={handleSubmit} aria-label="Proces" className="flex flex-col gap-5">
-      <label className="flex flex-col gap-1 text-sm font-medium">
+    <form onSubmit={handleSubmit} aria-label="Proces" className="grid gap-4 lg:grid-cols-2">
+      <label className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-card p-4 font-semibold sm:p-5 lg:col-span-2">
         Naziv usluge
         <input
           value={name}
           required
           onChange={(event) => setName(event.target.value)}
-          className="rounded-md border border-border bg-background px-3 py-2 font-normal"
+          className="min-h-11 rounded-lg border border-border bg-background px-3 py-2 font-normal"
         />
       </label>
 
-      <section aria-labelledby="chosen-title" className="flex flex-col gap-2">
-        <h2 id="chosen-title" className="font-semibold">Obrasci u procesu (redosled štampe)</h2>
-        {selectedIds.length === 0 && <p className="text-sm text-muted-foreground">Nijedan obrazac nije izabran.</p>}
+      <section aria-labelledby="chosen-title" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <h2 id="chosen-title" className="text-xl font-semibold tracking-tight">Obrasci u procesu (redosled štampe)</h2>
+        {selectedIds.length === 0 && <p className="rounded-xl bg-accent-surface p-4 text-muted-foreground">Nijedan obrazac nije izabran.</p>}
         <ol aria-label="Izabrani obrasci" className="flex flex-col gap-2">
           {selectedIds.map((id, index) => (
             <li key={id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2">
@@ -67,9 +67,9 @@ export function ProcessForm({ initialName, initialTemplateIds, templates, onSave
         </ol>
       </section>
 
-      <section aria-labelledby="available-title" className="flex flex-col gap-2">
-        <h2 id="available-title" className="font-semibold">Dostupni obrasci</h2>
-        {available.length === 0 && <p className="text-sm text-muted-foreground">Nema više obrazaca za dodavanje.</p>}
+      <section aria-labelledby="available-title" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <h2 id="available-title" className="text-xl font-semibold tracking-tight">Dostupni obrasci</h2>
+        {available.length === 0 && <p className="rounded-xl bg-accent-surface p-4 text-muted-foreground">Nema više obrazaca za dodavanje.</p>}
         <ul className="flex flex-col gap-2">
           {available.map((template) => (
             <li key={template.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border px-3 py-2">
@@ -91,17 +91,17 @@ export function ProcessForm({ initialName, initialTemplateIds, templates, onSave
       </section>
 
       {error && (
-        <div role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive lg:col-span-2">
           <p>{describeError(error)}</p>
           {conflicts.length > 0 && <p>Sporni podaci: {conflicts.join(', ')}</p>}
         </div>
       )}
 
-      <div>
+      <div className="lg:col-span-2">
         <button
           type="submit"
           disabled={isSaving}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+          className="min-h-11 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           {isSaving ? 'Čuvanje…' : 'Sačuvaj proces'}
         </button>

@@ -121,12 +121,12 @@ describe('process view and QR code', () => {
     expect(new Set(encodedValues)).toEqual(new Set([savedProcess.qr_text]))
   })
 
-  it('prints the QR code with the process and institution name', async () => {
+  it('prints the QR code with the process name', async () => {
     renderApp({ path: `/procesi/${savedProcess.id}/stampa`, fetchFn: fakeApi({ [`GET /api/processes/${savedProcess.id}`]: () => jsonResponse(savedProcess) }) })
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
 
     expect(await screen.findByRole('heading', { name: 'Upis na master' })).toBeInTheDocument()
-    expect(screen.getByText('Fakultet – simulacija')).toBeInTheDocument()
+    expect(screen.queryByText('Fakultet – simulacija')).not.toBeInTheDocument()
     expect(new Set(encodedValues)).toEqual(new Set([savedProcess.qr_text]))
 
     await userEvent.click(screen.getByRole('button', { name: 'Štampaj' }))

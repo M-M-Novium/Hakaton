@@ -154,12 +154,16 @@ describe('mapping screen', () => {
       'contact.email',
     ])
     await user.selectOptions(keySelect, 'personal.date_of_birth')
-    await user.selectOptions(row.getByLabelText('Obaveznost'), 'true')
+    const required = row.getByRole('checkbox', { name: 'Obavezno polje' })
+    expect(required).not.toBeChecked()
+    await user.click(required)
     await user.click(screen.getByRole('button', { name: 'Potvrdi mapiranje' }))
 
     await waitFor(() => expect(sent).toHaveLength(1))
     const changed = sent[0]?.fields.find((field) => field.id === 'f2')
     expect(changed).toMatchObject({ profile_key: 'personal.date_of_birth', type: 'date', required: true })
+    expect(sent[0]?.fields.find((field) => field.id === 'f3')?.required).toBe(false)
+    expect(sent[0]?.fields.find((field) => field.id === 'f1')?.required).toBe(true)
   })
 
   it('marks a field as not asked from the user', async () => {

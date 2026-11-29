@@ -46,7 +46,7 @@ export const routes: RouteObject[] = [
               },
             ],
           },
-          // Outside the app shell: a clean sheet with only the QR code, process and institution.
+          // Outside the app shell: a clean sheet for the process QR code.
           { path: 'procesi/:processId/stampa', element: <ProcessQrPrintPage />, errorElement: <RouteErrorPage /> },
         ],
       },

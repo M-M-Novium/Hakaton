@@ -3,12 +3,15 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { describeError } from '@/api/describe-error'
 import { useAuth } from '@/auth'
+import { ThemeToggle } from '@/app/ThemeToggle'
+import './LoginPage.css'
 
 export function LoginPage() {
   const { session, login } = useAuth()
   const location = useLocation()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const loginMutation = useMutation({ mutationFn: login })
 
   if (session) return <Navigate to={readReturnPath(location.state)} replace />
@@ -19,56 +22,72 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <form
-        onSubmit={handleSubmit}
-        aria-labelledby="login-title"
-        className="flex w-full max-w-sm flex-col gap-4 rounded-xl border border-border bg-card p-8 text-card-foreground shadow-sm"
-      >
-        <header className="flex flex-col gap-1">
-          <h1 id="login-title" className="text-2xl font-semibold">Prijava na šalter</h1>
-          <p className="text-sm text-muted-foreground">TapNi – WebApp šaltera</p>
-        </header>
+    <main className="login-page">
+      <div className="login-brand">
+        <img src="/favicon.svg" alt="" className="login-brand-mark" width={36} height={36} />
+        TapNi
+      </div>
 
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Korisničko ime
-          <input
-            name="username"
-            autoComplete="username"
-            required
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            className="rounded-md border border-border bg-background px-3 py-2 font-normal focus:outline-2 focus:outline-primary"
-          />
-        </label>
+      <div className="login-theme"><ThemeToggle /></div>
 
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Lozinka
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="rounded-md border border-border bg-background px-3 py-2 font-normal focus:outline-2 focus:outline-primary"
-          />
-        </label>
-
-        {loginMutation.isError && (
-          <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {describeError(loginMutation.error)}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={loginMutation.isPending}
-          className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+      <div className="login-content">
+        <form
+          onSubmit={handleSubmit}
+          aria-labelledby="login-title"
+          className="login-form"
         >
-          {loginMutation.isPending ? 'Prijavljivanje…' : 'Prijavi se'}
-        </button>
-      </form>
+          <header className="login-intro">
+            <h1 id="login-title">Prijava na šalter</h1>
+            <p>Prijavite se službenim nalogom za pristup radnom prostoru.</p>
+          </header>
+
+          <label className="login-field">
+            Korisničko ime
+            <input
+              name="username"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+            />
+          </label>
+
+          <div className="login-field">
+            <label htmlFor="login-password">Lozinka</label>
+            <div className="login-password">
+              <input
+                id="login-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <button type="button" onClick={() => setShowPassword(!showPassword)}>
+                {showPassword ? 'Sakrij lozinku' : 'Prikaži lozinku'}
+              </button>
+            </div>
+          </div>
+
+          {loginMutation.isError && (
+            <p role="alert" className="login-error">
+              {describeError(loginMutation.error)}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loginMutation.isPending}
+            className="login-submit"
+          >
+            <span>{loginMutation.isPending ? 'Prijavljivanje…' : 'Prijavi se'}</span>
+            <span className="login-submit-arrow" aria-hidden="true">→</span>
+          </button>
+        </form>
+      </div>
     </main>
   )
 }

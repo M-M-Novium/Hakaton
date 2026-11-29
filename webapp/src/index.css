@@ -3,24 +3,65 @@
 /* Design tokens. Components use the semantic utilities (bg-background, text-primary…),
    never raw colors. */
 :root {
-  --background: hsl(210 20% 98%);
-  --foreground: hsl(222 47% 11%);
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(222 47% 11%);
-  --muted: hsl(210 20% 94%);
-  --muted-foreground: hsl(215 16% 42%);
-  --border: hsl(214 24% 88%);
-  --primary: hsl(221 83% 45%);
-  --primary-foreground: hsl(0 0% 100%);
-  --destructive: hsl(0 72% 48%);
-  --destructive-foreground: hsl(0 0% 100%);
-  --success: hsl(142 70% 32%);
-  --success-foreground: hsl(0 0% 100%);
-  --warning: hsl(38 92% 45%);
-  --warning-foreground: hsl(222 47% 11%);
+  color-scheme: light;
+  --background: light-dark(#f8faf9, #151c19);
+  --foreground: light-dark(#202d29, #eaf0ec);
+  --card: light-dark(#fff, #202a25);
+  --card-foreground: var(--foreground);
+  --muted: light-dark(#edf1ef, #2c3831);
+  --muted-foreground: light-dark(#56635d, #b6c5bc);
+  --border: light-dark(#dbe4de, #3f5147);
+  --primary: light-dark(#245544, #a9d8ba);
+  --primary-foreground: light-dark(#fff, #16281e);
+  --destructive: light-dark(#a02b24, #ffaca4);
+  --destructive-foreground: light-dark(#fff, #361611);
+  --success: light-dark(#267243, #9ad5ac);
+  --success-foreground: light-dark(#fff, #16281e);
+  --warning: light-dark(#885615, #ecc47e);
+  --warning-foreground: light-dark(#fff, #292015);
+  --accent-surface: light-dark(#eef4ef, #293b31);
+  --accent-border: light-dark(#d9e4db, #415c4c);
+  --warning-surface: light-dark(#f8f3e9, #392f23);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .375rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: .375rem;
+  background: var(--card);
+  color: var(--primary);
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-toggle:is(:hover, [aria-pressed='true']) {
+  border-color: var(--accent-border);
+  background: var(--accent-surface);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 @theme inline {
+  --color-accent-surface: var(--accent-surface);
+  --color-accent-border: var(--accent-border);
+  --color-warning-surface: var(--warning-surface);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -42,5 +83,78 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
+    font-family: 'Instrument Sans Variable', system-ui, sans-serif;
+    word-break: normal;
+  }
+}
+
+.field-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .625rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.field-select:hover {
+  border-color: var(--primary);
+}
+
+.field-select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.field-select option,
+.field-select optgroup {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+@supports (appearance: base-select) {
+  .field-select,
+  .field-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .field-select::picker(select) {
+    margin-block: .3rem;
+    padding: .3rem;
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+    background: var(--card);
+    box-shadow: 0 .75rem 1.5rem #0002;
+  }
+
+  .field-select::picker-icon {
+    color: var(--primary);
+  }
+
+  .field-select option {
+    padding: .6rem .75rem;
+    border-radius: .4rem;
+    white-space: normal;
+  }
+
+  .field-select option:is(:hover, :focus-visible, :checked) {
+    background: var(--accent-surface);
+    color: var(--primary);
+  }
+}
+
+@media print {
+  :root[data-theme],
+  :root:not([data-theme]) {
+    color-scheme: light;
+  }
+
+  body {
+    background: #fff;
   }
 }

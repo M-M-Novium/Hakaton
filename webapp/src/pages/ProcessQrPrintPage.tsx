@@ -1,6 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router'
 import { describeError } from '@/api/describe-error'
-import { useAuth } from '@/auth'
 import { ProcessQrCode, useProcess } from '@/processes'
 
 const printSizePx = 320
@@ -13,7 +12,6 @@ export function ProcessQrPrintPage() {
 }
 
 function ProcessQrSheet({ processId }: { processId: string }) {
-  const { session } = useAuth()
   const process = useProcess(processId)
 
   if (process.isError) {
@@ -31,7 +29,6 @@ function ProcessQrSheet({ processId }: { processId: string }) {
           Nazad
         </Link>
       </div>
-      <p className="text-lg">{session?.user.institution.name}</p>
       <h1 className="text-3xl font-semibold">{process.data.name}</h1>
       <ProcessQrCode qrText={process.data.qr_text} processName={process.data.name} sizePx={printSizePx} />
       <p className="text-lg">Skenirajte kod aplikacijom TapNi, popunite podatke i prislonite telefon na terminal na šalteru.</p>

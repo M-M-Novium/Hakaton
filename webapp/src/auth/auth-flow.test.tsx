@@ -43,7 +43,7 @@ describe('staff sign-in', () => {
     await signIn()
 
     expect(await screen.findByRole('heading', { name: 'Šalter' })).toBeInTheDocument()
-    expect(screen.getByText(/Demo Radnik/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Odjavi se' })).toBeInTheDocument()
   })
 
   it('posts the credentials to the login route', async () => {

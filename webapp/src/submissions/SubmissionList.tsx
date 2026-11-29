@@ -11,7 +11,7 @@ type SubmissionListProps = {
 export function SubmissionList({ submissions, newIds, onOpen }: SubmissionListProps) {
   if (submissions.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+      <p className="rounded-lg bg-muted/55 px-4 py-4 text-base text-muted-foreground">
         Čeka se stranka. Podnesak se pojavljuje ovde čim stranka prisloni telefon na terminal.
       </p>
     )

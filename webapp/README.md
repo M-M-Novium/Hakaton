@@ -96,7 +96,7 @@ Provera: `http://localhost:8080/health`.
 | `/procesi` | lista procesa |
 | `/procesi/novi`, `/procesi/:id/izmena` | naziv i izbor potvrđenih obrazaca sa redosledom |
 | `/procesi/:id` | obrasci, polja koja se traže od korisnika, QR kod procesa |
-| `/procesi/:id/stampa` | stranica za štampu QR koda (naziv procesa i ustanove) |
+| `/procesi/:id/stampa` | stranica za štampu QR koda sa nazivom procesa |
 | `/stanje` | stanje API-ja, baze i analizatora i veze uživo |
 
 **Priprema (tok C):** Obrasci → otpremi PDF → proveri i ispravi predlog → „Potvrdi mapiranje“ → Procesi → Nov
@@ -107,7 +107,7 @@ proveri podatke → „Štampaj dokument“ za svaki dokument → stranka potpi�
 Odbijen podnesak pokazuje koja polja stranka treba da ispravi; posle ispravke ona ponovo prisloni telefon.
 
 Podaci podneska žive samo u memoriji kartice i brišu se pri „Odštampano“, odbacivanju i odjavi. U
-`sessionStorage` je samo token; `localStorage` se ne koristi.
+`sessionStorage` čuva sesiju, a `localStorage` čuva samo izbor teme.
 
 ### Nov kod greške
 

@@ -24,12 +24,12 @@ function ProcessEditor({ process }: { process: ProcessDetail | undefined }) {
   const save = useSaveProcess(process?.id)
 
   return (
-    <main className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
+    <main className="grid gap-4">
+      <header className="grid gap-2 rounded-2xl border border-accent-border bg-accent-surface p-5 sm:p-7">
         <Link to={process ? `/procesi/${process.id}` : '/procesi'} className="text-sm text-primary hover:underline">
           ← Nazad
         </Link>
-        <h1 className="text-2xl font-semibold">{process ? `Izmena procesa: ${process.name}` : 'Nov proces'}</h1>
+        <h1 className="break-words text-3xl font-bold tracking-tight sm:text-4xl">{process ? `Izmena procesa: ${process.name}` : 'Nov proces'}</h1>
       </header>
       {templates.isError && (
         <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{describeError(templates.error)}</p>

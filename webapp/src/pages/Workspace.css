@@ -1,0 +1,25 @@
+.workspace-banner {
+  display: grid;
+  align-content: center;
+  gap: .4rem;
+  padding: clamp(1.15rem, 3vw, 2rem);
+  border-radius: 1rem;
+  background:
+    linear-gradient(95deg, #203c32 8%, #203c32e8 32%, #203c3226 78%),
+    url('/login-counter.jpg') left 53% / cover no-repeat, #203c32;
+  color: #faf9f5;
+}
+
+.workspace-banner p {
+  color: #e0ebdd;
+  font-size: .975rem;
+  font-weight: 550;
+}
+
+.workspace-banner h1 {
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -.045em;
+}
+
