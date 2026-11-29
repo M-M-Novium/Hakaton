@@ -2,28 +2,47 @@
 
 `nfc-core` sadrži preneti APDU protokol; `terminal-app` je NFC čitač, a `user-app` emulira karticu. Aplikacija korisnika ima četiri dela u Jetpack Compose-u: Profil, Skeniraj, Pripremljeno i Istorija. NFC proba je u delu Pripremljeno. Tok sa jednim prislanjanjem iz `TAPNI_SPEC.md` dolazi u `mvp-flow-a`.
 
+## Preduslovi
+
+- JDK 17 ili 21, Android SDK Platform 34 i prihvaćene SDK licence. Android Studio može da obezbedi JDK i SDK; za komandnu liniju podesiti `JAVA_HOME` i `ANDROID_HOME` na njihove stvarne lokacije. Gradle wrapper je u ovom folderu, pa zasebna instalacija Gradle-a nije potrebna.
+- Dva Android telefona sa NFC-om: terminalski telefon kao čitač, korisnički telefon sa HCE podrškom (Android 7.0 ili noviji za ovaj projekat, `minSdk 24`). Na oba uključiti NFC; korisnički telefon otključati pre prislanjanja.
+- Za proveru veze terminala sa probnim serverom potreban je i Node.js. Sama NFC proba i otvaranje korisničke aplikacije rade bez servera i interneta.
+
 ## Build i testovi
 
-Potrebni su JDK 17 ili 21 i Android SDK 34. Iz foldera `android/` pokrenuti:
+Iz foldera `android/` pokrenuti:
 
-```text
-./gradlew :nfc-core:test :user-app:testDebugUnitTest assembleDebug
+```sh
+./gradlew :nfc-core:test :user-app:testDebugUnitTest :terminal-app:testDebugUnitTest assembleDebug
 ```
 
-Na Windows računaru na kome putanja repozitorijuma sadrži ćirilicu, Gradle test worker ne nalazi test klasu. Tada u istom PowerShell prozoru privremeno mapirati koren repozitorijuma na ASCII slovo diska, pa pokrenuti istu komandu iz `M:\android`. Na primer, iz korena repozitorijuma:
+Na Windows-u koristiti `gradlew.bat` umesto `gradlew`. Ako putanja repozitorijuma sadrži ćirilicu, Gradle test worker može da ne nađe test klasu. Tada u istom PowerShell prozoru privremeno mapirati koren repozitorijuma na slobodno ASCII slovo diska. Primer iz korena repozitorijuma (ako je `M:` slobodno):
 
 ```powershell
 $repoPath = (Get-Location).Path
 subst M: $repoPath
 Set-Location M:\android
-$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio1\jbr'
-$env:ANDROID_HOME = 'C:\Users\omiti\AppData\Local\Android\Sdk'
-.\gradlew.bat :nfc-core:test :user-app:testDebugUnitTest assembleDebug
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio1\jbr' # prilagoditi računaru
+$env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' # prilagoditi računaru
+.\gradlew.bat :nfc-core:test :user-app:testDebugUnitTest :terminal-app:testDebugUnitTest assembleDebug
 Set-Location $repoPath
 subst M: /D
 ```
 
-Putanje za JDK i SDK treba prilagoditi računaru. APK fajlovi su u `terminal-app/build/outputs/apk/debug/` i `user-app/build/outputs/apk/debug/`.
+Posle uspešnog build-a izlazni fajlovi su `android/terminal-app/build/outputs/apk/debug/terminal-app-debug.apk` i `android/user-app/build/outputs/apk/debug/user-app-debug.apk`, računato od korena repozitorijuma. `assembleDebug` sastavlja oba APK-a; gornja tri test zadatka proveravaju protokol i obe aplikacije.
+
+## Instalacija APK-ova bez USB-a
+
+1. Pošaljite `terminal-app-debug.apk` na terminalski telefon, a `user-app-debug.apk` na korisnički telefon. Može prenos datoteke ili privatna poruka; za ovu probu nije potreban USB debugging.
+2. Na svakom telefonu otvorite primljeni APK i dozvolite instalaciju iz te aplikacije ako Android to zatraži. Instalirajte odgovarajući APK i otvorite aplikaciju.
+3. Pri sledećem build-u pošaljite novi APK na isti telefon i instalirajte ga preko postojeće debug aplikacije. Ako Android odbije ažuriranje zbog različitog potpisa, prvo proverite da li je u pitanju isti debug build; deinstaliranje briše lokalne podatke te aplikacije.
+4. Na korisničkom telefonu proverite delove **Profil**, **Skeniraj**, **Pripremljeno** i **Istorija**. Na terminalskom telefonu proverite da se vide podešavanja i dugme **Započni NFC probu**.
+
+## AID i NFC uloge
+
+AID TapNi HCE aplikacije je `F0010203040506` (sedam bajtova `F0 01 02 03 04 05 06`, kategorija `other`). Čitač u `terminal-app` bira taj AID komandom SELECT, a `user-app` ga registruje u `res/xml/apduservice.xml`. Ista vrednost je u `nfc-core` (`ApduProtocol.AID`); pri promeni AID-a moraju se uskladiti sva tri mesta. Detalji APDU komandi su u `contracts/nfc-apdu.md`.
+
+Trenutna proba koristi dva prislanjanja: prvo prenosi probni zahtev, drugo pripremljeni odgovor. Tok predaje jednim prislanjanjem je zadatak `mvp-flow-a` 9.1–9.5.
 
 ## Proba na dva telefona
 

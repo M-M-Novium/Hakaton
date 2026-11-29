@@ -138,7 +138,7 @@ mora biti otvoren u firewall-u). Kad 6.1 postoji, dovoljno je `docker compose up
 - [x] 9.5 **(2.0)** (uloga 4) Uključiti `catalog/*.json` u paket preko Gradle-a (bez kopije u repou) i prikazati polja profila po grupama kataloga; dodati proveru HCE podrške i stanja NFC-a na delu Pripremljeno; provera: jedinični test da aplikacija čita iste ključeve kao `catalog/profile-keys.json`, i testovi tri stanja NFC-a (spreman, isključen, nepodržan)
 - [x] 9.6 **(2.0)** (uloga 5) U `terminal-app` dodati podešavanja (adresa servera, ključ šaltera u zaštićenom skladištu) i proveru rutom `GET /api/terminal/me` sa rokom od 10 s; provera: testovi sa lažnim serverom za ispravan ključ, pogrešan ključ i nedostupan server, i da se ključ ne prikazuje u čitljivom obliku
 - [x] 9.7 **(2.0)** (uloga 5) Podesiti da obe aplikacije dozvoljavaju nešifrovan HTTP samo u debug varijanti; provera: debug build dolazi do API-ja u lokalnoj mreži, a release konfiguracija nema dozvolu za nešifrovan saobraćaj
-- [ ] 9.8 **(2.0)** (uloga 5) Napisati `android/README.md` (preduslovi, JDK, build i instalacija obe aplikacije, podešavanje terminala, AID); provera: komande iz README-ja rade kako su napisane
+- [x] 9.8 **(2.0)** (uloga 5) Napisati `android/README.md` (preduslovi, JDK, build i instalacija obe aplikacije, podešavanje terminala, AID); provera: komande iz README-ja rade kako su napisane
 
 ## 10. Dokumentacija korena i završna provera
 
