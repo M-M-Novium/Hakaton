@@ -16,7 +16,7 @@
 | Jezik UI-ja | srpski (latinica); obrasci mogu biti na latinici i ćirilici |
 | Jezik koda i dokumenata | kod (klase, promenljive, endpoint-i) na engleskom; dokumenti i OpenSpec artefakti na srpskom |
 | Verzija | 2.0 (nov tok: stalan QR kod procesa, Kotlin aplikacije, bez sesija i bez šifrovanja u prenosu) |
-| Poslednja izmena | 28.11.2026. |
+| Poslednja izmena | 29.11.2026. |
 
 **Oznake statusa u ovom dokumentu:**
 
@@ -401,7 +401,9 @@ inače Liberation Serif (iste mere slova i ćirilica, slobodna licenca SIL OFL; 
 Microsoft-a i ne ide u Docker sliku). Na stranicu se upisuje samo tekst, bez okvira i pozadine; AcroForm polja se
 uklanjaju (poravnanje). Obrazac bez AcroForm polja se popunjava iscrtavanjem teksta u `rect`; izbor se označava
 sa „X“ u praznom kvadratiću, a zaokruživanjem kad je opcija odštampana reč ili slovo („ДА“, „М“). PyMuPDF je pod AGPL
-licencom: prihvatljivo za hakaton, a za komercijalnu verziju treba kupiti licencu ili zameniti implementaciju.
+licencom, kao i iText, kojim API pri potvrdi mapiranja čita nazive AcroForm polja i veličine stranica. To je
+prihvatljivo za hakaton, a za komercijalnu verziju treba kupiti licence ili zameniti implementaciju
+(`LICENCE-TRECIH-LICA.md`, odeljak 2).
 
 ---
 
@@ -425,6 +427,10 @@ licencom: prihvatljivo za hakaton, a za komercijalnu verziju treba kupiti licenc
 - Bez stvarnih ličnih podataka: samo izmišljeni korisnici i izmišljeni JMBG, jasno označeni kao simulacija.
 - Demo mora da radi uživo (7 minuta), sa računara tima; pripremiti snimak demoa kao rezervu. Pošto nema rezervnog puta bez NFC-a, snimak je obavezan.
 - Repo je privatan; mentori i organizatori imaju read-only pristup.
+- Sve biblioteke, zavisnosti, Docker slike, fontovi i drugi materijali trećih lica, sa licencama, navedeni su u
+  `LICENCE-TRECIH-LICA.md` (zapisnik o primopredaji, tačka 3.e). Nova zavisnost se tamo upisuje u istom PR-u.
+  Licence AGPL (PyMuPDF, iText) su prihvaćene za hakaton; nova zavisnost pod GPL, AGPL ili LGPL licencom se dodaje
+  samo uz dogovor tima.
 
 ---
 
@@ -437,14 +443,16 @@ licencom: prihvatljivo za hakaton, a za komercijalnu verziju treba kupiti licenc
 - Tok C: otpremanje obrasca, analiza po pravilima, ispravka i potvrda mapiranja; CRUD obrazaca i procesa; QR kod procesa.
 - Prijava šalterskog radnika (seed-ovan nalog).
 - Lokalni profil sa učenjem novih polja, šifrovana baza, biometrija.
-- Popunjavanje interaktivnog PDF-a (AcroForm), lista podnesaka uživo, pregled i štampa u WebApp-u, brisanje posle štampe.
+- Analiza i popunjavanje interaktivnih (AcroForm) i običnih PDF obrazaca, i skenova koji su već prošli kroz OCR (7.1).
+- Lista podnesaka uživo, pregled i štampa u WebApp-u, brisanje posle štampe.
 
 ### Kasnije (pominje se u pitchu, ne implementira se sada)
 
 - Šifrovanje odgovora od telefona do servera i HTTPS.
 - Slanje bez NFC-a (preko interneta) i ishod verifikacije na telefonu.
 - Stalan NFC tag procesa (3.4), ako ne stigne u MVP.
-- DOCX obrasci, obični i skenirani PDF-ovi, OCR; AI predlog mapiranja.
+- DOCX obrasci, OCR u analizatoru (skenovi bez teksta); AI predlog mapiranja.
+- Zamena AGPL biblioteka (PyMuPDF, iText) ili komercijalne licence za njih.
 - iOS aplikacija.
 - Složeni tipovi polja (ponavljajuće grupe, matrice, prilozi, potpis, uslovna polja).
 - Čitanje podataka sa čipa lične karte.
@@ -467,6 +475,8 @@ licencom: prihvatljivo za hakaton, a za komercijalnu verziju treba kupiti licenc
 | `openspec/` | `specs/` (kako sistem radi danas) i `changes/` (planirane promene) |
 | `docker-compose.yml`, `.env.example`, `global.json` | PostgreSQL + API + analizator + WebApp u kontejnerima; primer podešavanja; verzija .NET SDK-a |
 | `katalog-tipova-polja-i-kontrola-u-obrascima.md` | obrazloženje kataloga (vidi 6.1) |
+| `README.md` | korisnička i tehnička dokumentacija: pokretanje, uputstvo za korisnike, održavanje, dalji razvoj, predati materijali |
+| `LICENCE-TRECIH-LICA.md` | spisak biblioteka, zavisnosti i licenci trećih lica (vidi 9) |
 
 NFC kod sa grane `feat/nfc-komunikacija-20261128` (folder `nfc komunikacija/`) prelazi u `android/`; njegov
 probni Node server i stranica u pregledaču se ne prenose, jer ih zamenjuju .NET API i WebApp.
