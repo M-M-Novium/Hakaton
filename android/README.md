@@ -67,3 +67,5 @@ U terminal aplikaciji uneti osnovnu adresu API-ja, na primer `https://server.exa
 ## Lokalni HTTP u debug verziji (9.7)
 
 Obe aplikacije u debug varijanti dozvoljavaju HTTP adresu servera u lokalnoj mreži. Release varijanta izričito zabranjuje nešifrovan saobraćaj. Za proveru terminala na telefonu uneti `http://IP_RACUNARA:8080` kao adresu servera (ne `localhost`, koji bi označavao sam telefon), zatim ključ `Seed__DeskKey` iz lokalnog `.env` fajla. Telefon i računar moraju biti u istoj mreži; API mora slušati na adresi dostupnoj telefonu. Ključ se ne prepisuje u poruke ili logove.
+
+Ako stvarni API još nije podignut, iz korena repozitorijuma pokrenuti `node tools/terminal-settings-test-server.mjs`. Na terminalu uneti `http://IP_RACUNARA:8080` i probni ključ `tapni-test-only-key`. Uspešan odgovor je **Test ustanova – simulacija — Test šalter**; promena jednog znaka ključa treba da pokaže **Neispravan ključ šaltera**. Ovaj server služi samo za proveru podešavanja terminala i ne prima podneske.
