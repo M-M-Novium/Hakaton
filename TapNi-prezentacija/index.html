@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TapNi – prezentacija</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Reusable icons -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-phone" viewBox="0 0 48 48"><rect x="13" y="4" width="22" height="40" rx="5"/><path d="M21 9h6M22 39h4"/></symbol>
+      <symbol id="i-terminal" viewBox="0 0 48 48"><rect x="10" y="14" width="28" height="30" rx="5"/><path d="M18 26c3 2 3 8 0 10M23 23c5 3.5 5 12.5 0 16"/><path d="M15 9c6-5 12-5 18 0M18 4c4-2 8-2 12 0"/></symbol>
+      <symbol id="i-server" viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="13" rx="3"/><rect x="8" y="27" width="32" height="13" rx="3"/><path d="M14 14.5h2M14 33.5h2M24 14.5h10M24 33.5h10"/></symbol>
+      <symbol id="i-db" viewBox="0 0 48 48"><ellipse cx="24" cy="11" rx="14" ry="5"/><path d="M10 11v26c0 2.8 6.3 5 14 5s14-2.2 14-5V11"/><path d="M10 20c0 2.8 6.3 5 14 5s14-2.2 14-5M10 29c0 2.8 6.3 5 14 5s14-2.2 14-5"/></symbol>
+      <symbol id="i-docfill" viewBox="0 0 48 48"><path d="M12 4h17l9 9v31H12z"/><path d="M29 4v9h9"/><path d="M17 22h14M17 29h14M17 36h8"/><path d="M33 33l2.5 2.5L41 30"/></symbol>
+      <symbol id="i-web" viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="4"/><path d="M4 16h40"/><circle cx="9" cy="12" r="1"/><circle cx="13" cy="12" r="1"/><path d="M11 24h12M11 30h20M11 35h9"/><rect x="29" y="22" width="9" height="7" rx="1.5"/></symbol>
+      <symbol id="i-printer" viewBox="0 0 48 48"><path d="M14 18V6h20v12"/><rect x="6" y="18" width="36" height="16" rx="3"/><path d="M14 28h20v14H14z"/><path d="M18 34h12M18 38h8"/></symbol>
+      <symbol id="i-qr" viewBox="0 0 48 48"><rect x="6" y="6" width="14" height="14" rx="2"/><rect x="28" y="6" width="14" height="14" rx="2"/><rect x="6" y="28" width="14" height="14" rx="2"/><path d="M28 28h6v6h-6zM36 36h6v6h-6zM36 28h6M28 42h4"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 48 48"><rect x="10" y="21" width="28" height="21" rx="4"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><path d="M24 29v5"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 48 48"><circle cx="24" cy="24" r="18"/><path d="M24 13v12l7 4"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 48 48"><path d="M7 9h34L28 25v13l-8 4V25z"/></symbol>
+      <symbol id="i-person" viewBox="0 0 48 48"><circle cx="24" cy="15" r="8"/><path d="M8 43c1-9 7.5-14 16-14s15 5 16 14"/></symbol>
+      <symbol id="i-desk" viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="24" rx="3"/><path d="M18 40h12M24 32v8"/><path d="M13 16h14M13 22h20"/></symbol>
+      <symbol id="i-building" viewBox="0 0 48 48"><path d="M6 42h36M10 42V18M38 42V18M24 6L6 18h36z"/><path d="M17 24v12M24 24v12M31 24v12"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 48 48"><path d="M8 40l4-12L32 8l8 8-20 20z"/><path d="M28 12l8 8M8 40l10-2"/></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 48 48"><rect x="4" y="12" width="40" height="24" rx="4"/><path d="M10 19h2M16 19h2M22 19h2M28 19h2M34 19h4M10 25h2M16 25h2M22 25h2M28 25h2M34 25h4M14 31h20"/></symbol>
+      <symbol id="i-card" viewBox="0 0 48 48"><rect x="4" y="10" width="40" height="28" rx="4"/><circle cx="16" cy="22" r="5"/><path d="M9 32c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5M28 20h10M28 26h10"/></symbol>
+      <symbol id="i-gov" viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="28" rx="4"/><path d="M18 42h12M24 36v6"/><path d="M24 13l9 5H15zM16 19v10M24 19v10M32 19v10M14 30h20"/></symbol>
+      <symbol id="i-kiosk" viewBox="0 0 48 48"><rect x="12" y="4" width="24" height="26" rx="3"/><path d="M16 9h16v14H16zM20 30v8h8v-8M14 42h20"/></symbol>
+      <symbol id="i-tap" viewBox="0 0 48 48"><rect x="6" y="10" width="16" height="28" rx="4"/><path d="M28 18c3 2 3 10 0 12M33 14c5 4 5 16 0 20M38 10c7 5 7 23 0 28"/></symbol>
+      <symbol id="i-redo" viewBox="0 0 48 48"><path d="M38 24a14 14 0 1 1-4-9.9"/><path d="M38 8v8h-8"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="viewport">
+    <main class="stage" id="stage">
+
+      <!-- 1. Naslov i tim -->
+      <section class="slide slide-title" data-notes="Dobar dan, mi smo tim M&M's, a ovo je TapNi: obrazac koji se popuni kad prisloniš telefon.">
+        <div class="title-left">
+          <div class="logo anim" style="--d:0">Tap<span>Ni</span></div>
+          <h1 class="anim" style="--d:1">Prisloni telefon.<br><em>Obrazac je popunjen.</em></h1>
+        </div>
+        <div class="team" aria-label="Tim M&M's: Aleksa Mitić, Aleksandar Mitić, Aleksa Mladenović, Milan Mićović, Ognjen Mitić">
+          <span class="name" style="--x:20px; --y:30px; --i:0">Aleksa Mitić</span>
+          <span class="name" style="--x:310px; --y:0px; --i:1">Aleksandar Mitić</span>
+          <span class="name" style="--x:0px; --y:330px; --i:2">Aleksa Mladenović</span>
+          <span class="name" style="--x:350px; --y:350px; --i:3">Milan Mićović</span>
+          <span class="name" style="--x:180px; --y:180px; --i:4">Ognjen Mitić</span>
+          <div class="team-logo"><small>tim</small><b>M<i>&amp;</i>M's</b></div>
+          <p class="team-list">Aleksa Mitić · Aleksandar Mitić · Aleksa Mladenović<br>Milan Mićović · Ognjen Mitić</p>
+        </div>
+      </section>
+
+      <!-- 2. Hook -->
+      <section class="slide" data-notes="Svi znamo ovu rečenicu. Čekaš u redu, popuniš obrazac rukom – i fali jedan list, ili nešto nije čitko. Sve iz početka.">
+        <div class="hook">
+          <div class="hook-text">
+            <p class="kicker anim" style="--d:0">Poznato?</p>
+            <h2 class="quote anim" style="--d:1">„Fali vam jedan list.“</h2>
+            <p class="lead anim" style="--d:4">…i sve iz početka: nov red, nov obrazac, isti podaci.</p>
+          </div>
+          <svg class="hook-scene anim" style="--d:2" viewBox="0 0 700 470" aria-label="Šalterski radnik kaže da fali list, a stranka se nervira">
+            <rect x="390" y="40" width="290" height="270" rx="18" class="win"/>
+            <path d="M470 310c0-50 40-78 90-78s90 28 90 78z" class="clerk-body"/>
+            <circle cx="560" cy="175" r="50" class="skin"/>
+            <path d="M510 165c0-50 100-50 100 0-20-22-80-22-100 0z" class="hair-clerk"/>
+            <circle cx="541" cy="180" r="13" class="glasses"/><circle cx="579" cy="180" r="13" class="glasses"/><path d="M554 180h12" class="glasses"/>
+            <path d="M546 206h28" class="mouth-flat"/>
+            <rect x="370" y="300" width="330" height="170" rx="10" class="counter"/>
+            <g class="bubble">
+              <rect x="40" y="20" width="360" height="92" rx="22"/>
+              <path d="M370 106l40 30-14-34z"/>
+              <text x="220" y="78" class="bubble-text">Fali vam jedan list.</text>
+            </g>
+            <g class="citizen">
+              <path d="M90 470c0-80 50-120 110-120s110 40 110 120z" class="shirt"/>
+              <circle cx="200" cy="285" r="62" class="skin"/>
+              <circle cx="200" cy="285" r="62" class="flush"/>
+              <path d="M140 272c0-62 120-62 120 0-30-26-90-26-120 0z" class="hair"/>
+              <circle cx="178" cy="294" r="6" class="eye"/><circle cx="222" cy="294" r="6" class="eye"/>
+              <path d="M162 274l26 9M238 274l-26 9" class="brows"/>
+              <path d="M180 328c10-10 30-10 40 0" class="frown"/>
+              <g class="steam"><circle cx="158" cy="205" r="10"/><circle cx="200" cy="192" r="13"/><circle cx="242" cy="205" r="10"/></g>
+              <g class="papers" transform="rotate(12 285 405)"><rect x="250" y="360" width="70" height="90" rx="4"/><path d="M262 384h40M262 398h40M262 412h28"/></g>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 3. Problem -->
+      <section class="slide" data-notes="Država radi na tome: od preko 7.000 postupaka digitalizovano je 219, a plan do 2030. je još sto. Digitalizacija je u toku – ali put je dug. Podaci su Republičkog sekretarijata za javne politike, novembar 2026.">
+        <p class="kicker anim" style="--d:0">Problem</p>
+        <h2 class="anim" style="--d:1"><span class="red"><span data-count="97" data-decimals="0">0</span>%</span> postupaka i dalje ide preko šaltera i papira</h2>
+        <div class="road anim" style="--d:2">
+          <div class="road-track"><div class="road-done"></div><div class="road-plan"></div></div>
+          <div class="road-mark m-now"><b>219</b><span>digitalizovano danas</span></div>
+          <div class="road-mark m-plan"><b>319</b><span>plan do 2030.</span></div>
+          <div class="road-mark m-all"><b>7.000+</b><span>administrativnih postupaka</span></div>
+        </div>
+        <p class="claim anim" style="--d:3">Digitalizacija je u toku – ali put je dug. Do tada: šalter, papir, olovka.</p>
+        <p class="source anim" style="--d:4">Izvor: Republički sekretarijat za javne politike (RSJP) – Registar administrativnih postupaka, novembar 2026; Akcioni plan programa ePAPIR 2026–2030.</p>
+      </section>
+
+      <!-- 4. Isti podaci iznova -->
+      <section class="slide" data-notes="Isti podaci, iznova, na svakom šalteru: ime, JMBG, adresa. Tri problema vredna rešavanja: pišemo isto, službenik sve prekucava, a greška znači novi dolazak.">
+        <p class="kicker anim" style="--d:0">Svaki put iznova</p>
+        <h2 class="anim" style="--d:1">Isti podaci, novi papir</h2>
+        <div class="paper-split">
+          <div class="paper-stack anim" style="--d:2" aria-hidden="true">
+            <div class="pp" style="--p:0"><h4>Prijava za upis</h4><p><span>Ime i prezime</span><b style="--f:0">Milica Dimitrijević</b></p><p><span>JMBG</span><b style="--f:1">1505002 71 50 05</b></p><p><span>Adresa</span><b style="--f:2">Bulevar 12, Beograd</b></p></div>
+            <div class="pp" style="--p:1"><h4>Izbor lekara</h4><p><span>Ime i prezime</span><b style="--f:0">Milica Dimitrijević</b></p><p><span>JMBG</span><b style="--f:1">1505002 71 50 05</b></p><p><span>Adresa</span><b style="--f:2">Bulevar 12, Beograd</b></p></div>
+            <div class="pp" style="--p:2"><h4>Otvaranje računa</h4><p><span>Ime i prezime</span><b style="--f:0">Milica Dimitrijević</b></p><p><span>JMBG</span><b style="--f:1">1505002 71 50 05</b></p><p><span>Adresa</span><b style="--f:2">Bulevar 12, Beograd</b></p></div>
+            <div class="pp" style="--p:3"><h4>Zahtev za potvrdu</h4><p><span>Ime i prezime</span><b style="--f:0">Milica Dimitrijević</b></p><p><span>JMBG</span><b style="--f:1">1505002 71 50 05</b></p><p><span>Adresa</span><b style="--f:2">Bulevar 12, Beograd</b></p></div>
+          </div>
+          <ol class="problems">
+            <li class="anim" style="--d:3"><svg><use href="#i-pen"/></svg><div><b>Isto pišemo iznova</b><span>na svakom šalteru, za svaki obrazac</span></div></li>
+            <li class="anim" style="--d:4"><svg><use href="#i-keyboard"/></svg><div><b>Službenik sve prekucava</b><span>minuti po zahtevu, red čeka</span></div></li>
+            <li class="anim" style="--d:5"><svg><use href="#i-redo"/></svg><div><b>Greška = novi dolazak</b><span>oko 1 od 10 obrazaca ima grešku</span></div></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 5. Rešenje -->
+      <section class="slide" data-notes="TapNi: podatke unesete jednom, u aplikaciju. Skenirate QR kod usluge, aplikacija sama popuni obrazac. Na šalteru prislonite telefon – i obrazac je popunjen, spreman za potpis.">
+        <p class="kicker anim" style="--d:0">Rešenje</p>
+        <h2 class="anim" style="--d:1">Prisloni – i obrazac se popuni sam</h2>
+        <div class="scene anim" style="--d:2">
+          <div class="sc-terminal">
+            <svg><use href="#i-terminal"/></svg>
+            <span class="sc-wave"></span><span class="sc-wave w2"></span>
+            <p>terminal na šalteru</p>
+          </div>
+          <div class="sc-phone">
+            <svg viewBox="0 0 110 190">
+              <rect x="5" y="5" width="100" height="180" rx="18" class="phone-body"/>
+              <rect x="13" y="20" width="84" height="150" rx="10" class="phone-screen"/>
+              <path d="M40 80c5 4 5 16 0 20M50 74c8 6 8 26 0 32M60 68c11 8 11 36 0 44" class="phone-nfc"/>
+              <text x="55" y="48" class="phone-text t-ready">Prisloni</text>
+              <text x="55" y="48" class="phone-text t-done">Predato ✓</text>
+            </svg>
+          </div>
+          <svg class="sc-link" viewBox="0 0 300 40"><path d="M0 20 H300"/><circle r="9" cy="20" class="sc-packet"/></svg>
+          <div class="sc-doc">
+            <div class="doc-head">Prijava za upis</div>
+            <div class="doc-row"><span>Ime</span><b class="f f1">Milica</b></div>
+            <div class="doc-row"><span>Prezime</span><b class="f f2">Dimitrijević</b></div>
+            <div class="doc-row"><span>Datum rođenja</span><b class="f f3">15.05.2002.</b></div>
+            <div class="doc-row"><span>E-pošta</span><b class="f f4">milica@primer.rs</b></div>
+            <div class="doc-row"><span>Studijski program</span><b class="f f5">Softversko inženjerstvo</b></div>
+            <div class="doc-sign"><span>Potpis</span><i></i></div>
+            <div class="doc-check"><svg viewBox="0 0 48 48"><path d="M13 25l7 7 15-16"/></svg>Spremno za potpis</div>
+          </div>
+        </div>
+        <ol class="steps-row">
+          <li class="anim" style="--d:3"><i>1</i><svg><use href="#i-qr"/></svg>Skeniraj QR kod usluge</li>
+          <li class="anim" style="--d:4"><i>2</i><svg><use href="#i-phone"/></svg>Aplikacija popuni iz profila</li>
+          <li class="anim" style="--d:5"><i>3</i><svg><use href="#i-tap"/></svg>Prisloni telefon</li>
+          <li class="anim" style="--d:6"><i>4</i><svg><use href="#i-printer"/></svg>Štampa i potpis</li>
+        </ol>
+      </section>
+
+      <!-- 6. Korisnici i kupci -->
+      <section class="slide" data-notes="Korisnici su građani i šalterski radnici. Kupac je ustanova: banke, domovi zdravlja, fakulteti, osiguranja, opštine. Građaninu je aplikacija besplatna, ustanova plaća mesečnu pretplatu po lokaciji.">
+        <p class="kicker anim" style="--d:0">Ko koristi, ko plaća</p>
+        <h2 class="anim" style="--d:1">Dva korisnika, jedan kupac</h2>
+        <div class="cards three">
+          <article class="card persona anim" style="--d:2">
+            <div class="persona-head"><svg><use href="#i-person"/></svg><div class="badge">Korisnik</div></div>
+            <h3>Građanin</h3>
+            <ul><li>besplatna Android aplikacija</li><li>podatke unosi jednom</li><li>bez pisanja rukom, kraće čekanje</li></ul>
+          </article>
+          <article class="card persona anim" style="--d:3">
+            <div class="persona-head"><svg><use href="#i-desk"/></svg><div class="badge">Korisnik</div></div>
+            <h3>Šalterski radnik</h3>
+            <ul><li>podnesak stiže uživo na ekran</li><li>proveren podatak, ne rukopis</li><li>štampa jednim klikom</li></ul>
+          </article>
+          <article class="card persona buyer anim" style="--d:4">
+            <div class="persona-head"><svg><use href="#i-building"/></svg><div class="badge">Kupac</div></div>
+            <h3>Ustanova</h3>
+            <ul><li>banke, domovi zdravlja, fakulteti, osiguranja, opštine</li><li>mesečna pretplata po lokaciji</li><li>mali NFC terminal na šalteru</li></ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- 7. Zašto TapNi -->
+      <section class="slide" data-notes="Danas imamo ove načine, od najprostijeg do najsloženijeg. Rukom – sve iznova. Čitač lične karte – samo osnovni podaci. eUprava – samo mali deo državnih usluga. Kiosk je uređaj u holu na kom stranka sama kuca podatke na ekranu, svaki put iznova, a ustanovu skupo košta. TapNi: podaci se unose jednom i rade za svaki obrazac.">
+        <h2 class="anim" style="--d:1">Zašto TapNi</h2>
+        <div class="ladder">
+          <div class="rung anim" style="--d:2"><svg><use href="#i-pen"/></svg><b>Popunjavanje rukom</b><span>sve iznova, službenik prekucava, greške u rukopisu</span></div>
+          <div class="rung anim" style="--d:3"><svg><use href="#i-card"/></svg><b>Čitač lične karte</b><span>samo ime, JMBG i adresa sa čipa – ostalo opet rukom</span></div>
+          <div class="rung anim" style="--d:4"><svg><use href="#i-gov"/></svg><b>eUprava</b><span>samo mali deo državnih usluga – ne fakulteti, banke, ordinacije</span></div>
+          <div class="rung anim" style="--d:5"><svg><use href="#i-kiosk"/></svg><b>Samouslužni kiosk</b><span>uređaj u holu: stranka sama kuca podatke na ekranu, svaki put; skup uređaj i održavanje</span></div>
+          <div class="rung win anim" style="--d:6"><svg><use href="#i-tap"/></svg><b>TapNi</b><span>podaci se unose jednom, na svom telefonu – za bilo koji obrazac, jednim prislanjanjem</span></div>
+        </div>
+      </section>
+
+      <!-- 8. Isplativost: vreme službenika -->
+      <section class="slide" data-notes="Isplativost merimo vremenom službenika. Prekucavanje jednog obrasca traje oko tri minuta; sa TapNi-jem podaci stižu provereni, ostaje samo štampa. Studentska služba sa 18.000 zahteva godišnje uštedi oko 900 sati rada, oko 7.000 evra. Uz manje grešaka i papira, pretplata se vraća za jedan do dva meseca.">
+        <p class="kicker anim" style="--d:0">Isplativost</p>
+        <h2 class="anim" style="--d:1">Merimo vreme službenika po zahtevu</h2>
+        <div class="time-compare anim" style="--d:2">
+          <div class="tc-row"><span class="tc-label"><svg><use href="#i-keyboard"/></svg>Danas</span><div class="tc-track"><div class="tc-bar slow"></div></div><b>~3 min</b><em>prekucavanje i provera</em></div>
+          <div class="tc-row"><span class="tc-label"><svg><use href="#i-tap"/></svg>TapNi</span><div class="tc-track"><div class="tc-bar fast"></div></div><b>sekunde</b><em>podaci stižu provereni</em></div>
+        </div>
+        <div class="equation">
+          <span class="eq-box anim" style="--d:3"><b>3 min</b><small>ušteda po zahtevu</small></span>
+          <span class="eq-op anim" style="--d:3">×</span>
+          <span class="eq-box anim" style="--d:4"><b>18.000</b><small>zahteva godišnje</small></span>
+          <span class="eq-op anim" style="--d:4">=</span>
+          <span class="eq-box anim" style="--d:5"><b>900 sati</b><small>rada godišnje</small></span>
+          <span class="eq-op anim" style="--d:5">≈</span>
+          <span class="eq-box result anim" style="--d:6"><b>7.000 €</b><small>studentska služba</small></span>
+        </div>
+        <p class="chart-caption anim" style="--d:7">Filijala banke ~930 sati (~10.000 €) · dom zdravlja ~2.100 sati (~17.000 €). Uz manje grešaka i papira, pretplata se vraća za <strong>1–2 meseca</strong>. <span class="source">procena; cena sata rada po podacima RZS-a</span></p>
+      </section>
+
+      <!-- 9. Privatnost -->
+      <section class="slide" data-notes="Privatnost je ugrađena: podaci žive šifrovani na telefonu i otključavaju se biometrijom. Server drži podnesak samo do štampe. Traži se samo ono što obrazac traži.">
+        <p class="kicker anim" style="--d:0">Privatnost po dizajnu</p>
+        <h2 class="anim" style="--d:1">Podaci pripadaju građaninu</h2>
+        <div class="cards three">
+          <article class="card icon-card anim" style="--d:2"><svg class="big-icon"><use href="#i-lock"/></svg><h3>Na telefonu, šifrovano</h3><p>otključava se otiskom prsta ili PIN-om</p></article>
+          <article class="card icon-card anim" style="--d:3"><svg class="big-icon spin"><use href="#i-clock"/></svg><h3>Na serveru najviše dan</h3><p>posle štampe se briše</p></article>
+          <article class="card icon-card anim" style="--d:4"><svg class="big-icon"><use href="#i-filter"/></svg><h3>Samo ono što se traži</h3><p>bez fotokopije lične karte</p></article>
+        </div>
+      </section>
+
+      <!-- 10. Arhitektura -->
+      <section class="slide" data-notes="Kako to radi: telefon skenira QR kod i sa servera preuzme polja obrasca. Na šalteru terminal preko NFC-a pročita odgovor sa telefona i pošalje ga serveru uz ključ šaltera; telefon dobija potvrdu tek kad server presudi. Server čuva podnesak u bazi, a Python analizator popuni PDF. Službenik ga uživo dobija preko SignalR-a u web aplikaciji i štampa.">
+        <p class="kicker anim" style="--d:0">Arhitektura</p>
+        <h2 class="anim" style="--d:1">Kako podatak putuje</h2>
+        <div class="arch anim" style="--d:2">
+          <svg class="arch-lines" viewBox="0 0 1400 560" aria-hidden="true">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead"/></marker>
+              <marker id="arrow-nfc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead nfc"/></marker>
+            </defs>
+            <path id="p-qr" class="ln dashed" d="M140 92 C 140 0, 720 0, 720 92" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+            <path id="p-nfc" class="ln nfc" d="M200 150 L 370 150" marker-start="url(#arrow-nfc)" marker-end="url(#arrow-nfc)"/>
+            <path id="p-post" class="ln" d="M490 150 L 660 150" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+            <path id="p-live" class="ln" d="M780 150 L 950 150" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+            <path id="p-print" class="ln" d="M1070 150 L 1232 150" marker-end="url(#arrow)"/>
+            <path id="p-db" class="ln" d="M698 272 L 618 382" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+            <path id="p-pdf" class="ln" d="M742 272 L 822 382" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+            <circle r="7" class="packet"><animateMotion dur="3s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear"><mpath href="#p-qr"/></animateMotion></circle>
+            <circle r="8" class="packet nfc"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#p-nfc"/></animateMotion></circle>
+            <circle r="7" class="packet"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#p-post"/></animateMotion></circle>
+            <circle r="7" class="packet"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#p-live"/></animateMotion></circle>
+            <circle r="7" class="packet"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#p-print"/></animateMotion></circle>
+            <circle r="7" class="packet"><animateMotion dur="2.2s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear"><mpath href="#p-db"/></animateMotion></circle>
+            <circle r="7" class="packet"><animateMotion dur="2.2s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear"><mpath href="#p-pdf"/></animateMotion></circle>
+          </svg>
+
+          <div class="node" style="--x:140px; --y:150px"><div class="node-icon accent-node"><svg><use href="#i-phone"/></svg></div><b>Telefon</b><span>Android aplikacija</span></div>
+          <div class="node" style="--x:430px; --y:150px"><div class="node-icon"><svg><use href="#i-terminal"/></svg></div><b>Terminal</b><span>Android NFC čitač</span></div>
+          <div class="node" style="--x:720px; --y:150px"><div class="node-icon accent-node"><svg><use href="#i-server"/></svg></div><b>Server</b><span>.NET API</span></div>
+          <div class="node" style="--x:1010px; --y:150px"><div class="node-icon"><svg><use href="#i-web"/></svg></div><b>Web šalter</b><span>React</span></div>
+          <div class="node" style="--x:1290px; --y:150px"><div class="node-icon"><svg><use href="#i-printer"/></svg></div><b>Štampa</b><span>potpis stranke</span></div>
+          <div class="node" style="--x:590px; --y:432px"><div class="node-icon"><svg><use href="#i-db"/></svg></div><b>Baza</b><span>PostgreSQL</span></div>
+          <div class="node" style="--x:850px; --y:432px"><div class="node-icon"><svg><use href="#i-docfill"/></svg></div><b>Analizator PDF</b><span>Python</span></div>
+
+          <span class="chip" style="--x:430px; --y:26px"><svg><use href="#i-qr"/></svg>QR kod → polja obrasca</span>
+          <span class="chip nfc" style="--x:285px; --y:112px">NFC · odgovor ⇄ potvrda</span>
+          <span class="chip" style="--x:575px; --y:112px">HTTP + ključ šaltera</span>
+          <span class="chip" style="--x:865px; --y:112px">SignalR uživo</span>
+          <span class="chip" style="--x:604px; --y:322px">SQL</span>
+          <span class="chip" style="--x:850px; --y:322px">popuni PDF</span>
+        </div>
+      </section>
+
+      <!-- 11. Demo -->
+      <section class="slide slide-title slide-end" data-notes="To je TapNi. Prelazimo na demo uživo.">
+        <div class="title-rings" aria-hidden="true"><span></span><span></span><span></span><svg class="ring-icon"><use href="#i-terminal"/></svg></div>
+        <p class="kicker anim" style="--d:0">Sledi</p>
+        <h1 class="anim" style="--d:1">Demo uživo</h1>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="hud">
+    <div class="progress"><span id="progressBar"></span></div>
+    <span id="counter" class="counter">1 / 11</span>
+    <span id="timer" class="timer" title="T: sakrij ili prikaži">0:00</span>
+  </div>
+  <aside id="notes" class="notes" hidden></aside>
+  <p class="help" id="help">← → ili razmak: slajdovi · F: ceo ekran · N: beleške · T: tajmer</p>
+
+  <script src="app.js"></script>
+</body>
+</html>
